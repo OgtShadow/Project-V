@@ -21,6 +21,7 @@ rozumienia intencji uzytkownika i wykonywania praktycznych zadan na komputerze i
 - Microsoft Semantic Kernel - rozpoznawanie intencji i orkiestracja promptow.
 - System.Diagnostics.Process - uruchamianie programow i komend systemowych.
 - InputSimulator - symulowanie interakcji klawiatura/mysz.
+- XUnit - Testy
 
 ## Aktualny status
 
