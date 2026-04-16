@@ -35,7 +35,41 @@ Kolejny etap to rozszerzenie systemu o rozumienie mowy i obsluge komend glosowyc
 4. Integracja rozpoznawania mowy (speech-to-text).
 5. System pluginow/akcji do latwego rozszerzania funkcji.
 
+## Docker
+
+### Build obrazu
+
+```bash
+docker build -t project-v:dev .
+```
+
+### Uruchomienie kontenera
+
+```bash
+docker run --rm --name project-v project-v:dev
+```
+
+### Uruchomienie przez Docker Compose (app + Ollama)
+
+```bash
+docker compose up --build
+```
+
+Compose uruchamia dwie uslugi:
+- `project-v` - aplikacja .NET.
+- `ollama` - lokalny serwer modelu na porcie `11434`.
+
+Aby zatrzymac:
+
+```bash
+docker compose down
+```
+
+### Uwaga dot. Ollama
+
+Jesli Ollama dziala lokalnie na hoście, kontener zwykle powinien laczyc sie przez
+`host.docker.internal` (np. `http://host.docker.internal:11434`).
+
 ## Co dopisac w przyszlosci
 
-- Instrukcje uruchomienia krok po kroku.
 - Lista komend i scenariuszy uzycia.
