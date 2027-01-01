@@ -41,7 +41,7 @@ Skrypt tworzy `.env` z losowym tokenem, uruchamia rdzen w Dockerze i rozmowe z V
 a `docker compose down` rdzen. Dziennik i zgody zostaja w wolumenie Dockera. Port 5780 jest dostepny tylko z tego komputera.
 
 Bez modelu dzialaja polecenia: `cofnij`, `cofnij wszystko` (cale ostatnie polecenie), `pokaz zgody` i `odwolaj zgode 1`.
-Model ustawia `OLLAMA_MODEL` w pliku `.env`.
+Model ustawia `OLLAMA_MODEL` w pliku `.env`. Gdy w Ollamie jest kilka modeli, przy pierwszym uruchomieniu podaj `-Model <nazwa>`.
 
 ## Struktura
 

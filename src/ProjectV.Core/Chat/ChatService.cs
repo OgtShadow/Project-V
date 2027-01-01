@@ -146,6 +146,7 @@ public sealed class ChatService : IDisposable
 
         var options = new ChatOptions { Tools = [.. _tools.List().Select(t => new ModuleFunction(t, RunAsync))] };
         options.AddOllamaOption(OllamaOption.Think, _settings.Think);
+        options.AddOllamaOption(OllamaOption.NumCtx, _settings.Context); // without it every model has its own, often small, limit
 
         var response = await _agent.RunAsync(message, conversation.Session, new ChatClientAgentRunOptions(options), _stopping);
         return string.IsNullOrWhiteSpace(response.Text)

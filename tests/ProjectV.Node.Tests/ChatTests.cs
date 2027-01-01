@@ -47,7 +47,7 @@ public sealed class ChatTests : IAsyncLifetime
         File.WriteAllText(manifest, File.ReadAllText(manifest).Replace("\"desktop\"", "\"core\""));
         _modules = await ModuleRegistry.LoadAsync(Path.Combine(_folder, "modules"), RunsOn.Core);
 
-        _core = CoreApp.Build(new(Token, Path.Combine(_folder, "data"), new Uri(_ollama.Urls.First()), "m", false, "http://127.0.0.1:0"), _modules);
+        _core = CoreApp.Build(new(Token, Path.Combine(_folder, "data"), new Uri(_ollama.Urls.First()), "m", false, 32768, "http://127.0.0.1:0"), _modules);
         await _core.StartAsync();
     }
 
@@ -100,6 +100,7 @@ public sealed class ChatTests : IAsyncLifetime
         Assert.Contains("powtórz zażółć", _requests.Last()["messages"]!.AsArray().Select(m => m!["content"]!.ToString()));
         Assert.Contains("sample_echo", _requests.First()["tools"]!.AsArray().Select(t => t!["function"]!["name"]!.ToString()));
         Assert.False((bool)_requests.First()["think"]!);
+        Assert.Equal(32768, (int)_requests.First()["options"]!["num_ctx"]!);
     }
 
     [Theory]

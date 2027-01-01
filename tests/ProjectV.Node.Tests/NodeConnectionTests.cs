@@ -56,7 +56,7 @@ public sealed class NodeConnectionTests : IAsyncLifetime
 
     private async Task StartCoreAsync()
     {
-        _core = CoreApp.Build(new(Token, Path.Combine(_folder, "data"), new Uri("http://127.0.0.1:9"), "none", false, _url), _coreModules);
+        _core = CoreApp.Build(new(Token, Path.Combine(_folder, "data"), new Uri("http://127.0.0.1:9"), "none", false, 32768, _url), _coreModules);
         await _core.StartAsync();
     }
 

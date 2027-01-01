@@ -119,7 +119,7 @@ internal sealed class Tester : IDisposable
         var guard = new ActionGuard(tools, questions, grants, _journal, undo);
         _actions = new WaitingActions(guard, questions, lifetime);
         _chat = new ChatService(
-            new CoreSettings("", _folder, ollama, model, Think: false, null), tools, _actions,
+            CoreSettings.FromEnvironment() with { DataFolder = _folder, OllamaUrl = ollama, Model = model, Think = false }, tools, _actions,
             new BasicCommands(guard, undo, _journal, grants), lifetime, NullLogger<ChatService>.Instance);
     }
 

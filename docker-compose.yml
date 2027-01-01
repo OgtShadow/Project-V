@@ -12,6 +12,7 @@ services:
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-}
       OLLAMA_THINK: ${OLLAMA_THINK:-}
+      OLLAMA_CONTEXT: ${OLLAMA_CONTEXT:-}
     # Only this computer can connect.
     ports:
       - "127.0.0.1:5780:8080"
