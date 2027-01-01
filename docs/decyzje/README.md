@@ -21,3 +21,4 @@ Są tu tylko decyzje potwierdzone przez użytkownika. Propozycje leżą w [pytan
 | [0015](0015-architektura-i-plan-etapu-1.md) | Architektura i plan etapu 1 przyjęte | przyjęta |
 | [0016](0016-struktura-repozytorium.md) | Struktura repozytorium | przyjęta |
 | [0017](0017-gitignore-i-skille.md) | Pilnujemy .gitignore, a powtarzalne czynności trafiają do skilli | przyjęta |
+| [0018](0018-testy-endpointow-bruno.md) | Endpointy testujemy w Bruno | przyjęta |

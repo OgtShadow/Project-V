@@ -27,6 +27,7 @@
 ## Zasady pracy
 
 - **Ustalone:** każdy moduł ma własną gałąź, dokumentację i testy.
+- **Ustalone:** endpointy testujemy w Bruno, a kolekcja leży w repozytorium. Nowy lub zmieniony endpoint trafia do niej w tym samym pull requeście.
 - **Ustalone:** w każdym zadaniu pilnujemy `.gitignore` i skilli, a powtarzające się czynności dopisujemy do właściwego skilla.
 - **Propozycja:** gałęzie `modul/<nazwa>` dla modułów, `core/<temat>` dla rdzenia i `docs/<temat>` dla samej dokumentacji. Gałąź powstaje z `main`, a po scaleniu znika. Następna zmiana modułu zaczyna nową gałąź o tej samej nazwie. Dzięki temu moduły nie rozjeżdżają się z rdzeniem.
 - **Propozycja:** jeden pull request dotyczy jednego modułu. Scala użytkownik.
@@ -39,9 +40,9 @@ Fundament: rdzeń w Dockerze, węzeł w Windows, rozmowa w konsoli, stałe zgody
 |---|---|---|---|
 | 1.1 | Układ katalogów, kontrakt, biblioteka `ProjectV.ModuleSdk`, rejestr modułów i wspólne testy kontraktu, uruchamiane też na GitHubie przy każdym pull requeście | `core/module-system` | rdzeń wczytuje poprawny moduł próbny, a błędny odrzuca z czytelnym powodem i działa dalej |
 | 1.2 | Strażnik, stałe zgody, dziennik działań i dziennik cofania | `core/guard-journal` | każde wywołanie ma wpis, stała zgoda działa po restarcie i da się ją odwołać, a „cofnij” odwraca ostatnie odwracalne działanie |
-| 1.3 | Rdzeń w Dockerze i węzeł w Windows | `core/docker-node` | `docker compose up -d` uruchamia rdzeń, węzeł zgłasza moduł próbny i sam wraca po zerwaniu połączenia, a port jest dostępny tylko lokalnie i za tokenem |
+| 1.3 | Rdzeń w Dockerze i węzeł w Windows | `core/docker-node` | `docker compose up -d` uruchamia rdzeń, węzeł zgłasza moduł próbny i sam wraca po zerwaniu połączenia, port jest dostępny tylko lokalnie i za tokenem, a kolekcja Bruno dla endpointów przechodzi lokalnie i na GitHubie |
 | 1.4 | Rozmowa w konsoli z lokalnym modelem | `core/chat` | model wybiera narzędzie z rejestru, a gdy nie odpowiada, V mówi o tym i „cofnij” nadal działa |
-| 1.5 | Moduł [`apps`](umiejetnosci/apps.md) | `modul/apps` | „otwórz Spotify” i „odpal notatnik” działają na docelowym komputerze |
+| 1.5 | Moduł [`apps`](umiejetnosci/apps.md) | `modul/apps` | „otwórz Spotify” i „odpal notatnik” działają na docelowym komputerze, a narzędzia mają zapytania w Bruno |
 | 1.6 | Szablon modułu i moduł `system`, tylko odczyt: dysk, pamięć, karta | `core/module-template`, `modul/system` | moduł `system` działa, a jego gałąź nie zmienia ani jednego pliku rdzenia |
 | 1.7 | Porównanie modeli i próba całości na Windowsie, 30 poleceń po polsku | `core/stage-1-check` | wyniki trzech modeli z [architektury](architektura.md#wybór-modelu) zapisane, model wybrany |
 

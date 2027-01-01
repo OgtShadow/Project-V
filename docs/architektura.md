@@ -225,6 +225,7 @@ modules/<nazwa>/module.json     kontrakt
 modules/<nazwa>/src/            kod
 modules/<nazwa>/tests/          testy
 docs/umiejetnosci/<nazwa>.md    dokumentacja
+tests/bruno/modules/<nazwa>/    zapytania do narzędzi modułu
 ```
 
 ### Plik module.json
@@ -409,9 +410,33 @@ Model 9B zajmuje według wcześniejszych ustaleń około 6,6 GB, do tego dochodz
 ## 8. Testy i jakość
 
 - **Testy jednostkowe i kontraktowe** nie wymagają modelu i działają przy każdej zmianie.
+- **Testy endpointów** robimy w Bruno ([decyzja 0018](decyzje/0018-testy-endpointow-bruno.md)). Szczegóły niżej.
 - **Zestaw poleceń po polsku:** na początek około 50 zdań, z odmianą, potocznym językiem i prośbami, których V ma odmówić. Każde ma oczekiwane narzędzie i argumenty.
 - **Zmiana modelu lub instrukcji** wymaga ponownego przejścia zestawu. Wybieramy po wynikach, a nie po rankingach.
 - **Czas reakcji (cele do sprawdzenia):** szybka ścieżka poniżej 0,3 s, polecenie z jednym narzędziem poniżej 3 s, gdy model jest już w pamięci karty.
+
+### Testy endpointów w Bruno
+
+Jedna kolekcja leży w `tests/bruno/`. Otwiera się ją w aplikacji Bruno, a te same pliki uruchamia [Bruno CLI na GitHubie](https://docs.usebruno.com/bru-cli/github-actions/overview) przy każdym pull requeście.
+
+- Każdy endpoint ma zapytanie z asercjami: poprawne użycie, błędne dane i brak tokenu.
+- Adres jest w środowisku `local`, a token w pliku `.env` [poza repozytorium](https://docs.usebruno.com/secrets-management/dotenv-file). Obok leży `.env.example`.
+- Na GitHubie rdzeń działa z modułem próbnym, bez modelu i bez Windowsa. Zapytania do modułów pulpitu uruchamiamy na docelowym komputerze.
+- Moduły nie mają własnych endpointów. Ich narzędzia wywołuje się przez rdzeń, więc test przechodzi też przez zgody i dziennik.
+
+**Propozycja** pierwszych endpointów rdzenia:
+
+| Endpoint | Do czego |
+|---|---|
+| `GET /health` | czy rdzeń działa i czy widzi model oraz węzeł |
+| `GET /modules` | moduły, ich narzędzia i błędy wczytywania |
+| `POST /tools/{nazwa}` | wywołanie narzędzia bez modelu |
+| `GET /actions` | dziennik działań |
+| `GET /undo`, `POST /undo/{id}` | dziennik cofania i cofnięcie |
+| `GET /grants`, `DELETE /grants/{id}` | stałe zgody i ich odwołanie |
+| `POST /chat` | rozmowa z modelem |
+
+Wszystkie poza `/health` wymagają tokenu i działają tylko na `127.0.0.1`. Stałe połączenie węzła z rdzeniem sprawdzają testy w kodzie, a nie Bruno.
 
 ## 9. Struktura repozytorium
 
@@ -451,6 +476,10 @@ Project-V/
 │   ├── ProjectV.Core.Tests/
 │   ├── ProjectV.Node.Tests/
 │   ├── ProjectV.ContractTests/   wspólne testy, które przechodzi każdy moduł
+│   ├── bruno/                    testy endpointów, kolekcja Bruno
+│   │   ├── core/                 zapytania do rdzenia
+│   │   ├── modules/<nazwa>/      zapytania do narzędzi modułu
+│   │   └── environments/         adresy, bez tokenów
 │   └── commands/                 polskie polecenia do sprawdzania modelu
 └── scripts/
     ├── new-module.ps1            tworzy szkielet modułu
@@ -486,11 +515,11 @@ Moduł widzi tylko `ModuleSdk`. Rdzeń i węzeł nie mają odwołania do żadneg
 ### Zasady
 
 - **Gdzie szukać:** to, co V potrafi, jest w `modules/`, a to, jak działa, w `src/`.
-- **Nowy moduł:** `scripts/new-module.ps1 <nazwa>` tworzy katalog modułu i dokument w `docs/umiejetnosci/`, a projekty dopisuje do `ProjectV.sln`. To jedyny wspólny plik, który zmienia gałąź modułu.
+- **Nowy moduł:** `scripts/new-module.ps1 <nazwa>` tworzy katalog modułu, dokument w `docs/umiejetnosci/` i zapytania w `tests/bruno/modules/`, a projekty dopisuje do `ProjectV.sln`. To jedyny wspólny plik, który zmienia gałąź modułu.
 - **Nazwy:** kod i nazwy plików z kodem po angielsku, dokumentacja po polsku. Katalog modułu, pole `name` i początek nazw narzędzi są takie same, np. `apps` i `apps_open`.
 - **Katalog `.claude/`** zawiera tylko skille i ustawienia Claude Code. Kopie robocze projektu leżą poza nim.
 - **`.gitignore`** obejmuje wyniki kompilacji, `.env`, `*.local.json`, lokalne bazy i dzienniki. Sprawdzamy go w każdym zadaniu. Baza i dzienniki leżą w wolumenie Dockera, poza repozytorium.
 
 ### Zmiany względem obecnego kodu
 
-`src/ProjectV` zmienia nazwę na `src/ProjectV.Core`. Otwieranie programów z prototypu trafia do `modules/apps`. Zrobi to zadanie 1.1 i kolejne z [planu](plan.md).
+`src/ProjectV` zmienia nazwę na `src/ProjectV.Core`. Otwieranie programów z prototypu trafia do `modules/apps`, a istniejąca kolekcja Bruno z `tests/ProjectV.Tests/project-v-collection` do `tests/bruno`. Zrobi to zadanie 1.1 i kolejne z [planu](plan.md).
