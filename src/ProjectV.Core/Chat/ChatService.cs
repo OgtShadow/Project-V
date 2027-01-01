@@ -61,6 +61,7 @@ public sealed class ChatService : IDisposable
         _http = new HttpClient { BaseAddress = settings.OllamaUrl, Timeout = TimeSpan.FromMinutes(5) };
         _agent = new ChatClientBuilder(new OllamaApiClient(_http, settings.Model))
             .UseFunctionInvocation(configure: c => c.MaximumIterationsPerRequest = MaxToolRounds)
+            .Use(DropCallsOfCutAnswerAsync, null)
             .Build()
             .AsAIAgent(instructions: Instructions, name: "V");
     }
@@ -131,6 +132,20 @@ public sealed class ChatService : IDisposable
 
         ChatReply Unavailable(string reason) =>
             new(conversation.Id, $"{reason}\nBez modelu działają: {BasicCommands.Help}.", ModelAvailable: false);
+    }
+
+    /// <summary>An answer cut by the limit may be wrong in any part, so nothing it asks for is done.</summary>
+    private static async Task<ChatResponse> DropCallsOfCutAnswerAsync(
+        IEnumerable<ChatMessage> messages, ChatOptions? options, IChatClient model, CancellationToken cancellationToken)
+    {
+        var response = await model.GetResponseAsync(messages, options, cancellationToken);
+        if (response.FinishReason == ChatFinishReason.Length)
+        {
+            foreach (var message in response.Messages)
+                message.Contents = [.. message.Contents.Where(c => c is not FunctionCallContent)];
+        }
+
+        return response;
     }
 
     private async Task<string> AskModelAsync(Conversation conversation, ChannelWriter<ChatReply> replies, string message)

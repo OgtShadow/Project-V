@@ -6,9 +6,11 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using ProjectV.Contracts;
 using ProjectV.Core;
+using ProjectV.Core.Journal;
 using ProjectV.ModuleHost;
 using ProjectV.Node;
 
@@ -101,6 +103,21 @@ public sealed class ChatTests : IAsyncLifetime
         Assert.Contains("sample_echo", _requests.First()["tools"]!.AsArray().Select(t => t!["function"]!["name"]!.ToString()));
         Assert.False((bool)_requests.First()["think"]!);
         Assert.Equal(32768, (int)_requests.First()["options"]!["num_ctx"]!);
+    }
+
+    [Fact]
+    public async Task Tool_call_from_a_cut_answer_is_not_run()
+    {
+        ModelCalls("sample_echo", new() { ["text"] = "pierwszy" }); // the limit is for one answer, so the first call is done
+        ModelCalls("sample_echo", new() { ["text"] = "drugi" });
+        _script.Last()["tooLong"] = true;
+
+        var output = await TypeAsync("powtórz dwa razy");
+
+        Assert.Contains("odpowiedź była za długa", output);
+        Assert.Equal(2, _requests.Count);
+        Assert.Contains("pierwszy", LastToolResult());
+        Assert.Single(_core.Services.GetRequiredService<ActionJournal>().Latest(50));
     }
 
     [Fact]
