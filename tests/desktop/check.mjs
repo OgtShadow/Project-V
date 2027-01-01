@@ -135,11 +135,11 @@ try {
 
   /** Sends a command from the bar and waits for the notification with the expected kind of content. */
   async function command(text, selector) {
-    const before = await window.run(`document.querySelectorAll('.line').length`);
+    const before = await window.run(`document.querySelectorAll('#lines .line').length`);
     const opened = pressShortcut();
     typeInBar(text);
     await until('schowanie paska', async () => !(await bar.visible()), 3);
-    await until('wiadomość w oknie', async () => await window.run(`document.querySelectorAll('.line').length`) > before, 5);
+    await until('wiadomość w oknie', async () => await window.run(`document.querySelectorAll('#lines .line').length`) > before, 5);
     await until(`powiadomienie po „${text}”`, async () => await notice.visible() && await notice.run(`!!document.querySelector('${selector}')`), 90);
     return opened;
   }
@@ -213,7 +213,7 @@ Start-Sleep -Milliseconds 200
   await bar.picture('pasek');
   await bar.run(`document.getElementById('logo').click()`);
   await until('okno', window.visible, 3);
-  note(!(await bar.visible()), 'logo otwiera okno i chowa pasek', `${await window.run(`document.querySelectorAll('.line').length`)} wiadomości`);
+  note(!(await bar.visible()), 'logo otwiera okno i chowa pasek', `${await window.run(`document.querySelectorAll('#lines .line').length`)} wiadomości`);
   await sleep(300);
   await window.picture('okno');
 
@@ -237,14 +237,14 @@ Start-Sleep -Milliseconds 200
   note(true, 'Esc chowa okno');
 
   // The conversation is in the core and the sizes are on the disk, so both must survive a new start of the program.
-  const count = await window.run(`document.querySelectorAll('.line').length`);
+  const count = await window.run(`document.querySelectorAll('#lines .line').length`);
   for (const p of [bar, notice, window]) p.close();
   await sleep(6000); // the browser writes the sizes to the disk after a moment
   desktop.kill();
   await sleep(3000);
   desktop = start('ProjectV.Desktop', 'net10.0-windows');
   [bar, notice, window] = [await page('bar.html'), await page('notice.html'), await page('window.html')];
-  const after = await until('rozmowa po ponownym uruchomieniu', async () => await window.run(`document.querySelectorAll('.line').length`) >= count, 10).catch(() => false);
+  const after = await until('rozmowa po ponownym uruchomieniu', async () => await window.run(`document.querySelectorAll('#lines .line').length`) >= count, 10).catch(() => false);
   note(!!after, 'rozmowa zostaje po ponownym uruchomieniu okna', `${count} wiadomości`);
   note(!(await notice.visible()), 'stara odpowiedź nie wyskakuje ponownie');
   const now = await window.run(`document.getElementById('side').offsetWidth`);
@@ -258,7 +258,7 @@ Start-Sleep -Milliseconds 200
     await sleep(1500);
     const from = Date.now();
     await window.run(`document.activeElement.blur(); document.getElementById('go').click()`);
-    const stopped = await until('przerwanie', () => window.run(`[...document.querySelectorAll('.line')].at(-1).textContent.startsWith('Przerwane')`), 10).catch(() => false);
+    const stopped = await until('przerwanie', () => window.run(`[...document.querySelectorAll('#lines .line')].at(-1).textContent.startsWith('Przerwane')`), 10).catch(() => false);
     note(!!stopped, '„Zatrzymaj” przerywa odpowiedź', `${Date.now() - from} ms`);
     if (await notice.visible()) await closeNotice();
   }
