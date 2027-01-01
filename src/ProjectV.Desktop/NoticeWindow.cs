@@ -33,7 +33,8 @@ internal sealed class NoticeWindow : WebWindow
     // The window appears when the page has drawn the content, in OnContentSize.
     public void ShowWorking() => Show(new { kind = "working" });
 
-    public void ShowAnswer(string text) => Show(new { kind = "answer", text }, answer: true);
+    /// <param name="group">Set when the answer can be undone.</param>
+    public void ShowAnswer(string text, string? group = null) => Show(new { kind = "answer", text, group }, answer: true);
 
     public void ShowQuestion(ChatQuestion question) => Show(new { kind = "question", question });
 

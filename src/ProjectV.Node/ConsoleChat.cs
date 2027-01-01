@@ -1,5 +1,3 @@
-using System.Text.Encodings.Web;
-using System.Text.Json;
 using ProjectV.Client;
 using ProjectV.Contracts;
 
@@ -8,8 +6,6 @@ namespace ProjectV.Node;
 /// <summary>Chat with V in the console. All decisions are made in the core, this only shows and sends text.</summary>
 public sealed class ConsoleChat : IDisposable
 {
-    private static readonly JsonSerializerOptions Readable = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
-
     private readonly TextReader _input;
     private readonly TextWriter _output;
     private readonly CoreChat _core;
@@ -62,8 +58,10 @@ public sealed class ConsoleChat : IDisposable
 
     private async Task AskAsync(ChatQuestion question, CancellationToken cancellationToken)
     {
-        _output.WriteLine($"V chce wykonać: {question.Tool} {JsonSerializer.Serialize(question.Arguments, Readable)}");
-        _output.WriteLine($"  t = tak, tym razem;  z = tak, zawsze dla {JsonSerializer.Serialize(question.Always, Readable)};  n = nie");
+        _output.WriteLine($"V chce wykonać: {question.Title}");
+        foreach (var (name, value) in question.Details)
+            _output.WriteLine($"  {name}: {value}");
+        _output.WriteLine($"  t = tak, tym razem;  z = tak, zawsze dla {question.Always};  n = nie");
 
         ConsentAnswer? answer = null;
         while (answer is null)

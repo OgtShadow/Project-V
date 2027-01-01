@@ -67,6 +67,7 @@ public sealed class Database
             size   INTEGER NOT NULL
         );
         """,
+        "ALTER TABLE message ADD COLUMN group_id TEXT;",
     ];
 
     private readonly string _connectionString;

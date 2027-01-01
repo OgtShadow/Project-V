@@ -198,7 +198,8 @@ Start-Sleep -Milliseconds 200
     await closeNotice();
 
     await command(`zamknij ${name}`, '.consent');
-    await notice.run(`[...document.querySelectorAll('button')].find(b => b.textContent === 'Tak, tym razem').click()`);
+    note(/Zamknięcie programu/.test(await notice.text()), 'pytanie jest po polsku, bez nazw narzędzi');
+    await notice.run(`document.querySelector('.consent .button-main').click()`);
     const closed = await until('zamknięcie programu', async () => !running(process), 20).catch(() => false);
     note(!!closed, 'po „Tak” program się zamyka');
     await until('odpowiedź po zgodzie', async () => await notice.visible() && await notice.run(`!!document.querySelector('.answer')`));

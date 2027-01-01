@@ -68,10 +68,22 @@ public static class Endpoints
         app.MapGet("/messages", (MessageStore messages, long? before, int? count, string? search) =>
             messages.Latest(Math.Clamp(count ?? 50, 1, 200), before, search));
 
-        app.MapGet("/actions", (ActionJournal journal, int? count) => journal.Latest(Math.Clamp(count ?? 50, 1, 500)));
+        app.MapGet("/actions", (ActionJournal journal, IToolSource tools, int? count) =>
+            journal.Latest(Math.Clamp(count ?? 50, 1, 500)).Select(a => new
+            {
+                a.Id, a.GroupId, a.Source, a.Tool, a.Arguments, Title = ActionText.Title(tools, a.Tool, a.Arguments),
+                a.Risk, a.State, a.Decision, a.Result, a.CreatedAt, a.FinishedAt,
+            }));
         app.MapGet("/actions/{id}", (string id, ActionJournal journal) => OrNotFound(journal.Find(id)));
 
-        app.MapGet("/undo", (UndoJournal undo) => undo.Available());
+        app.MapGet("/undo", (UndoJournal undo, ActionJournal journal, IToolSource tools, int? count) =>
+            undo.Available().Take(Math.Clamp(count ?? 50, 1, 500)).Select(e => (Entry: e, Action: journal.Find(e.ActionId)!)).Select(e => new
+            {
+                e.Entry.ActionId, e.Entry.GroupId, e.Entry.Tool, e.Entry.Arguments, e.Entry.State,
+                Title = ActionText.Title(tools, e.Action.Tool, e.Action.Arguments), At = e.Action.CreatedAt,
+            }));
+        app.MapPost("/undo/groups/{id}", async (string id, ChatService chat) =>
+            await chat.UndoAsync(id) is { } text ? Results.Ok(new { Text = text }) : Results.Conflict(new { Error = "Tego nie da się już cofnąć." }));
         app.MapPost("/undo/{id}", async (string id, ActionGuard guard, UndoJournal undo, IHostApplicationLifetime lifetime) =>
         {
             if (undo.Find(id) is null)
@@ -84,7 +96,8 @@ public static class Endpoints
         app.MapGet("/notices", (NoticeStore notices) => notices.Unseen());
         app.MapPost("/notices/{id}/seen", (string id, NoticeStore notices) => notices.MarkSeen(id) ? Results.NoContent() : Results.NotFound());
 
-        app.MapGet("/grants", (GrantStore grants) => grants.Active());
+        app.MapGet("/grants", (GrantStore grants, IToolSource tools) =>
+            grants.Active().Select(g => new { g.Id, g.Tool, g.Scope, Title = ActionText.Title(tools, g.Tool, g.Scope), g.GrantedAt }));
         app.MapDelete("/grants/{id}", (string id, GrantStore grants) => grants.Revoke(id) ? Results.NoContent() : Results.NotFound());
     }
 

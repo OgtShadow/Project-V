@@ -28,7 +28,9 @@ function draw(line) {
     case 'topic': return element('div', { class: 'mark muted', role: 'separator', ...at }, line.text);
     case 'summary': return element('div', { class: 'mark muted', ...at },
       element('details', {}, element('summary', {}, 'Starsza część rozmowy streszczona'), line.text));
-    default: return element('div', { class: 'line', ...at }, logo(22), element('span', {}, line.text));
+    default: return element('div', { class: 'line', ...at }, logo(22), element('div', {}, line.text,
+      line.group && element('div', { class: 'undo', 'data-group': line.group, hidden: true },
+        element('button', { class: 'button', onclick: event => { event.currentTarget.disabled = true; send('undo', { group: line.group }); } }, 'Cofnij'))));
   }
 }
 
@@ -57,6 +59,7 @@ function markDays() {
   }
 }
 
+const isAtEnd = () => lines.scrollHeight - lines.scrollTop - lines.clientHeight < lines.clientHeight / 8;
 const toEnd = () => { lines.scrollTop = lines.scrollHeight; };
 
 async function loadEarlier() {
@@ -78,7 +81,7 @@ receive({
     showContext(view.context);
     showButton();
 
-    const atEnd = lines.scrollHeight - lines.scrollTop - lines.clientHeight < lines.clientHeight / 8;
+    const atEnd = isAtEnd();
     // What is always below the conversation: the question and the commands that wait.
     const newQuestion = view.question && view.question.actionId !== asked;
     const queue = JSON.stringify(view.queued);
@@ -217,10 +220,14 @@ async function search() {
 
 async function loadRecent() {
   const done = await ask('recent');
+  const atEnd = isAtEnd();
+  const groups = new Set(done.map(entry => entry.groupId));
+  for (const button of lines.querySelectorAll('.undo')) button.hidden = !groups.has(button.dataset.group);
+  if (atEnd) toEnd(); // the buttons take some space
   recent.replaceChildren(...done.length
-    ? done.map(entry => element('li', { class: 'row' },
-      element('span', {}, entry.text),
-      element('button', { class: 'button', onclick: event => { event.currentTarget.disabled = true; undo(entry.id); } }, 'Cofnij')))
+    ? done.slice(0, 10).map(entry => element('li', { class: 'row' },
+      element('span', { title: time.format(new Date(entry.at)) }, entry.title),
+      element('button', { class: 'button', onclick: event => { event.currentTarget.disabled = true; undo(entry.actionId); } }, 'Cofnij')))
     : [element('li', { class: 'muted' }, 'Tu pojawi się to, co da się cofnąć.')]);
 }
 

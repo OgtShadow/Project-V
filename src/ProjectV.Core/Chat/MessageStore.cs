@@ -40,7 +40,7 @@ public sealed class MessageStore
 
     /// <param name="turn">Null when the model does not need to know about it.</param>
     /// <param name="covers">For a summary: the last message that it replaces.</param>
-    public Message Add(MessageKind kind, string text, IReadOnlyList<ChatMessage>? turn = null, int? tokens = null, long? covers = null)
+    public Message Add(MessageKind kind, string text, IReadOnlyList<ChatMessage>? turn = null, int? tokens = null, long? covers = null, string? group = null)
     {
         var memory = turn is null ? null : JsonSerializer.Serialize(turn, AIJsonUtilities.DefaultOptions);
         var size = text.Length + (memory?.Length ?? 0);
@@ -48,14 +48,14 @@ public sealed class MessageStore
         {
             var at = _time.GetUtcNow();
             var number = _database.Query(
-                "INSERT INTO message (kind, text, at, turn, tokens, covers, size) VALUES ($kind, $text, $at, $turn, $tokens, $covers, $size) RETURNING number",
+                "INSERT INTO message (kind, text, at, turn, tokens, covers, size, group_id) VALUES ($kind, $text, $at, $turn, $tokens, $covers, $size, $group) RETURNING number",
                 row => row.GetInt64(0),
                 ("$kind", kind.ToString()), ("$text", text), ("$at", at.ToString("O")), ("$turn", memory),
-                ("$tokens", tokens), ("$covers", covers), ("$size", size))[0];
+                ("$tokens", tokens), ("$covers", covers), ("$size", size), ("$group", group))[0];
             _size += size;
             if (_size > Limit)
                 DeleteOldest();
-            var message = new Message(number, kind, text, at);
+            var message = new Message(number, kind, text, at, group);
             Added?.Invoke(message);
             return message;
         }
@@ -69,7 +69,7 @@ public sealed class MessageStore
         var words = Database.Fold(search ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(10).ToList();
         var conditions = string.Concat(words.Select((_, i) => $" AND instr(fold(text), $word{i}) > 0"));
         return _database.Query(
-            $"SELECT * FROM (SELECT number, kind, text, at FROM message WHERE number < $before{conditions} ORDER BY number DESC LIMIT $count) ORDER BY number",
+            $"SELECT * FROM (SELECT number, kind, text, at, group_id FROM message WHERE number < $before{conditions} ORDER BY number DESC LIMIT $count) ORDER BY number",
             Read,
             [("$before", before ?? long.MaxValue), ("$count", count), .. words.Select((word, i) => ($"$word{i}", (object?)word))]);
     }
@@ -106,5 +106,6 @@ public sealed class MessageStore
 
     private static Message Read(SqliteDataReader row) => new(
         row.GetInt64(0), Enum.Parse<MessageKind>(row.GetString(1)), row.GetString(2),
-        DateTimeOffset.Parse(row.GetString(3), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind));
+        DateTimeOffset.Parse(row.GetString(3), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind),
+        row.IsDBNull(4) ? null : row.GetString(4));
 }

@@ -33,6 +33,7 @@ internal sealed class DesktopApp : ApplicationContext
             };
             window.NoticeClosed += (id, action) => _ = assistant.CloseNoticeAsync(id, action);
             window.WindowWanted += OpenWindow;
+            window.UndoWanted += group => _ = assistant.UndoGroupAsync(group);
             window.StopWanted += () => _ = assistant.StopAsync();
         }
         _notice.VisibleChanged += (_, _) => ShowNotices();
@@ -110,7 +111,7 @@ internal sealed class DesktopApp : ApplicationContext
             }
             else if (view.Answer is { } answer && answer != before.Answer)
             {
-                _notice.ShowAnswer(answer.Text);
+                _notice.ShowAnswer(answer.Text, answer.Group);
             }
         }
 

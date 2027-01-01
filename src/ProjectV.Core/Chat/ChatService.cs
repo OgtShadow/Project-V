@@ -47,6 +47,7 @@ public sealed class ChatService : IDisposable
         public Channel<ChatReply> Replies { get; } = Channel.CreateUnbounded<ChatReply>();
         public CancellationTokenSource Stop { get; } = CancellationTokenSource.CreateLinkedTokenSource(stopping);
         public List<string> Done { get; } = [];
+        public string Group { get; } = Guid.CreateVersion7().ToString();
         public string? Asked { get; set; }
         public int? Tokens { get; set; }
         public Task Run { get; set; } = Task.CompletedTask;
@@ -102,6 +103,17 @@ public sealed class ChatService : IDisposable
         return await exchange.Replies.Reader.ReadAsync(cancellationToken);
     }
 
+    /// <summary>The button under an answer. It works also when V does something else.</summary>
+    /// <returns>What was undone, or null when nothing was left to undo.</returns>
+    public async Task<string?> UndoAsync(string group)
+    {
+        if (!_commands.CanUndo(group))
+            return null;
+        var text = await _commands.UndoGroupAsync(group, _stopping);
+        _messages.Add(MessageKind.V, text);
+        return text;
+    }
+
     /// <summary>Waits for the next question or the answer. Null when there is nothing to wait for.</summary>
     public async Task<ChatReply?> NextAsync(CancellationToken cancellationToken)
     {
@@ -136,13 +148,13 @@ public sealed class ChatService : IDisposable
         ChatReply reply;
         try
         {
-            reply = new(await AnswerCommandAsync(exchange, message) ?? await AnswerWithModelAsync(exchange, message));
+            reply = new(await AnswerCommandAsync(exchange, message) ?? await AnswerWithModelAsync(exchange, message), Group: GroupOf(exchange));
         }
         catch (OperationCanceledException) when (exchange.Stop.IsCancellationRequested)
         {
             reply = new(exchange.Done.Count == 0
                 ? "Przerwane."
-                : $"Przerwane. Przedtem zrobione: {string.Join(", ", exchange.Done)}. Cofa to „/cofnij wszystko”.");
+                : $"Przerwane. Przedtem zrobione: {string.Join(", ", exchange.Done)}. Cofa to „/cofnij wszystko”.", Group: GroupOf(exchange));
             // The model has to know what it did, or it would do it again.
             Remember(exchange, reply.Text!, [new(ChatRole.User, message), new(ChatRole.Assistant, reply.Text)]);
         }
@@ -222,7 +234,9 @@ public sealed class ChatService : IDisposable
         return text;
     }
 
-    private void Remember(Exchange exchange, string text, IReadOnlyList<ChatMessage> turn) => _messages.Add(MessageKind.V, text, turn, exchange.Tokens);
+    private void Remember(Exchange exchange, string text, IReadOnlyList<ChatMessage> turn) => _messages.Add(MessageKind.V, text, turn, exchange.Tokens, group: GroupOf(exchange));
+
+    private string? GroupOf(Exchange exchange) => _commands.CanUndo(exchange.Group) ? exchange.Group : null;
 
     private async Task SummarizeQuietlyAsync()
     {
@@ -294,7 +308,7 @@ public sealed class ChatService : IDisposable
     private async Task<(string Text, AgentResponse Response)> AskModelAsync(Exchange exchange, List<ChatMessage> messages)
     {
         // Everything done for one message can be undone together.
-        var group = Guid.CreateVersion7().ToString();
+        var group = exchange.Group;
 
         async Task<ActionOutcome> RunAsync(string tool, IReadOnlyDictionary<string, object?> arguments)
         {
@@ -313,12 +327,14 @@ public sealed class ChatService : IDisposable
                     return;
                 }
 
-                var always = GrantStore.ScopeOf(_tools.Find(tool)!, arguments);
+                var manifest = _tools.Find(tool)!;
+                var always = GrantStore.ScopeOf(manifest, arguments);
                 exchange.Replies.Writer.TryWrite(new(null, new ChatQuestion(
-                    action.Id, tool, JsonSerializer.SerializeToElement(arguments), JsonSerializer.Deserialize<JsonElement>(always))));
+                    action.Id, tool, JsonSerializer.SerializeToElement(arguments), ActionText.Title(_tools, tool, action.Arguments),
+                    ActionText.Details(manifest, arguments), ActionText.Title(_tools, tool, always), manifest.Button)));
             });
             if (outcome.State == ActionState.Done && _tools.Find(tool)?.Risk > 0)
-                exchange.Done.Add($"{tool} {JsonSerializer.Serialize(arguments, ActionGuard.Json)}");
+                exchange.Done.Add(ActionText.Title(_tools, tool, JsonSerializer.Serialize(arguments, ActionGuard.Json)));
             return outcome;
         }
 

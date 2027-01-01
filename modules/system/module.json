@@ -7,8 +7,8 @@
   "timeoutSeconds": 30,
   "network": [],
   "tools": {
-    "system_disks": { "risk": 0 },
-    "system_memory": { "risk": 0 },
-    "system_gpu": { "risk": 0 }
+    "system_disks": { "title": "Sprawdzenie dysków", "risk": 0 },
+    "system_memory": { "title": "Sprawdzenie pamięci", "risk": 0 },
+    "system_gpu": { "title": "Sprawdzenie karty graficznej", "risk": 0 }
   }
 }

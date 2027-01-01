@@ -6,10 +6,8 @@ namespace ProjectV.Client;
 public enum AssistantStatus { Ready, Working, Asking, NoModel, NoCore }
 
 /// <param name="Number">Null for what only this program knows, e.g. that there is no connection.</param>
-public sealed record ChatLine(long? Number, MessageKind Kind, string Text, DateTimeOffset At);
-
-/// <summary>Something that V did and can undo.</summary>
-public sealed record RecentAction(string Id, string Text);
+/// <param name="Group">What V did for this answer and can be undone together.</param>
+public sealed record ChatLine(long? Number, MessageKind Kind, string Text, DateTimeOffset At, string? Group = null);
 
 /// <summary>Everything that the quick bar, the notification and the window show. All of them get the same picture.</summary>
 /// <param name="Lines">The newest part of the conversation. Earlier messages come from <see cref="Assistant.EarlierAsync"/>.</param>
@@ -89,15 +87,32 @@ public sealed class Assistant(CoreChat core) : IDisposable
     }
 
     /// <summary>The newest actions that can be undone.</summary>
-    public async Task<IReadOnlyList<RecentAction>> RecentAsync()
+    public async Task<IReadOnlyList<DoneAction>> RecentAsync()
     {
         try
         {
-            return [.. (await core.UndoableAsync(_stop.Token)).Take(10).Select(a => new RecentAction(a.ActionId, $"{a.Tool} {a.Arguments}"))];
+            return await core.UndoableAsync(_stop.Token);
         }
         catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
         {
             return [];
+        }
+    }
+
+    /// <summary>Undoes everything that was done for one answer. The result is the next thing that V says.</summary>
+    public async Task UndoGroupAsync(string group)
+    {
+        try
+        {
+            var text = await core.UndoGroupAsync(group, _stop.Token);
+            Change(v => v with { Answer = new ChatLine(null, MessageKind.V, text, DateTimeOffset.Now) });
+        }
+        catch (HttpRequestException)
+        {
+            Say(NoConnection);
+        }
+        catch (OperationCanceledException)
+        {
         }
     }
 
@@ -199,7 +214,7 @@ public sealed class Assistant(CoreChat core) : IDisposable
                     {
                         Status = reply.ModelAvailable ? AssistantStatus.Ready : AssistantStatus.NoModel,
                         Question = null,
-                        Answer = new ChatLine(null, MessageKind.V, reply.Text ?? "", DateTimeOffset.Now),
+                        Answer = new ChatLine(null, MessageKind.V, reply.Text ?? "", DateTimeOffset.Now, reply.Group),
                         Context = context,
                     });
                 }
@@ -293,7 +308,7 @@ public sealed class Assistant(CoreChat core) : IDisposable
         void Add(Notice notice) => Change(v => _known.Add(notice.Id) ? v with { Notices = [.. v.Notices, notice] } : v);
     }
 
-    private static ChatLine Line(Message message) => new(message.Number, message.Kind, message.Text, message.At);
+    private static ChatLine Line(Message message) => new(message.Number, message.Kind, message.Text, message.At, message.Group);
 
     /// <summary>The command is a part of the conversation now.</summary>
     private static AssistantView Started(AssistantView view, string command) =>

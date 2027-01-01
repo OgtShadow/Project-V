@@ -7,10 +7,10 @@
   "timeoutSeconds": 10,
   "network": [],
   "tools": {
-    "reminders_list": { "risk": 0 },
-    "reminders_add": { "risk": 1, "undo": "reminders_restore" },
-    "reminders_change": { "risk": 1, "undo": "reminders_restore" },
-    "reminders_delete": { "risk": 1, "undo": "reminders_restore" },
-    "reminders_restore": { "risk": 1 }
+    "reminders_list": { "title": "Lista przypomnień", "risk": 0 },
+    "reminders_add": { "title": "Przypomnienie: {text}", "risk": 1, "undo": "reminders_restore" },
+    "reminders_change": { "title": "Zmiana przypomnienia nr {id}", "risk": 1, "undo": "reminders_restore" },
+    "reminders_delete": { "title": "Usunięcie przypomnienia nr {id}", "risk": 1, "undo": "reminders_restore" },
+    "reminders_restore": { "title": "Przywrócenie przypomnienia", "risk": 1 }
   }
 }

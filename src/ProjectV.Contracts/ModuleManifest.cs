@@ -10,8 +10,16 @@ public enum RunsOn { Core, Desktop }
 /// <summary>Risk 0: read only, 1: reversible, 2: irreversible or affecting many things. No value means 2.</summary>
 /// <param name="Undo">Tool of the same module that reverses this one.</param>
 /// <param name="Scope">Arguments that limit a standing grant, e.g. "folder". No value means all arguments.</param>
-public sealed record ToolManifest(int Risk = ToolManifest.HighestRisk, string? Undo = null, IReadOnlyList<string>? Scope = null)
+/// <param name="Title">What the tool does, in Polish, for the user. "{name}" stands for the argument with this name.</param>
+/// <param name="Button">Name of the action on the button that agrees to it, e.g. "Zamknij".</param>
+public sealed partial record ToolManifest(
+    int Risk = ToolManifest.HighestRisk, string? Undo = null, IReadOnlyList<string>? Scope = null, string? Title = null, string? Button = null)
 {
+    /// <summary>Names of the arguments that the title shows.</summary>
+    public IEnumerable<string> ShownArguments() => Title is null ? [] : ArgumentPattern().Matches(Title).Select(m => m.Groups[1].Value);
+
+    [GeneratedRegex(@"\{(\w+)\}")] public static partial Regex ArgumentPattern();
+
     public const int HighestRisk = 2;
 
     /// <summary>Key in the result metadata where a tool puts the arguments for its undo tool.</summary>
@@ -110,6 +118,9 @@ public sealed partial record ModuleManifest
 
             if (settings.Risk is < 0 or > ToolManifest.HighestRisk)
                 yield return $"narzędzie „{tool}”: risk musi być od 0 do {ToolManifest.HighestRisk}";
+
+            if (settings.Title is { } title && string.IsNullOrWhiteSpace(title) || settings.Button is { } button && string.IsNullOrWhiteSpace(button))
+                yield return $"narzędzie „{tool}”: title i button nie mogą być puste";
 
             if (settings.Scope is { Count: 0 })
                 yield return $"narzędzie „{tool}”: scope nie może być puste, bo zgoda objęłaby każde wywołanie";

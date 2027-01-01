@@ -1,11 +1,12 @@
 using ProjectV.Contracts;
 using ProjectV.Core.Guard;
 using ProjectV.Core.Journal;
+using ProjectV.ModuleHost;
 
 namespace ProjectV.Core.Chat;
 
 /// <summary>Commands that work without the model. The model cannot use them, because they belong to the user.</summary>
-public sealed class BasicCommands(ActionGuard guard, UndoJournal undo, ActionJournal journal, GrantStore grants, GraphicsCard card)
+public sealed class BasicCommands(ActionGuard guard, UndoJournal undo, ActionJournal journal, GrantStore grants, GraphicsCard card, IToolSource tools)
 {
     public const string NewTopic = "/nowy", Summarize = "/streść", Search = "/szukaj";
 
@@ -40,11 +41,13 @@ public sealed class BasicCommands(ActionGuard guard, UndoJournal undo, ActionJou
         };
     }
 
+    private string Title(string tool, string arguments) => ActionText.Title(tools, tool, arguments);
+
     private string ListActions()
     {
         var latest = journal.Latest(10);
         return latest.Count == 0 ? "Dziennik jest pusty." : string.Join('\n', latest.Select(a =>
-            $"{a.CreatedAt.ToLocalTime():dd.MM HH:mm}  {a.Tool} {a.Arguments}: {Describe(a.State)}"));
+            $"{a.CreatedAt.ToLocalTime():dd.MM HH:mm}  {Title(a.Tool, a.Arguments)}: {Describe(a.State)}"));
     }
 
     private static string Describe(ActionState state) => state switch
@@ -56,22 +59,31 @@ public sealed class BasicCommands(ActionGuard guard, UndoJournal undo, ActionJou
         _ => "w toku",
     };
 
+    public bool CanUndo(string group) => undo.Available(group).Count > 0;
+
     private async Task<string> UndoAsync(bool all, CancellationToken cancellationToken)
     {
         var available = undo.Available();
-        if (available.Count == 0)
-            return "Nie ma nic do cofnięcia.";
+        return available.Count == 0 ? "Nie ma nic do cofnięcia."
+            : await UndoAsync(all ? undo.Available(available[0].GroupId) : [available[0]], cancellationToken);
+    }
 
+    /// <summary>Everything that was done for one message, from the last step.</summary>
+    public Task<string> UndoGroupAsync(string group, CancellationToken cancellationToken) => UndoAsync(undo.Available(group), cancellationToken);
+
+    private async Task<string> UndoAsync(IReadOnlyList<UndoEntry> entries, CancellationToken cancellationToken)
+    {
         var lines = new List<string>();
-        foreach (var entry in all ? undo.Available(available[0].GroupId) : [available[0]])
+        foreach (var entry in entries)
         {
             var action = journal.Find(entry.ActionId)!;
+            var title = Title(action.Tool, action.Arguments);
             var outcome = await guard.UndoAsync(entry.ActionId, cancellationToken);
             lines.Add(outcome switch
             {
-                null => $"Już cofnięte: {action.Tool} {action.Arguments}",
-                { State: ActionState.Done } => $"Cofnięte: {action.Tool} {action.Arguments}",
-                _ => $"Nie udało się cofnąć {action.Tool} {action.Arguments}: {outcome.Text}",
+                null => $"Już cofnięte: {title}",
+                { State: ActionState.Done } => $"Cofnięte: {title}",
+                _ => $"Nie udało się cofnąć: {title}. {outcome.Text}",
             });
         }
 
@@ -83,7 +95,7 @@ public sealed class BasicCommands(ActionGuard guard, UndoJournal undo, ActionJou
         var active = grants.Active();
         return active.Count == 0
             ? "Nie ma stałych zgód."
-            : string.Join('\n', active.Select((g, i) => $"{i + 1}. {g.Tool} {g.Scope}, od {g.GrantedAt.ToLocalTime():yyyy-MM-dd}"));
+            : string.Join('\n', active.Select((g, i) => $"{i + 1}. {Title(g.Tool, g.Scope)}, od {g.GrantedAt.ToLocalTime():yyyy-MM-dd}"));
     }
 
     private string RevokeGrant(string number)
@@ -94,6 +106,6 @@ public sealed class BasicCommands(ActionGuard guard, UndoJournal undo, ActionJou
 
         var grant = active[index - 1];
         grants.Revoke(grant.Id);
-        return $"Odwołana zgoda: {grant.Tool} {grant.Scope}";
+        return $"Odwołana zgoda: {Title(grant.Tool, grant.Scope)}";
     }
 }

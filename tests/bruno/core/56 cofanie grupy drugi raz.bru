@@ -1,0 +1,15 @@
+meta {
+  name: cofanie grupy drugi raz
+  type: http
+  seq: 56
+}
+
+post {
+  url: {{coreUrl}}/undo/groups/{{groupId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 409
+}

@@ -7,6 +7,6 @@
   "timeoutSeconds": 30,
   "network": [],
   "tools": {
-    "xmodule_status": { "risk": 0 }
+    "xmodule_status": { "title": "Stan modułu xmodule", "risk": 0 }
   }
 }

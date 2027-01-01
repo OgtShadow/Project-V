@@ -24,6 +24,9 @@ internal abstract class WebWindow(string page, bool seeThrough) : Form
     public event Action? WindowWanted;
     public event Action? StopWanted;
 
+    /// <summary>Undo everything that was done for one answer.</summary>
+    public event Action<string>? UndoWanted;
+
     /// <summary>The user closed a notice, with the number of the button or null.</summary>
     public event Action<string, int?>? NoticeClosed;
 
@@ -150,6 +153,9 @@ internal abstract class WebWindow(string page, bool seeThrough) : Form
                 break;
             case "stop":
                 StopWanted?.Invoke();
+                break;
+            case "undo":
+                UndoWanted?.Invoke(Text("group"));
                 break;
             case "window":
                 WindowWanted?.Invoke();

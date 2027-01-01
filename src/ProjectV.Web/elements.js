@@ -57,19 +57,15 @@ const askStar = () => drawing('ask-star', 22, '0 0 44 44', ['', 'M22 2C23 16 28 
 /** The question about consent, the same in the notification and in the window. */
 export function consent(question) {
   const answer = value => () => send('answer', { actionId: question.actionId, answer: value });
-  const list = values => element('dl', { class: 'details' },
-    ...Object.entries(values).flatMap(([name, value]) => [
-      element('dt', {}, name),
-      element('dd', {}, typeof value === 'string' ? value : JSON.stringify(value)),
-    ]));
+  const details = Object.entries(question.details);
 
   return element('section', { class: 'consent', 'aria-label': 'Pytanie o zgodę' },
     element('div', { class: 'consent-title' }, element('strong', {}, 'V pyta o zgodę'), askStar()),
-    element('span', {}, question.tool),
-    list(question.arguments),
+    element('span', { class: 'asked' }, question.title),
+    details.length > 0 && element('dl', { class: 'details' }, ...details.flatMap(([name, value]) => [element('dt', {}, name), element('dd', {}, value)])),
     element('span', { class: 'warning' }, 'Tego może się nie dać cofnąć. Bez odpowiedzi pytanie wygaśnie po 5 minutach.'),
     element('div', { class: 'buttons' },
-      element('button', { class: 'button button-main', onclick: answer('once') }, 'Tak, tym razem'),
-      element('button', { class: 'button', onclick: answer('always'), title: `Zawsze dla: ${JSON.stringify(question.always)}` }, 'Zawsze'),
+      element('button', { class: 'button button-main', onclick: answer('once') }, question.button ?? 'Tak, tym razem'),
+      element('button', { class: 'button', onclick: answer('always'), title: `Następnym razem bez pytania: ${question.always}` }, 'Zawsze'),
       element('button', { class: 'button', onclick: answer('no') }, 'Nie')));
 }

@@ -31,7 +31,7 @@ public class ModuleContractTests
 
     [Theory]
     [MemberData(nameof(Modules))]
-    public async Task Limits_grants_only_by_arguments_that_exist(string module)
+    public async Task Grants_and_titles_use_only_arguments_that_exist(string module)
     {
         var (folder, manifest) = Load(module);
         await using var process = await ModuleProcess.StartAsync(folder, manifest, Path.Combine(folder, "data"), default);
@@ -39,8 +39,21 @@ public class ModuleContractTests
         foreach (var tool in process.Tools)
         {
             var arguments = tool.InputSchema.TryGetProperty("properties", out var p) ? p.EnumerateObject().Select(a => a.Name) : [];
-            Assert.Empty((manifest.Tools[tool.Name].Scope ?? []).Except(arguments));
+            var settings = manifest.Tools[tool.Name];
+            Assert.Empty((settings.Scope ?? []).Concat(settings.ShownArguments()).Except(arguments));
         }
+    }
+
+    /// <summary>The user sees the title in questions, in the journal and next to "Cofnij". The sample module is without, to test the raw form.</summary>
+    [Theory]
+    [MemberData(nameof(Modules))]
+    public void Describes_its_tools_to_the_user(string module)
+    {
+        var (_, manifest) = Load(module);
+        if (manifest.Name == "sample")
+            return;
+        Assert.All(manifest.Tools, t => Assert.False(string.IsNullOrWhiteSpace(t.Value.Title), $"{t.Key}: title"));
+        Assert.All(manifest.Tools.Where(t => t.Value.Risk == ToolManifest.HighestRisk), t => Assert.False(string.IsNullOrWhiteSpace(t.Value.Button), $"{t.Key}: button"));
     }
 
     [LinuxTheory]

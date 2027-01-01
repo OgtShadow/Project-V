@@ -33,11 +33,13 @@ receive({
     leaveAfter();
     show(opening(element('span', { class: 'muted' }, 'Pracuję nad tym…')));
   },
-  answer({ text }) {
+  answer({ text, group }) {
     leaveAfter(text);
     show(
       opening(element('span', { class: 'answer' }, text)),
-      element('div', { class: 'buttons' }, element('button', { class: 'button', onclick: () => send('hide') }, 'Zamknij')));
+      element('div', { class: 'buttons' },
+        group && element('button', { class: 'button', onclick: () => { send('hide'); send('undo', { group }); } }, 'Cofnij'),
+        element('button', { class: 'button', onclick: () => send('hide') }, 'Zamknij')));
   },
   question({ question }) {
     leaveAfter();

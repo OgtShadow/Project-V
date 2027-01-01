@@ -1,0 +1,19 @@
+meta {
+  name: cofanie grupy, przygotowanie
+  type: http
+  seq: 53
+}
+
+post {
+  url: {{coreUrl}}/tools/sample_set
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "value": "grupa" }
+}
+
+assert {
+  res.status: eq 200
+}

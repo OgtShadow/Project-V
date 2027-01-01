@@ -7,12 +7,12 @@
   "timeoutSeconds": 30,
   "network": [],
   "tools": {
-    "media_status": { "risk": 0 },
-    "media_play": { "risk": 1, "undo": "media_pause" },
-    "media_pause": { "risk": 1, "undo": "media_play" },
-    "media_next": { "risk": 1, "undo": "media_restore" },
-    "media_previous": { "risk": 1, "undo": "media_restore" },
-    "media_restore": { "risk": 1, "undo": "media_volume" },
-    "media_volume": { "risk": 1, "undo": "media_restore" }
+    "media_status": { "title": "Sprawdzenie muzyki", "risk": 0 },
+    "media_play": { "title": "Włączenie muzyki", "risk": 1, "undo": "media_pause" },
+    "media_pause": { "title": "Zatrzymanie muzyki", "risk": 1, "undo": "media_play" },
+    "media_next": { "title": "Następny utwór", "risk": 1, "undo": "media_restore" },
+    "media_previous": { "title": "Poprzedni utwór", "risk": 1, "undo": "media_restore" },
+    "media_restore": { "title": "Przywrócenie muzyki", "risk": 1 },
+    "media_volume": { "title": "Głośność muzyki: {percent}{change}", "risk": 1, "undo": "media_restore" }
   }
 }

@@ -466,4 +466,32 @@ public sealed class ChatTests : IAsyncLifetime
         Assert.Equal(95, store.Latest(200).Count);
         Assert.Equal("wiadomość 101", store.Latest(1)[0].Text);
     }
+
+    [Fact]
+    public async Task Button_under_an_answer_undoes_all_that_was_done_for_it()
+    {
+        ModelCalls("sample_set", new() { ["value"] = "a" });
+        ModelCalls("sample_set", new() { ["value"] = "b" });
+        ModelSays("Ustawione.");
+        ModelSays("Cześć.");
+        using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
+        using var assistant = new Assistant(chat);
+        assistant.Start();
+        assistant.Send("ustaw a, potem b");
+        var done = (await UntilAsync(assistant, v => v.Answer is not null && v.Lines.Count == 2)).Lines[^1];
+        Assert.Equal(done.Group, assistant.View.Answer!.Group);
+        assistant.Send("cześć");
+        Assert.Null((await UntilAsync(assistant, v => v.Lines.Count == 4)).Lines[^1].Group); // nothing was done, so there is nothing to undo
+
+        var recent = await assistant.RecentAsync();
+        Assert.Equal(["""sample_set {"value":"b"}""", """sample_set {"value":"a"}"""], recent.Select(a => a.Title));
+        Assert.All(recent, a => Assert.Equal(done.Group, a.GroupId));
+        await assistant.UndoGroupAsync(done.Group!);
+
+        Assert.Equal("Cofnięte: sample_set {\"value\":\"b\"}\nCofnięte: sample_set {\"value\":\"a\"}", assistant.View.Answer!.Text);
+        await UntilAsync(assistant, v => v.Lines.Count == 5);
+        Assert.Empty(await assistant.RecentAsync());
+        await assistant.UndoGroupAsync(done.Group!);
+        Assert.Equal("Tego nie da się już cofnąć.", assistant.View.Answer!.Text);
+    }
 }

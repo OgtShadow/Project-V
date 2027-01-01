@@ -80,6 +80,17 @@ public sealed class CoreChat : IDisposable
         return Problem(await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken));
     }
 
+    /// <summary>Undoes everything that was done for one message.</summary>
+    /// <returns>What V says about it.</returns>
+    public async Task<string> UndoGroupAsync(string group, CancellationToken cancellationToken)
+    {
+        using var response = await _http.PostAsync($"/undo/groups/{group}", null, cancellationToken);
+        if (response.StatusCode == HttpStatusCode.Conflict)
+            return "Tego nie da się już cofnąć.";
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken)).GetProperty("text").GetString()!;
+    }
+
     public async Task<ContextUse> ContextAsync(CancellationToken cancellationToken) =>
         (await _http.GetFromJsonAsync<ContextUse>("/chat/context", cancellationToken))!;
 
@@ -171,8 +182,9 @@ public sealed class CoreChat : IDisposable
     }
 }
 
-/// <param name="Tool">Tool and arguments that reverse the action.</param>
-public sealed record DoneAction(string ActionId, string Tool, string Arguments);
+/// <summary>Something that V did and can undo.</summary>
+/// <param name="GroupId">The same for everything that was done for one message.</param>
+public sealed record DoneAction(string ActionId, string GroupId, string Title, DateTimeOffset At);
 
 public enum ConsentAnswer { Once, Always, No }
 

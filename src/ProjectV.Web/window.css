@@ -35,6 +35,8 @@ body { background: var(--color-bg); }
 .line.queued { border-style: dashed; }
 #lines > .card { align-self: stretch; }
 
+.undo { margin-top: var(--space-2); }
+
 .mark { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
 .mark::before, .mark::after { content: ""; flex: 1; height: 1px; background: var(--color-border); }
 .mark details[open] { flex-basis: 100%; white-space: pre-wrap; }
