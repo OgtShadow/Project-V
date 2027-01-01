@@ -31,9 +31,10 @@ export function element(tag, attributes = {}, ...children) {
   const node = document.createElement(tag);
   for (const [name, value] of Object.entries(attributes)) {
     if (name.startsWith('on')) node.addEventListener(name.slice(2), value);
-    else if (value !== false && value !== undefined) node.setAttribute(name, value === true ? '' : value);
+    else if (value !== false && value != null) node.setAttribute(name, value === true ? '' : value);
   }
-  node.append(...children.filter(child => child !== false && child !== undefined));
+  // The core sends null for what is missing, and the browser would write it as a word.
+  node.append(...children.filter(child => child !== false && child != null));
   return node;
 }
 
