@@ -34,7 +34,7 @@ Czytanie, sprawdzanie i przygotowanie planu nie wymagają zgody.
 1. Zbuduj i sprawdź, że budowanie przeszło. `dotnet test --no-build` po nieudanym budowaniu testuje starą wersję.
 2. Uruchom `dotnet test`, a potem `scripts/dev.ps1` i kolekcję Bruno. Folder `core` wymaga `dev.ps1 -Sample`, a foldery modułów `dev.ps1` bez tej opcji.
 3. Gdy w Ollamie jest kilka modeli, ustaw `OLLAMA_MODEL` w `.env`.
-4. Po zmianie instrukcji modelu, opisu narzędzia lub samego modelu uruchom zestaw poleceń: `dotnet run --project tests/commands -- 5 <model>`. Jedna próba nie wystarczy, bo model odpowiada za każdym razem trochę inaczej.
+4. Po zmianie instrukcji modelu, opisu narzędzia lub samego modelu uruchom zestaw poleceń: `dotnet run --project tests/commands -- 5 <model>`. Jedna próba nie wystarczy, bo model odpowiada za każdym razem trochę inaczej. Zestaw zajmuje model, więc uruchamiaj go tylko wtedy, gdy użytkownik nie rozmawia z V.
 5. Nie zamykaj programów, które użytkownik miał otwarte, i nie zatrzymuj jego Ollamy. Duże pobieranie, np. modelu, wymaga jego zgody.
 6. Posprzątaj po próbie tylko to, co sam uruchomiłeś: rdzeń, węzeł i tymczasowy `.env`.
 

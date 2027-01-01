@@ -36,7 +36,7 @@ public sealed class ChatTests : IAsyncLifetime
         {
             _requests.Enqueue((await JsonNode.ParseAsync(context.Request.Body))!);
             return _script.TryDequeue(out var message)
-                ? Results.Text(new JsonObject { ["model"] = "m", ["message"] = message, ["done"] = true }.ToJsonString() + "\n", "application/x-ndjson")
+                ? Results.Text(new JsonObject { ["model"] = "m", ["message"] = message, ["done"] = true, ["done_reason"] = message["tooLong"] is null ? "stop" : "length" }.ToJsonString() + "\n", "application/x-ndjson")
                 : Results.Json(new { error = "model 'm' not found" }, statusCode: 404);
         });
         await _ollama.StartAsync();
@@ -101,6 +101,18 @@ public sealed class ChatTests : IAsyncLifetime
         Assert.Contains("sample_echo", _requests.First()["tools"]!.AsArray().Select(t => t!["function"]!["name"]!.ToString()));
         Assert.False((bool)_requests.First()["think"]!);
         Assert.Equal(32768, (int)_requests.First()["options"]!["num_ctx"]!);
+    }
+
+    [Fact]
+    public async Task Too_long_answer_is_cut_and_V_says_so()
+    {
+        _script.Enqueue(new JsonObject { ["role"] = "assistant", ["content"] = "tak tak tak", ["tooLong"] = true });
+
+        var output = await TypeAsync("opowiedz coś");
+
+        Assert.Contains("tak tak tak", output);
+        Assert.Contains("odpowiedź była za długa", output);
+        Assert.Equal(1024, (int)_requests.First()["options"]!["num_predict"]!);
     }
 
     [Theory]

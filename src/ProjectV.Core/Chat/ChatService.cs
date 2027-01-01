@@ -17,6 +17,7 @@ public sealed class ChatService : IDisposable
 {
     private const int MaxConversations = 20;
     private const int MaxToolRounds = 10;
+    private const int MaxAnswerTokens = 1024; // a model that repeats itself would never stop, and everyone else waits for it
 
     private const string Instructions = """
         You are V, a personal assistant that runs locally on the user's computer.
@@ -145,11 +146,17 @@ public sealed class ChatService : IDisposable
                     action.Id, tool, JsonSerializer.SerializeToElement(arguments), JsonSerializer.Deserialize<JsonElement>(always))));
             });
 
-        var options = new ChatOptions { Tools = [.. _tools.List().Select(t => new ModuleFunction(t, RunAsync))] };
+        var options = new ChatOptions { MaxOutputTokens = MaxAnswerTokens, Tools = [.. _tools.List().Select(t => new ModuleFunction(t, RunAsync))] };
         options.AddOllamaOption(OllamaOption.Think, _settings.Think);
         options.AddOllamaOption(OllamaOption.NumCtx, _settings.Context); // without it every model has its own, often small, limit
 
         var response = await _agent.RunAsync(message, conversation.Session, new ChatClientAgentRunOptions(options), _stopping);
+        if (response.FinishReason == ChatFinishReason.Length)
+        {
+            _log.LogWarning("Model przekroczył limit {Limit} tokenów odpowiedzi", MaxAnswerTokens);
+            return $"{response.Text.Trim()}\n(Przerywam, bo odpowiedź była za długa.)".Trim();
+        }
+
         return string.IsNullOrWhiteSpace(response.Text)
             ? "Model nie dał odpowiedzi. Spróbuj inaczej sformułować polecenie."
             : response.Text.Trim();
