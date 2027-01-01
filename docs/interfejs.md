@@ -4,8 +4,10 @@
 
 **Ustalone** (2027-01-01, po dyskusji):
 
-- główny sposób pracy to **szybki pasek** otwierany skrótem klawiszowym;
+- główny sposób pracy to **szybki pasek** otwierany skrótem klawiszowym. Służy tylko do pisania, znika po kliknięciu, a kliknięcie logo otwiera okno;
 - pełne okno jest **kafelkowe**: po lewej działy i ekran „Dzisiaj”, po prawej, na większej części, **jeden ciągły czat**;
+- kafelki można **poszerzać i zwężać**;
+- „Zgody” i „Moduły” są częścią **Ustawień**;
 - czat obsługuje **komendy** i **sam zarządza kontekstem**;
 - gdy V wykonuje kroki, czat dzieli się w poziomie i pojawia się **kafelek z krokami**;
 - tło jest ciemne, lekko fioletowe ([0020](decyzje/0020-ciemny-wyglad.md)), i **reaguje na to, co robi V**;
@@ -29,17 +31,31 @@ Do projektu powstała klikalna makieta. Jest prywatna i leży poza repozytorium.
 
 ### Szybki pasek
 
-Skrót `Win + Alt + V` (ustalony) otwiera pasek nad bieżącym programem. `Win + V` odpadł, bo [otwiera w Windowsie historię schowka](https://support.microsoft.com/en-us/help/4101165/accessories-keyboard-shortcuts). Skrót da się zmienić w ustawieniach, bo Microsoft [zastrzega skróty z klawiszem Windows dla systemu](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-registerhotkey) i przyszła wersja może go zająć. Piszesz zdanie, V odpowiada pod spodem, a `Esc` lub ponowny skrót chowa pasek. Pytanie o zgodę i kafelek z krokami mieszczą się w pasku, więc do zwykłej pracy okno nie jest potrzebne. Pasek i okno pokazują tę samą rozmowę.
+Skrót `Win + Alt + V` (ustalony) otwiera pasek nad bieżącym programem. `Win + V` odpadł, bo [otwiera w Windowsie historię schowka](https://support.microsoft.com/en-us/help/4101165/accessories-keyboard-shortcuts). Skrót da się zmienić w ustawieniach, bo Microsoft [zastrzega skróty z klawiszem Windows dla systemu](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-registerhotkey) i przyszła wersja może go zająć.
+
+- **Tylko pisanie.** Pasek to logo i pole tekstowe. Nie ma w nim odpowiedzi, pytań ani listy kroków.
+- **Kliknięcie chowa pasek**, tak samo jak `Esc` i ponowny skrót. **Propozycja:** gdy w polu jest już tekst, kliknięcie w niego tylko przesuwa kursor, żeby dało się poprawić literówkę.
+- **Kliknięcie logo otwiera okno** z tą samą rozmową.
+- **Propozycja:** `Enter` wysyła polecenie i też chowa pasek. Odpowiedź, postęp i pytanie o zgodę pokazuje wtedy powiadomienie w rogu ekranu.
+
+| Powiadomienie | Przyciski |
+|---|---|
+| Odpowiedź | „Cofnij”, jeśli jest co cofnąć, w innym wypadku „Otwórz czat”; „Zamknij” |
+| Postęp | „Pokaż kroki”, „Zatrzymaj” |
+| Pytanie o zgodę | „Pokaż pytanie”, „Nie” |
+
+Zgody nie da się udzielić z powiadomienia. „Pokaż pytanie” otwiera okno z pełnym podglądem.
 
 ### Okno
 
 | Kafelek | Co zawiera |
 |---|---|
-| **Działy**, lewa strona, ok. 1/3 szerokości | Dzisiaj, Dziennik, Rutyny, Zgody, Moduły, Ustawienia |
+| **Działy**, lewa strona, na start ok. 1/3 szerokości | Dzisiaj, Dziennik, Rutyny, Ustawienia (w nich Moduły i Zgody) |
 | **Dzisiaj** | co czeka na odpowiedź, rutyny, stan komputera, przypomnienia, ostatnie działania z „Cofnij” |
 | **Czat**, prawa strona, ok. 2/3 | ciągła rozmowa podzielona na dni, wyszukiwanie, pole wiadomości, wskaźnik kontekstu |
 | **Kroki**, nad czatem | tylko podczas zadania: postęp, lista kroków, „Zatrzymaj”, a na końcu „Cofnij” |
 
+- **Rozmiary.** Możliwość zmiany jest ustalona, szczegóły to **Propozycja**. Uchwyt między działami a czatem zmienia ich szerokość, a uchwyt pod kafelkiem z krokami jego wysokość. Uchwyty działają myszą i strzałkami, a dwuklik przywraca rozmiar. Każdy kafelek w „Dzisiaj” może zająć połowę albo całą szerokość. V pamięta układ, a „Przywróć” w Ustawieniach wraca do początkowego. Żaden kafelek nie zwęża się tak, żeby tekst przestał być czytelny.
 - Ikona w zasobniku pokazuje stan V i otwiera pasek. Zamknięcie okna niczego nie przerywa.
 - Kafelek z krokami pojawia się od dwóch kroków wzwyż. „Otwórz Spotify” go nie potrzebuje.
 - Po zakończeniu kafelek zostaje do następnego polecenia albo do zamknięcia, żeby dało się go przeczytać i użyć „Cofnij”.
@@ -55,12 +71,17 @@ hide empty description
 title Przebieg polecenia w interfejsie
 state "Schowany" as H
 state "Wpisywanie\n(pasek lub okno)" as I
+note right of I
+  Enter w pasku chowa pasek.
+  Dalszy przebieg pokazuje
+  powiadomienie, a w oknie czat.
+end note
 state "Praca\nkafelek z krokami" as W
 state "Pytanie o zgodę" as Q
 state "Wynik" as R
 [*] --> H
 H --> I : skrót lub ikona
-I --> H : Esc lub skrót
+I --> H : Esc, skrót\nlub kliknięcie paska
 I --> W : polecenie
 W --> Q : działanie wymaga zgody
 Q --> W : tak, tym razem\nlub zawsze
@@ -83,7 +104,7 @@ Pasek i okno można schować w każdym stanie, a praca trwa dalej.
 
 **Tryb z kilku kroków.** „Czas na granie” pokazuje jedną listę. Każdy krok można pominąć, a zatwierdzoną listę zapisać jako rutynę. Przycisk „Cofnij” pod wynikiem cofa całą grupę oprócz kroków nieodwracalnych i mówi, czego nie przywrócił.
 
-**Stała zgoda.** V działa od razu, ale zawsze pokazuje wynik. Zgodę odwołuje się w dziale „Zgody”.
+**Stała zgoda.** V działa od razu, ale zawsze pokazuje wynik. Zgodę odwołuje się w Ustawieniach, w części „Zgody”.
 
 **Brak modelu.** Ikona i nagłówek czatu to pokazują. Polecenie, które wymaga modelu, dostaje odpowiedź z przyciskiem „Załaduj model”.
 
@@ -95,7 +116,7 @@ Pasek i okno można schować w każdym stanie, a praca trwa dalej.
 
 ## 4. Moduły a interfejs
 
-**Propozycja.** Moduł nie dostarcza kodu okna. Zwraca wynik w jednym z czterech kształtów, a okno umie je narysować: **tekst**, **lista**, **plan do zatwierdzenia**, **lista kroków**. Nieznany kształt pokazuje się jako tekst. Nazwa, opis i sieć w dziale „Moduły” pochodzą z `module.json`.
+**Propozycja.** Moduł nie dostarcza kodu okna. Zwraca wynik w jednym z czterech kształtów, a okno umie je narysować: **tekst**, **lista**, **plan do zatwierdzenia**, **lista kroków**. Nieznany kształt pokazuje się jako tekst. Nazwa, opis i sieć w Ustawieniach, w części „Moduły”, pochodzą z `module.json`.
 
 Dzięki temu głos w etapie 4 użyje tych samych wyników, tylko je odczyta.
 
@@ -121,12 +142,12 @@ Dochodzą do tego: wczytywanie starszych wiadomości i wyszukiwanie w nich, stre
 | Zadanie | Gotowe, gdy |
 |---|---|
 | Próba techniczna | pasek z WebView2 otwiera się skrótem w mniej niż 0,3 s, także po dłuższej przerwie, a zużycie pamięci jest zmierzone |
-| Szybki pasek i zasobnik | polecenie z etapu 1 działa w pasku jak w konsoli, a schowanie paska niczego nie przerywa |
-| Okno z czatem | ciągła rozmowa, wyszukiwanie, komendy i streszczanie działają, a pasek i okno pokazują to samo |
+| Szybki pasek i zasobnik | polecenie z etapu 1 wpisane w pasku działa jak w konsoli, wynik przychodzi w powiadomieniu, logo otwiera okno, a schowanie paska niczego nie przerywa |
+| Okno z czatem | ciągła rozmowa, wyszukiwanie, komendy i streszczanie działają, polecenia z paska trafiają do tej samej rozmowy, a rozmiary kafelków zostają po ponownym uruchomieniu |
 | Kafelek z krokami | postęp widać na żywo, a zadanie da się zatrzymać i cofnąć |
 | Pytanie o zgodę i cofanie | trzy odpowiedzi działają, schowanie okna nie gubi pytania, a „Cofnij” odwraca działanie |
-| Działy: Dzisiaj, dziennik, zgody, moduły, ustawienia | każdą zgodę da się odwołać, a nowy moduł pojawia się bez zmian w kodzie okna |
-| Żywe tło, powiadomienia i awarie | brak modelu i rdzenia mają własny komunikat, a okno samo wraca po odzyskaniu połączenia |
+| Działy: Dzisiaj, Dziennik, Ustawienia z modułami i zgodami | każdą zgodę da się odwołać, a nowy moduł pojawia się bez zmian w kodzie okna |
+| Żywe tło i awarie | brak modelu i rdzenia mają własny komunikat, a okno samo wraca po odzyskaniu połączenia |
 
 Przypomnienia dochodzą razem ze swoim modułem, a rutyny w etapie 3.
 

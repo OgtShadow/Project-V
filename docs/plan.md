@@ -66,16 +66,16 @@ Zestaw ma 30 poleceń, a 5 z nich jest odłożonych i nie służy do poprawiania
 | 1.2 | czeka na scalenie | 53 testy przeszły |
 | 1.3 | czeka na scalenie | 62 testy i 37 zapytań Bruno przeszły; węzeł wrócił około sekundy po restarcie rdzenia |
 | 1.4 | czeka na scalenie | 68 testów i 46 zapytań Bruno przeszło, w tym 2 z prawdziwym modelem |
-| 1.5 | w toku | działa z Notatnikiem i Kalkulatorem; poprawka dopasowania nazwy „notepad” czeka na ponowną próbę, a Spotify nie był jeszcze sprawdzony |
-| 1.6 | czeka na scalenie | trzy narzędzia podają prawdziwe wartości; moduł nie zmienił żadnego pliku rdzenia |
-| 1.7 | napisane, przed próbą | |
+| 1.5 | w toku | testy i 7 zapytań Bruno przeszły, także „notepad”. Próba wykryła błąd: po dwukrotnym otwarciu programu i natychmiastowym cofnięciu mógł on otworzyć się znowu, bez wpisu cofania. Poprawka czeka na próbę na Windowsie, a Spotify nie był jeszcze sprawdzony |
+| 1.6 | czeka na scalenie | testy i 3 zapytania Bruno przeszły, a narzędzia podają prawdziwe wartości; moduł nie zmienił żadnego pliku rdzenia |
+| 1.7 | w toku | trwa pomiar Qwena; inne modele nie są pobrane i czekają na decyzję użytkownika |
 
 Gałęzie powstawały jedna na drugiej, więc scalamy je w kolejności numerów. Dwa testy portów działają tylko na Linuksie.
 
 ## Etap 2. Codzienny pomocnik
 **Ustalone:** budowa interfejsu zaczyna się po całym etapie 1 ([0022](decyzje/0022-okno-po-etapie-1.md)).
 
-V działa w tle. Otwiera się szybkim paskiem, a pełne okno ma kafelki i jeden ciągły czat ([0023](decyzje/0023-szybki-pasek-i-kafelki.md), [0024](decyzje/0024-interfejs-webowy.md), [0020](decyzje/0020-ciemny-wyglad.md)). Szczegóły i proponowany podział na zadania opisuje [interfejs](interfejs.md). Dochodzą moduły plików, przypomnień i muzyki, szybka ścieżka bez modelu oraz rozszerzony zestaw testowych poleceń po polsku.
+V działa w tle. Otwiera się szybkim paskiem, a pełne okno ma kafelki i jeden ciągły czat ([0023](decyzje/0023-szybki-pasek-i-kafelki.md), [0025](decyzje/0025-pasek-tylko-do-pisania.md), [0024](decyzje/0024-interfejs-webowy.md), [0020](decyzje/0020-ciemny-wyglad.md)). Szczegóły i proponowany podział na zadania opisuje [interfejs](interfejs.md). Dochodzą moduły plików, przypomnień i muzyki, szybka ścieżka bez modelu oraz rozszerzony zestaw testowych poleceń po polsku.
 - **Gotowe, gdy:** porządkowanie folderu pokazuje plan przed zmianą, „cofnij” przywraca pliki, przypomnienie przeżywa restart komputera, a model trafia we właściwe narzędzie w co najmniej 90% poleceń testowych (próg do ustalenia po pierwszym pomiarze).
 
 ## Etap 3. Pamięć i inicjatywa

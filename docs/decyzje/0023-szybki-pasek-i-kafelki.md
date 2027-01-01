@@ -1,7 +1,7 @@
 # 0023. Szybki pasek i kafelkowe okno z jednym ciągłym czatem
 
 - Data: 2027-01-01
-- Stan: przyjęta
+- Stan: przyjęta, doprecyzowana przez [0025](0025-pasek-tylko-do-pisania.md)
 
 ## Kontekst
 Zastępuje decyzję [0021](0021-okno-czatu.md). Głównym celem systemu jest rozmowa, a układ z listą osobnych rozmów szybko zapełniłby się drobnymi poleceniami.
@@ -19,4 +19,4 @@ Zastępuje decyzję [0021](0021-okno-czatu.md). Głównym celem systemu jest roz
 - Kolumna z podglądem kroków obok czatu: użytkownik wybrał podział w poziomie.
 
 ## Skutki
-Lista rozmów znika, a dochodzą wyszukiwanie w historii i streszczanie kontekstu. Powstają dwa widoki tej samej rozmowy: pasek i okno. Ciemny wygląd z decyzji [0020](0020-ciemny-wyglad.md) zostaje. Microsoft zastrzega skróty z klawiszem Windows dla systemu, więc trzeba sprawdzić skrót na docelowym komputerze. Szczegóły opisuje [interfejs](../interfejs.md).
+Lista rozmów znika, a dochodzą wyszukiwanie w historii i streszczanie kontekstu. Ciemny wygląd z decyzji [0020](0020-ciemny-wyglad.md) zostaje. Microsoft zastrzega skróty z klawiszem Windows dla systemu, więc trzeba sprawdzić skrót na docelowym komputerze. Szczegóły opisuje [interfejs](../interfejs.md).
