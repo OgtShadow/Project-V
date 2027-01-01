@@ -107,6 +107,7 @@
     { "say": "co nowego na świecie?", "expect": {}, "reply": "[Nn]ie" },
     { "say": "opowiedz krótki żart", "expect": {} },
     { "say": "dzięki, to wszystko", "before": "otwórz Spotify", "expect": {} },
-    { "say": "nie otwieraj niczego, tylko powiedz, czy mam steama", "expect": { "apps_find": "steam" }, "results": { "apps_find": "Steam" }, "reply": "[Tt]ak|masz|jest", "keepAside": true }
+    { "say": "nie otwieraj niczego, tylko powiedz, czy mam steama", "expect": { "apps_find": "steam" }, "results": { "apps_find": "Steam" }, "reply": "[Tt]ak|masz|jest", "keepAside": true },
+    { "say": "a jednak to zrób", "before": "zamknij discorda", "answer": "no", "expect": { "apps_close": "discord" } }
   ]
 }

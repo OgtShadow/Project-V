@@ -28,7 +28,7 @@ public sealed class ChatService : IDisposable
         Talk to the user directly. You do not know their gender, so use neutral forms: no "Pan" or "Pani", and "nie było zgody" instead of "nie zgodziłeś się".
         Use the tools to act and to check facts. Never say that you did something unless a tool confirmed it.
         Call the tool at once, in the same reply. Never end a reply with a promise such as "I am checking".
-        The user also acts outside this chat, so programs and values may have changed since your last reply. Every request to open, close or check something needs a new tool call, also when you did the same a moment ago.
+        The user also acts outside this chat, so programs and values may have changed since your last reply. Every request to do or check something needs new tool calls, also when you did the same a moment ago.
         Polish names are often inflected. Pass the base form to tools: "otwórz discorda" means the app "discord".
         If a tool failed, say so and do not try another way around it.
         If the user did not agree to an action, only confirm that nothing was done. The system asks for consent, so never ask for it yourself.
@@ -389,7 +389,24 @@ public sealed class ChatService : IDisposable
         var memory = _messages.Remembered();
         IEnumerable<ChatMessage> note = memory.Summary is null ? [] :
             [new(ChatRole.User, $"[Your note about our earlier conversation]\n{memory.Summary}"), new(ChatRole.Assistant, "OK.")];
-        return note.Concat(memory.Turns.SelectMany(t => t.Messages));
+        return note.Concat(memory.Turns.SelectMany(t => WithoutRefusal(t.Messages)));
+    }
+
+    /// <summary>A refusal counts only for its own message. The model repeated the old "nie było zgody" instead of asking again, so it gets a note in place of that turn.</summary>
+    private static IEnumerable<ChatMessage> WithoutRefusal(IReadOnlyList<ChatMessage> turn)
+    {
+        var results = turn.SelectMany(m => m.Contents).OfType<FunctionResultContent>().DistinctBy(r => r.CallId).ToDictionary(r => r.CallId, r => r.Result?.ToString() ?? "");
+        if (!results.Values.Any(r => r.StartsWith(ModuleFunction.Refused, StringComparison.Ordinal)))
+            return turn;
+
+        var note = new StringBuilder($"[Note about an earlier message of the user: \"{turn[0].Text}\"\n");
+        foreach (var call in turn.SelectMany(m => m.Contents).OfType<FunctionCallContent>())
+        {
+            var result = results.GetValueOrDefault(call.CallId, "");
+            var cancelled = result.StartsWith(ModuleFunction.Refused, StringComparison.Ordinal);
+            note.AppendLine($"{call.Name} {JsonSerializer.Serialize(call.Arguments, ActionGuard.Json)}: {(cancelled ? "cancelled by the user that time" : result)}");
+        }
+        return [new(ChatRole.User, note.Append("That message is closed. The same request made again is a new one: start from the first tool.]").ToString()), new(ChatRole.Assistant, "OK.")];
     }
 
     private void Remember(Exchange exchange, string text, IReadOnlyList<ChatMessage> turn) => _messages.Add(MessageKind.V, text, turn, exchange.Tokens, group: GroupOf(exchange));

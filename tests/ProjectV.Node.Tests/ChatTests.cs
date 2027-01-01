@@ -721,6 +721,29 @@ public sealed class ChatTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Refusal_counts_only_for_its_own_message()
+    {
+        ModelCalls("sample_set", new() { ["value"] = "a" });
+        ModelCalls("sample_clear", new() { ["reason"] = "porządki" });
+        ModelSays("Nie było zgody.");
+        ModelSays("Cześć.");
+        using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
+        var asked = await chat.SendAsync("ustaw a i usuń", default);
+        await chat.AnswerAsync(asked.Question!.ActionId, ConsentAnswer.No, default);
+        Assert.Equal("Nie było zgody.", (await chat.NextAsync(default)).Text);
+
+        await chat.SendAsync("ustaw a i usuń", default);
+
+        var memory = _requests.Last()["messages"]!.AsArray().Select(m => m!["content"]?.ToString() ?? "").ToList();
+        Assert.DoesNotContain("Nie było zgody.", memory);
+        var note = Assert.Single(memory, m => m.StartsWith("[Note about"));
+        Assert.Contains("""sample_set {"value":"a"}: Stored a.""", note);
+        Assert.Contains("cancelled by the user", note);
+        Assert.Equal("ustaw a i usuń", memory[^1]);
+        Assert.Contains("Nie było zgody.", (await chat.MessagesAsync(null, null, default)).Select(m => m.Text)); // the user still sees it
+    }
+
+    [Fact]
     public async Task Sections_show_what_is_coming_and_what_can_be_undone()
     {
         using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);

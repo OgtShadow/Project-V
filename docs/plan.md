@@ -104,6 +104,16 @@ V działa w tle. Otwiera się szybkim paskiem, a pełne okno ma kafelki i jeden 
 - Zgoda na scalenie poprawek `core/fresh-state` i `core/answer-limit`.
 - Zgoda na scalenie gotowych zadań etapu 2.
 
+**Wybory podjęte bez użytkownika**, do potwierdzenia lub zmiany. Opisują je [architektura](architektura.md) i [interfejs](interfejs.md):
+
+- Cisza obejmuje każdy pełny ekran, więc także film, a nie tylko grę.
+- Modułu nie da się jeszcze wyłączyć z okna.
+- Kafelki w „Dzisiaj” stoją jeden pod drugim, a wybór połowy szerokości czeka na rutyny w etapie 3.
+- Działu „Rutyny” nie ma do etapu 3, a Ustawienia to jedna strona bez podstron.
+- Bez modelu działają też gotowe zdania modułów, np. „ciszej”. Zdania z dowolną nazwą, np. „zamknij …”, działają tak tylko wtedy, gdy model nie odpowiada.
+- Przy braku rdzenia okno proponuje uruchomienie Docker Desktop, a przy braku modelu Ollamy.
+- Pogoda pamięta pierwszą podaną miejscowość i zmienia ją tylko na prośbę.
+
 **Zadania interfejsu** (ustalone 2027-01-01):
 
 | Nr | Zadanie | Gotowe, gdy |
@@ -118,7 +128,11 @@ V działa w tle. Otwiera się szybkim paskiem, a pełne okno ma kafelki i jeden 
 | 2.8 | Kolejka poleceń w rdzeniu i w oknie, po 2.4 | dwa zadania zlecone z paska wykonują się po kolei, a kolejkę da się zmienić, wstrzymać i wznowić, także po restarcie |
 | 2.9 | Wygoda pisania, po 2.3 | szkic, historia i podpowiadanie końcówki działają w pasku i w czacie bez modelu |
 
-**Stan:** 2.1 [mieści się w progach](architektura.md#próba-szybkiego-paska), do obejrzenia. 2.2 działa na docelowym komputerze (gałąź `core/quick-bar`), do obejrzenia. 2.3, 2.4, 2.5, 2.8 i 2.10–2.13 są napisane i przechodzą testy, a próby na docelowym komputerze trwają lub czekają w kolejce. 2.9 w toku.
+**Stan:** wszystkie zadania etapu 2 są napisane i przechodzą testy w chmurze.
+
+- **Sprawdzone na docelowym komputerze:** 2.1 ([pomiary](architektura.md#próba-szybkiego-paska)) i 2.2, oba do obejrzenia przez użytkownika, oraz 2.3, 2.4, 2.5 i 2.10–2.13. Próby 2.3–2.5 i 2.10–2.12 szły też z prawdziwym modelem, a ostatni pełny zestaw dał 167 ze 168.
+- **Czeka na próbę, w tej kolejności:** 2.8, poprawka pętli po odmowie (gałąź `core/answer-retry`), 2.9, 2.6, 2.7, 2.14 i 2.15.
+- **Nie sprawdzono:** uruchamiania Spotify od zera w module `media`.
 
 **Zadania modułów** (ustalone 2027-01-01, zakres według [0028](decyzje/0028-moduly-etapu-2.md)). Nie zależą od interfejsu, więc mogą powstawać równolegle z nim. Narzędzia i błędy każdego modułu opisze jego plik w `umiejetnosci/`, zanim powstanie kod.
 

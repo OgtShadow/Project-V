@@ -70,7 +70,7 @@ Każdy moduł jest osobnym procesem z jawnym kontraktem w protokole MCP. Ten sam
 | Komponent | Odpowiedzialność |
 |---|---|
 | **Węzeł V** | łączy komputer z rdzeniem i uruchamia moduły pulpitu |
-| **Klienci** | konsola, szybki pasek i okno z ikoną w zasobniku, głos. Część węzła, tylko wejście i wyjście |
+| **Klienci** | konsola, szybki pasek i okno z ikoną w zasobniku, głos. Programy w Windows, tylko wejście i wyjście |
 | **Orkiestrator** | prowadzi rozmowę, wybiera ścieżkę, wywołuje narzędzia |
 | **Szybka ścieżka** | rozpoznaje częste polecenia i rutyny bez modelu |
 | **Strażnik i zgody** | sprawdza poziom ryzyka i stałe zgody, w razie potrzeby pyta |
@@ -550,6 +550,7 @@ Stałe połączenie węzła z rdzeniem sprawdzają testy w kodzie, a nie Bruno.
 - **Dane modułu:** każdy moduł ma własny folder.
 - **Czas:** strefę ustawia `PROJECTV_TIMEZONE` w `.env`, domyślnie `Europe/Warsaw`. Model nie liczy dat: przekazuje słowa, np. „jutro”, a termin wylicza moduł.
 - **Historia:** wczytywanie starszych wiadomości i wyszukiwanie w nich. Usunięcie wiadomości nie usuwa wpisów z dziennika.
+- **Odmowa:** liczy się tylko dla swojej wiadomości. W pamięci modelu zastępuje ją krótka notatka, co zrobiono, a na co nie było zgody, bo model potrafił powtórzyć dawne „nie było zgody” zamiast zapytać jeszcze raz. Użytkownik widzi rozmowę bez zmian.
 - **Kontekst:** ile go zajęto i kiedy powstało streszczenie. Powyżej 80% V streszcza po odpowiedzi, a 4 ostatnie wymiany zostają dosłownie. Próg może się zmienić po pomiarze. Czekające pytania i kroki w toku trzyma rdzeń, więc streszczenie ich nie gubi.
 - **Zadanie z wielu kroków:** lista kroków, postęp i zatrzymanie po bieżącym kroku. Krok jest w toku, czeka na zgodę, zrobiony, nieudany albo bez zgody. Łącznej liczby kroków nie widać, bo model wybiera następny dopiero po poprzednim. Kroki są w pamięci rdzenia, a trwały ślad ma dziennik. „Zatrzymaj” kończy też zwykłą odpowiedź. Czekające pytanie liczy się wtedy jako odmowa, a V mówi, co już zrobiono.
 - **Kolejka poleceń:** działa według ustalonych zasad ([0027](decyzje/0027-kolejka-i-wygoda-pisania.md)). Propozycją jest sposób wykonania: trzyma ją rdzeń w SQLite i wykonuje jedno zadanie naraz. Okno może ją odczytać, zmienić kolejność, usunąć polecenie, wstrzymać ją i wznowić. Po restarcie jest wstrzymana, a zadanie przerwane w połowie nie rusza samo od nowa, bo część kroków mogła się już wykonać. Zgoda jednorazowa nigdy nie obejmuje całej kolejki.
