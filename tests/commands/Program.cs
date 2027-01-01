@@ -17,12 +17,12 @@ using ProjectV.ModuleHost;
 using ProjectV.Tests;
 
 // Compares models on the same Polish commands. The tools are described by the real modules, but never run.
-//   dotnet run --project tests/commands -- 5 qwen3.5:9b other-model
+//   dotnet run --project tests/commands -- 5 gemma4:12b other-model
 
 Console.OutputEncoding = Encoding.UTF8;
 if (args.Length < 2 || !int.TryParse(args[0], out var repeats) || repeats < 1)
 {
-    Console.Error.WriteLine("Podaj liczbę powtórzeń i nazwy modeli, np. 5 qwen3.5:9b");
+    Console.Error.WriteLine("Podaj liczbę powtórzeń i nazwy modeli, np. 5 gemma4:12b");
     return 1;
 }
 

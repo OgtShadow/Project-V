@@ -68,7 +68,7 @@ Te same polskie polecenia z `tests/commands/commands.json` dla kilku modeli z Ol
 nie sa przy tym otwierane. Wyniki trafiaja do `artifacts/commands`.
 
 ```powershell
-dotnet run --project tests/commands -- 5 qwen3.5:9b inny-model
+dotnet run --project tests/commands -- 5 gemma4:12b inny-model
 ```
 
 ## Roadmap
