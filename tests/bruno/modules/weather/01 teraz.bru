@@ -1,0 +1,21 @@
+meta {
+  name: teraz
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{coreUrl}}/tools/weather_now
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "place": "Kraków" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.state: eq done
+  res.body.text: contains Now
+}

@@ -28,7 +28,7 @@ rozumienia intencji uzytkownika i wykonywania praktycznych zadan na komputerze i
 
 Etap 1 dziala: rozmowa z lokalnym modelem, zgody, dwa dzienniki i cofanie. Rdzen dziala w Dockerze, a wezel w Windows.
 Etap 2 trwa. Skrot Win+Alt+V otwiera pasek, a okno pokazuje cala rozmowe, ktora zostaje po restarcie.
-Moduly: `apps` otwiera i zamyka programy, `system` podaje stan dyskow, pamieci i karty graficznej, `reminders` przypomina o wybranej porze, `media` steruje Spotify, a `files` szuka plikow i porzadkuje Pobrane i OneDrive.
+Moduly: `apps` otwiera i zamyka programy, `system` podaje stan dyskow, pamieci i karty graficznej, `reminders` przypomina o wybranej porze, `media` steruje Spotify, `files` szuka plikow i porzadkuje Pobrane i OneDrive, a `weather` podaje pogode z [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0).
 
 ## Uruchomienie
 
