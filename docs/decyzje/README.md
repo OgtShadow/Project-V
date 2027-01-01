@@ -29,3 +29,10 @@ Są tu tylko decyzje potwierdzone przez użytkownika. Propozycje leżą w [pytan
 | [0023](0023-szybki-pasek-i-kafelki.md) | Szybki pasek i kafelkowe okno z jednym ciągłym czatem | przyjęta, doprecyzowana przez [0025](0025-pasek-tylko-do-pisania.md) |
 | [0024](0024-interfejs-webowy.md) | Interfejs w technologii webowej | przyjęta |
 | [0025](0025-pasek-tylko-do-pisania.md) | Pasek tylko do pisania, kafelki o zmiennej szerokości | przyjęta |
+| [0026](0026-bez-bielika.md) | Bielik nie bierze udziału w porównaniu modeli | przyjęta |
+| [0027](0027-kolejka-i-wygoda-pisania.md) | Kolejka poleceń, wygoda pisania i cisza w grze | przyjęta |
+| [0028](0028-moduly-etapu-2.md) | Foldery, muzyka i pogoda w etapie 2 | przyjęta |
+| [0029](0029-limit-miejsca-na-zapisy.md) | Limit miejsca na zapisy | przyjęta |
+| [0030](0030-tryb-pracy-i-gry.md) | Zawartość trybu pracy i trybu gry | przyjęta |
+| [0031](0031-budzenie-zwrotem.md) | Budzenie zwrotem do V, potem nasłuch polecenia | przyjęta |
+| [0032](0032-front-na-tokenach.md) | Front korzysta wyłącznie z tokenów | przyjęta |

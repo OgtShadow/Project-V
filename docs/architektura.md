@@ -159,7 +159,7 @@ Przy pytaniu są trzy odpowiedzi: **tak, tym razem**, **tak, zawsze dla tego zad
 
 - dotyczy konkretnego zadania: narzędzia z zakresem (np. `files_apply_plan` tylko w folderze Pobrane) albo całej rutyny;
 - jest widoczna na liście i można ją odwołać poleceniem „pokaż zgody”;
-- nadaje ją wyłącznie użytkownik w oknie lub konsoli. Model nie ma do tego narzędzia;
+- nadaje ją wyłącznie użytkownik: w oknie, powiadomieniu V albo konsoli. Model nie ma do tego narzędzia;
 - nie wyłącza dziennika.
 
 Podgląd: [dzialanie.svg](diagramy/dzialanie.svg)
@@ -204,7 +204,7 @@ Ustalone: V nie pyta o zgodę na zwykłe połączenia, np. sprawdzenie pogody. Z
 - **Poziom zapisuje się w `module.json`, a nie ustala go model ani serwer MCP.** Plik przechodzi przegląd w pull requeście, a użytkownik może poziom zmienić w swojej konfiguracji. Narzędzie bez poziomu dostaje 2. Prototyp ufa dziś oznaczeniu „tylko odczyt” podawanemu przez serwer, więc zmieniamy to w etapie 1.
 - **Zgoda dotyczy dokładnie pokazanego działania.** Jeśli od podglądu zmieniły się argumenty, V pyta ponownie.
 - **Obca treść a stałe zgody.** Gdy model czyta treść dokumentu lub strony, może tam trafić na ukryte polecenie. W takim zadaniu stała zgoda na pojedyncze narzędzie nie działa i V pyta. Nie dotyczy to rutyn, które mają ustalone kroki, ani prostych danych, takich jak pogoda. Regułę zbudujemy razem z pierwszym modułem, który czyta taką treść, bo w etapie 1 żaden tego nie robi.
-- **Foldery z listy.** Moduł plików działa tylko w dozwolonych folderach. Usuwanie oznacza Kosz.
+- **Foldery z listy.** Moduł plików działa tylko w dozwolonych folderach: Pobrane i OneDrive ([0028](decyzje/0028-moduly-etapu-2.md)). Usuwanie oznacza Kosz.
 - **Bez uprawnień administratora.** Węzeł i moduły działają na zwykłym koncie, a kontener rdzenia bez uprawnień roota.
 
 ## 4. Moduły
@@ -309,6 +309,7 @@ Baza SQLite leży w nazwanym wolumenie Dockera `core_data`, czyli poza repozytor
 | `action` | identyfikator korelacji, źródło, narzędzie, argumenty, poziom, decyzja, wynik |
 | `undo_entry` | działanie, którego dotyczy, narzędzie i argumenty cofnięcia, grupa, stan: dostępne, cofnięte, nieaktualne |
 | `grant` | zadanie, zakres, kiedy nadano, czy odwołano |
+| `task_queue` (etap 2, **Propozycja**) | polecenie, kolejność, stan: czeka, w toku, zakończone, pominięte; czas dodania |
 | `memory` | treść, skąd pochodzi, kiedy zapisano |
 | `schedule` | termin lub reguła, działanie, ostatnie wykonanie |
 | `routine` | nazwa, frazy wywołujące, lista kroków |
@@ -327,7 +328,14 @@ Ustalone: do dziennika trafia wszystko, a działania odwracalne mają osobny dzi
 
 ### Przechowywanie
 
-Nagrań głosu nie zapisujemy. Jak długo trzymać historię rozmowy, jest otwarte (P13 w [pytaniach](pytania.md)). Pamięć zapisuje się tylko na polecenie albo po potwierdzeniu.
+Nagrań głosu nie zapisujemy. W ustawieniach jest limit miejsca na zapisy, a po jego osiągnięciu V je usuwa ([0029](decyzje/0029-limit-miejsca-na-zapisy.md)). Pamięć zapisuje się tylko na polecenie albo po potwierdzeniu.
+
+**Propozycja działania limitu:**
+
+- Na start 1 GB. Ustawienia pokazują, ile zajęto, a przy 90% V uprzedza.
+- Limit obejmuje rozmowę i oba dzienniki. Najpierw znikają najstarsze wiadomości, potem najstarsze wpisy dzienników.
+- Nigdy nie znikają automatycznie: stałe zgody, pamięć, rutyny, przypomnienia, kolejka i wpisy z ostatnich 7 dni, żeby „cofnij” działało.
+- Usunięcie samych wierszy nie zmniejsza pliku SQLite, więc V po porządkach oddaje miejsce systemowi.
 
 ## 6. Wdrożenie
 
@@ -387,7 +395,7 @@ Obu naraz nie uruchamiamy, bo zajmują ten sam port i kartę.
 | Mowa na tekst | Parakeet TDT 0.6B v3 lub Whisper large-v3 | patrz niżej |
 | Tekst na mowę | Piper | [cztery polskie głosy](https://huggingface.co/rhasspy/piper-voices/tree/7fb40b320b8e58e32cd7a345137cced4610b0c46/pl/pl_PL); wybór na słuch |
 | Uruchamianie mowy | sherpa-onnx | [pakiet dla .NET](https://www.nuget.org/packages/org.k2fsa.sherpa.onnx), więc może obejdzie się bez Pythona; do sprawdzenia w etapie 4 |
-| Słowo wybudzające | openWakeWord przez NanoWakeWord | [działa offline w .NET i przyjmuje własne modele](https://www.nuget.org/packages/NanoWakeWord). Polskie słowo trzeba wytrenować, jakość nieznana |
+| Słowo wybudzające | własny model openWakeWord albo LiveKit WakeWord | patrz [słowo wybudzające](#słowo-wybudzające) |
 | Discord | lokalne RPC Discorda | [pozwala dołączyć do kanału głosowego](https://docs.discord.com/developers/topics/rpc). Aplikacja bez zatwierdzenia działa tylko dla kont z listy testerów, więc trzeba założyć własną aplikację i dodać do niej swoje konto |
 | Dom | Home Assistant, serwer MCP | [adres „Device control” sięga tylko do urządzeń udostępnionych asystentom i nie wymaga konta administratora](https://www.home-assistant.io/integrations/mcp%5Fserver/). Nasz klient musi obsłużyć logowanie OAuth |
 
@@ -397,12 +405,25 @@ Qwen nie jest rodziną tylko do programowania. Do kodu służą osobne modele z 
 
 | Model | Rozmiar w Ollamie | Za | Przeciw |
 |---|---|---|---|
-| **Qwen3.5 9B** | ok. 6,6 GB | [66,1 w BFCL v4 i 79,1 w TAU2, testach używania narzędzi](https://huggingface.co/unsloth/Qwen3.5-9B-GGUF) (wyniki producenta); rozumie obraz; już jest na komputerze | jakość polskiego niesprawdzona |
+| **Qwen3.5 9B** | ok. 6,6 GB | [66,1 w BFCL v4 i 79,1 w TAU2, testach używania narzędzi](https://huggingface.co/unsloth/Qwen3.5-9B-GGUF) (wyniki producenta); rozumie obraz; już jest na komputerze | poza zestawem z zadania 1.7 jakość polskiego niesprawdzona |
 | **Bielik 11B v3.1** | [6,7 GB](https://ollama.com/SpeakLeash/bielik-11b-v3.1-instruct) | polski model, obsługuje narzędzia, Apache 2.0 | nie znaleziono wyników dla narzędzi; kontekst 32 tys. tokenów; karta modelu nie wspomina o obrazie; [regulamin Bielika](https://www.bielik.ai/regulamin) zabrania używać modelu do „przetwarzania jakichkolwiek danych osobowych” i nie podaje wyjątku dla użycia lokalnego (sprawdzono 2027-01-01) |
 | **Gemma 4 12B** | [8 GB](https://ollama.com/library/gemma4:12b) | obsługuje narzędzia, obraz i dźwięk; Apache 2.0 | nie znaleziono wyników dla narzędzi w tej wielkości |
 | gpt-oss 20B | [14 GB](https://ollama.com/library/gpt-oss) | dobry w narzędziach | zajmuje prawie całą kartę, tylko tekst |
 
-Zaczynamy od Qwen3.5 9B, a w zadaniu 1.7 porównujemy pierwsze trzy na tych samych polskich poleceniach. **Propozycja:** pominąć Bielika, bo V ma pracować na przypomnieniach, plikach i pamięci użytkownika (M1 w [pytaniach](pytania.md)). Model ustawia się w `.env`: `OLLAMA_MODEL` (domyślnie `qwen3.5:9b`) i `OLLAMA_THINK` (domyślnie wyłączone), więc zmiana nie wymaga zmian w kodzie. Gdy w Ollamie jest tylko jeden model, wybiera go `dev.ps1`.
+Zaczynamy od Qwen3.5 9B, a w zadaniu 1.7 porównujemy go z Gemmą 4 12B na tych samych polskich poleceniach. Bielika pomijamy ze względu na regulamin ([0026](decyzje/0026-bez-bielika.md)). Model ustawia się w `.env`: `OLLAMA_MODEL` (domyślnie `qwen3.5:9b`), `OLLAMA_THINK` (domyślnie wyłączone) i `OLLAMA_CONTEXT` (domyślnie 32768, wysyłany z każdym zapytaniem), więc zmiana nie wymaga zmian w kodzie. Gdy w Ollamie jest tylko jeden model, wybiera go `dev.ps1`. Gdy jest ich kilka, przy pierwszym starcie pokazuje listę i prosi o parametr `-Model`.
+
+**Wyniki zadania 1.7** na docelowym komputerze: 30 poleceń po 5 razy, kontekst 32 768 tokenów.
+
+| Model | Poprawne próby | Polecenia odłożone | Mediana | Najwolniej | Pamięć karty |
+|---|---|---|---|---|---|
+| Qwen3.5 9B | 147 ze 150 | 24 z 25 | 1,4 s | 7,1 s | ok. 7,5 GB, zostaje ok. 4 GB |
+| Gemma 4 12B | 150 ze 150 | 25 z 25 | 1,1 s | 4,6 s | ok. 9,5 GB, zostaje ok. 2 GB |
+
+Trzy błędy Qwena: dwa razy zapowiedział działanie bez użycia narzędzia, raz użył formy „Pan/Pani”. Oba modele mieszczą się w całości na karcie. Wolna pamięć zależy też od innych uruchomionych programów.
+
+**Propozycja:** Gemma 4 12B, bo nie popełniła błędu i odpowiada szybciej. Kosztuje ok. 2 GB pamięci więcej, co ma znaczenie przy grach i mowie na karcie. Wybór czeka na użytkownika.
+
+**Ograniczenia próby:** różnica to tylko 3 próby ze 150, a zestaw nie pokazuje już słabych stron Gemmy. W etapie 2 potrzebne są trudniejsze polecenia, zwłaszcza z kilkoma krokami.
 
 ### Rozpoznawanie polskiej mowy
 
@@ -418,6 +439,21 @@ Parakeet jest mniejszy, więc zacząłbym od niego na procesorze, a rozstrzygną
 ### Pamięć karty
 
 Zmierzone na docelowym komputerze w zadaniu 1.4: po załadowaniu Qwen3.5 9B z kontekstem 32 tys. tokenów karta zajmuje około 7,5 GB więcej. Z 16 GB zostaje więc mniej więcej połowa na resztę systemu, a później na głos.
+
+### Słowo wybudzające
+
+Ustalone: V budzi zwrot, np. „hej V”, a pracę zaczyna dopiero po rozpoznaniu polecenia ([0031](decyzje/0031-budzenie-zwrotem.md)). Gotowego polskiego modelu nie znaleźliśmy (sprawdzono 2027-01-01):
+
+| Narzędzie | Polski | Uwagi |
+|---|---|---|
+| [openWakeWord](https://github.com/dscripka/openWakeWord) | oficjalnie tylko angielski; własny model można wytrenować | kod Apache 2.0, gotowe modele tylko do użytku niekomercyjnego; [działa w .NET](https://www.nuget.org/packages/NanoWakeWord); ma drugi etap, który przepuszcza tylko znany głos |
+| [LiveKit WakeWord](https://github.com/livekit/livekit-wakeword) | według autorów fraza może być w dowolnym języku, polskiego nie wymieniają | Apache 2.0, działa lokalnie przez ONNX; trenowanie wymaga konta LiveKit Cloud, które generuje sztuczną mowę |
+| [Porcupine](https://picovoice.ai/docs/faq/porcupine/) | nie ma na liście języków | odpada |
+| [sherpa-onnx KWS](https://k2-fsa.github.io/sherpa/onnx/kws/index.html) | gotowe modele tylko po chińsku i angielsku | słowa zmienia się bez trenowania |
+
+**Długość zwrotu.** Picovoice [odradza frazy krótsze niż sześć głosek](https://picovoice.ai/docs/tips/choosing-a-wake-word/), bo trudniej je wykryć i częściej budzą przypadkiem. Przy wymowie „wi” samo „V” ma dwie głoski, „ej V” cztery, „hej V” pięć, a „cześć V” sześć. Najbezpieczniejsze jest więc „cześć V”, „hej V” jest na granicy, a samo „V” raczej odpadnie.
+
+**Propozycja:** dwa etapy. Lekki model stale czeka na zwrot, a po nim mowa na tekst zapisuje kilka sekund. Gdy w tekście nie ma zwrotu albo polecenia, V po cichu wraca do czekania i niczego nie zapisuje. Wtedy pierwszy etap może być czuły, a pomyłki odsiewa drugi. Próba przed etapem 4: 50 wywołań każdego zwrotu i kilka godzin zwykłych rozmów oraz filmów w tle. Cel to co najmniej 90% wykrytych i najwyżej jedna fałszywa reakcja dziennie.
 
 ## 8. Testy i jakość
 
@@ -466,6 +502,7 @@ Stałe połączenie węzła z rdzeniem sprawdzają testy w kodzie, a nie Bruno.
 - **Historia:** wczytywanie starszych wiadomości i wyszukiwanie w nich. Usunięcie wiadomości nie usuwa wpisów z dziennika.
 - **Kontekst:** ile go zajęto i kiedy powstało streszczenie. Czekające pytania i kroki w toku trzyma rdzeń, więc streszczenie ich nie gubi.
 - **Zadanie z wielu kroków:** lista kroków, postęp i zatrzymanie po bieżącym kroku.
+- **Kolejka poleceń:** jest ustalona ([0027](decyzje/0027-kolejka-i-wygoda-pisania.md)), a jej działanie to propozycja. Trzyma ją rdzeń w SQLite i wykonuje jedno zadanie naraz. Okno może ją odczytać, zmienić kolejność, usunąć polecenie, wstrzymać ją i wznowić. Po restarcie jest wstrzymana, a zadanie przerwane w połowie nie rusza samo od nowa, bo część kroków mogła się już wykonać. Zgoda jednorazowa dotyczy jednego działania, nigdy całej kolejki.
 - **Kształt wyniku:** moduł może oznaczyć wynik jako tekst, listę, plan do zatwierdzenia albo listę kroków. Oznaczenie trafia do metadanych wyniku (`projectv/view`), tak jak dane do cofnięcia. Brak lub nieznana wartość oznacza tekst, więc moduły z etapu 1 działają bez zmian.
 
 ## 9. Struktura repozytorium

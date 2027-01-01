@@ -20,3 +20,6 @@ Zastępuje decyzję [0021](0021-okno-czatu.md). Głównym celem systemu jest roz
 
 ## Skutki
 Lista rozmów znika, a dochodzą wyszukiwanie w historii i streszczanie kontekstu. Ciemny wygląd z decyzji [0020](0020-ciemny-wyglad.md) zostaje. Microsoft zastrzega skróty z klawiszem Windows dla systemu, więc trzeba sprawdzić skrót na docelowym komputerze. Szczegóły opisuje [interfejs](../interfejs.md).
+
+## Uzupełnienie
+2027-01-01, po obejrzeniu makiety: czat nie ma górnego paska z logo i opisem stanu, bo zabierał miejsce. Stan komputera jest w Ustawieniach, a nie w głównym widoku.
