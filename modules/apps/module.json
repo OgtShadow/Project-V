@@ -1,0 +1,13 @@
+{
+  "name": "apps",
+  "version": "1.0.0",
+  "description": "Otwieranie i zamykanie programów z menu Start",
+  "runsOn": "desktop",
+  "command": "ProjectV.Modules.Apps",
+  "timeoutSeconds": 40,
+  "tools": {
+    "apps_find": { "risk": 0 },
+    "apps_open": { "risk": 1, "undo": "apps_close" },
+    "apps_close": { "risk": 2 }
+  }
+}

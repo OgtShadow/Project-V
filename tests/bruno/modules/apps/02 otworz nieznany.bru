@@ -1,0 +1,21 @@
+meta {
+  name: otworz nieznany
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{coreUrl}}/tools/apps_open
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "name": "nie-ma-takiego-programu" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.state: eq failed
+  res.body.text: contains No installed application
+}

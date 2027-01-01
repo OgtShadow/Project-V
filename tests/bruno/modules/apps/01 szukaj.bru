@@ -1,0 +1,21 @@
+meta {
+  name: szukaj
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{coreUrl}}/tools/apps_find
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "query": "notepad" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.state: eq done
+  res.body.text: neq Nothing found.
+}
