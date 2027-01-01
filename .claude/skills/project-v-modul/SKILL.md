@@ -1,0 +1,56 @@
+---
+name: project-v-modul
+description: Tworzenie, zmiana i przegląd modułu (umiejętności) asystenta Project-V. Użyj, gdy dodajesz moduł lub narzędzie, zmieniasz to, co moduł udostępnia, albo sprawdzasz, czy moduł spełnia zasady.
+---
+
+# Moduł w Project-V
+
+Cel: dodanie modułu ma być proste i nie wymagać zmian w innych modułach.
+
+Dokładny kontrakt, czyli układ folderów, plik `module.json`, nazwy narzędzi, poziomy ryzyka i cofanie, opisuje rozdział „Moduły” w `docs/architektura.md`. Przeczytaj go przed pracą. Jeśli ten skill mówi co innego, zgłoś to i nie zgaduj. Zanim zaczniesz, zastosuj też skill `project-v-praca`.
+
+## Zasady ustalone z użytkownikiem
+
+1. **Niezależność.** Moduł jest obiektowo niezależny. Nie odwołuje się do klas, plików ani danych innego modułu. Moduły mogą najwyżej udostępniać sobie narzędzia, a cudze narzędzie moduł wywołuje zawsze przez rdzeń.
+2. **Model wybiera narzędzia.** Moduł udostępnia konkretne narzędzia, a model dobiera je do polecenia. Złożone zadanie, np. „zaczynam pracę”, to połączenie narzędzi z wielu modułów, a nie moduł, który zna pozostałe.
+3. **Sieć tylko wtedy, gdy zadanie jej potrzebuje.** Zwykłe połączenie, np. sprawdzenie pogody, nie wymaga pytania użytkownika. Moduł, którego zadanie nie potrzebuje sieci, z niej nie korzysta, nie wysyła danych bez powodu i nie otwiera połączeń przychodzących. Adresy, z którymi się łączy, są wypisane w jego kontrakcie.
+4. **Wszystko w dzienniku.** Każde działanie jest zapisywane. Działania, które da się cofnąć, trafiają do osobnego dziennika cofania razem z danymi potrzebnymi do cofnięcia. Pozostałe są tylko logowane.
+5. **Pytanie przed nieodwracalnym.** Przed działaniem, którego nie da się cofnąć, asystent pyta o zgodę. Użytkownik może nadać ją danemu zadaniu na stałe. Wpis w dzienniku powstaje zawsze.
+6. **Docker, gdy to możliwe.** Moduł działa w kontenerze, chyba że potrzebuje pulpitu Windows, np. otwiera programy. Miejsce działania określa kontrakt.
+7. **Działa bez modelu.** Narzędzie musi dać się wywołać bez modelu językowego, żeby podstawowe polecenia działały, gdy model jest niedostępny.
+8. **Własna gałąź, dokumentacja i testy.** Bez nich moduł nie jest skończony.
+
+## Jak dodać moduł
+
+1. Sprawdź, czy moduł jest w zatwierdzonym planie.
+2. Opisz go w `docs/umiejetnosci/<nazwa>.md`, zanim powstanie kod: do czego służy, jakie ma narzędzia i parametry, poziom ryzyka każdego z nich, co da się cofnąć, z jakimi adresami się łączy, gdzie działa i jakie zwraca błędy. Uzyskaj zgodę użytkownika.
+3. Utwórz gałąź `modul/<nazwa>` z aktualnego `main`.
+4. Napisz moduł według kontraktu. Rdzeń sam wykrywa moduł na podstawie jego `module.json`. Jeśli trzeba zmienić kod rdzenia lub innego modułu, zatrzymaj się, bo to brak w kontrakcie. Taką zmianę planuje się i scala wcześniej, na gałęzi `core/<temat>`.
+5. Napisz testy w osobnym projekcie testowym tego modułu i uruchom wspólne testy kontraktu.
+6. Uzupełnij dokumentację o to, co wyszło inaczej, i zaktualizuj `docs/plan.md`.
+
+## Projektowanie narzędzi
+
+- Jedno narzędzie robi jedną rzecz. Nazwa i opis mówią modelowi, kiedy go użyć.
+- Argumenty są proste i sprawdzane w kodzie. Model może podać dowolną wartość.
+- Nie twórz narzędzia, które wykonuje dowolne polecenie systemowe albo otwiera dowolną ścieżkę.
+- O zgodzie i poziomie ryzyka decyduje kod rdzenia, a nie model ani opis narzędzia.
+- Wynik mówi, co faktycznie zrobiono. Błąd mówi, co poszło nie tak i co można zrobić dalej.
+- Dziennik cofania prowadzi rdzeń, a moduł przekazuje mu dane potrzebne do cofnięcia tak, jak opisuje kontrakt. Moduł, który zmienia wiele rzeczy naraz, zapisuje je przed każdą zmianą.
+- Nieudane cofnięcie też musi być widoczne w dzienniku.
+
+## Testy modułu
+
+- Logika bez modelu, sieci i prawdziwego systemu: to, co zewnętrzne, zastąp atrapą.
+- Każde narzędzie: poprawne użycie, błędne argumenty i błąd systemu.
+- Każde działanie odwracalne: wykonaj, cofnij i porównaj stan z początkowym.
+- Uruchomienie modułu jako osobnego procesu i odczyt listy jego narzędzi.
+- Osobno wypisz, co trzeba sprawdzić ręcznie na komputerze użytkownika.
+
+## Przegląd przed scaleniem
+
+- Czy po usunięciu modułu reszta dalej działa?
+- Czy gałąź zmienia tylko ten moduł, jego testy, dokumentację, wpis w planie i plik rozwiązania?
+- Czy jest jakiekolwiek połączenie sieciowe, którego nie opisuje dokumentacja?
+- Czy każde działanie zostawia ślad we właściwym dzienniku?
+- Czy testy modułu i wspólne testy kontraktu przechodzą, a dokumentacja zgadza się z kodem?
