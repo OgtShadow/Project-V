@@ -4,7 +4,7 @@
 
 **Ustalone** (2027-01-01): cały wygląd interfejsu opierają tokeny, czyli nazwane wartości kolorów, odstępów, pisma i ruchu. Przed każdą zmianą frontu najpierw sprawdza się tę konwencję ([0032](decyzje/0032-front-na-tokenach.md)). Układ i zachowanie opisuje [interfejs](interfejs.md).
 
-Nazwy tokenów, uporządkowane skale i sposób sprawdzania to **Propozycja**. Kolory i kierunek wyglądu pochodzą z makiety obejrzanej przez użytkownika.
+Użytkownik przyjął też nazwy tokenów, uporządkowane skale i automatyczny test. Kolory pochodzą z makiety.
 
 ## 1. Zasady
 
@@ -20,20 +20,23 @@ Nazwy tokenów, uporządkowane skale i sposób sprawdzania to **Propozycja**. Ko
 
 | Token | Do czego | Ciemny | Jasny |
 |---|---|---|---|
-| `--color-bg` | tło okna | gradient 165°: `#12101F`, `#191430`, `#2A1D49` | gradient 165°: `#ECEAFB`, `#DCD8F6` |
-| `--color-gap` | przyciemnienie między kafelkami | `rgba(3,2,9,.45)` | brak |
-| `--color-tile` | kafelek | przezroczysty | `rgba(255,255,255,.9)` |
-| `--color-surface` | karta, pole, przycisk, powiadomienie | `#211C38` | `#FFFFFF` |
-| `--color-hover` | element pod kursorem | `rgba(190,180,255,.09)` | `#F1F1F6` |
-| `--color-text` | tekst główny | `#F1EEFB` | `#1B1A22` |
-| `--color-text-muted` | opis, data, podpis | `#B9B2D1` | `#5D5B6B` |
-| `--color-border` | linie i obramowania | `#423B60` | `#DCDBE6` |
-| `--color-accent` | główna czynność, postęp, zaznaczenie klawiaturą | `#B3A9FF` | `#3A3FD6` |
-| `--color-on-accent` | tekst na akcencie | `#1A1433` | `#FFFFFF` |
-| `--color-accent-soft` | wiadomość użytkownika, wybrany dział | `#3A3168` | `#E7E8FD` |
+| `--color-bg` | tło okna | gradient 165°: `#12101F`, `#191430`, `#2A1D49` | gradient 165°: `#F7F4FF`, `#EEE8FF`, `#E0D6FB` |
+| `--color-gap` | przyciemnienie między kafelkami | `rgba(3,2,9,.45)` | `rgba(70,45,150,.13)` |
+| `--color-tile` | kafelek | przezroczysty | przezroczysty |
+| `--color-surface` | karta, pole, przycisk, powiadomienie | `#211C38` | `#FBFAFF` |
+| `--color-hover` | element pod kursorem | `rgba(190,180,255,.09)` | `rgba(95,80,186,.1)` |
+| `--color-text` | tekst główny | `#F1EEFB` | `#1E1930` |
+| `--color-text-muted` | opis, data, podpis | `#B9B2D1` | `#5B5575` |
+| `--color-border` | linie i obramowania | `#423B60` | `#CFC6EA` |
+| `--color-accent` | jedyny kolor akcentu: wybrany dział, wiadomość użytkownika, przycisk główny i wysyłania, postęp, pasek kontekstu | `#5F50BA` | `#5F50BA` |
+| `--color-on-accent` | tekst na akcencie | `#FFFFFF` | `#FFFFFF` |
 | `--color-attention` | czekające pytanie, działanie nieodwracalne | `#FFA994` | `#A8321A` |
 | `--color-attention-soft` | tło ostrzeżenia | `#47242C` | `#FBE9E4` |
-| `--color-star` | gwiazdy i pył | `#D9D0FF` | brak gwiazd |
+| `--color-star` | gwiazdy i pył | `#D9D0FF` | `#7F70D0` |
+
+Ustalone: wszystkie akcenty mają jeden wspólny fiolet, taki sam w ciemnym i jasnym wyglądzie, bez jaśniejszych i ciemniejszych odmian. Jest stonowany, żeby nie dominował. Jasny wygląd powtarza styl ciemnego: fioletowy gradient, przezroczyste kafelki, przyciemnione odstępy i gwiazdy.
+
+Kolor gwiazd zostaje osobnym tokenem do czasu, aż ustalimy ich animację.
 
 Koralowy `--color-attention` jest zarezerwowany. Nie służy do ozdoby.
 
@@ -44,14 +47,13 @@ Makieta ma kilka wartości pośrednich, np. pismo 13, 15, 17 i 22 px. W kodzie z
 | Grupa | Tokeny |
 |---|---|
 | Krój | `--font-ui`: Instrument Sans, zapasowo Segoe UI. Plik kroju jest częścią programu, bez pobierania z internetu |
-| Pismo | `--text-sm` 14 px, `--text-md` 16 px, `--text-lg` 18 px, `--text-xl` 24 px |
+| Pismo | `--text-sm` 14 px, `--text-md` 16 px, `--text-xl` 24 px |
 | Grubość | `--weight-regular` 400, `--weight-strong` 600 |
-| Odstępy | `--space-1` 4, `--space-2` 8, `--space-3` 12, `--space-4` 16, `--space-5` 20, `--space-6` 24, `--space-7` 32 px |
-| Zaokrąglenia | `--radius-sm` 8 px przycisk, `--radius-md` 12 px karta i pole, `--radius-lg` 16 px kafelek, `--radius-bar` 20 px szybki pasek |
+| Odstępy | `--space-1` 4, `--space-2` 8, `--space-3` 12, `--space-4` 16, `--space-5` 24 px |
+| Zaokrąglenia | `--radius-sm` 8 px przycisk, `--radius-md` 12 px karta i pole, `--radius-lg` 16 px kafelek i szybki pasek |
 | Wielkość celu | `--size-control` 44 px, najmniejsza wysokość i szerokość elementu do kliknięcia |
 | Ruch | `--motion-fast` 150 ms reakcja przycisku, `--motion-pulse` 1,8 s pytanie, `--motion-drift` 26 s płynące gwiazdy |
-| Warstwy | `--layer-stars`, `--layer-tiles`, `--layer-popup`, `--layer-toast`, w tej kolejności od spodu |
-| Zanikanie | `--fade-top` 58 px, górna krawędź czatu |
+| Warstwy | `--layer-popup`: lista komend nad treścią okna. Gwiazdy i kafelki układa kolejność elementów, a powiadomienie jest osobnym oknem |
 
 Gdy Windows ma wyłączone animacje, tokeny ruchu mają wartość `0`.
 
@@ -61,10 +63,11 @@ Gdy Windows ma wyłączone animacje, tokeny ruchu mają wartość `0`.
 |---|---|
 | Przycisk zwykły | `--color-surface`, obramowanie, `--radius-sm`, `--size-control` |
 | Przycisk główny | `--color-accent`; najwyżej jeden w karcie |
+| Przycisk z ikoną | kwadrat `--size-control`, wygląd zwykłego przycisku. Nazwa pokazuje się po najechaniu i jest czytana przez czytnik ekranu |
 | Kafelek | `--color-tile`, obramowanie, `--radius-lg` |
 | Karta z pytaniem | pełne tło `--color-surface`; przyciski zawsze w kolejności: wykonaj, zawsze, nie |
 | Wiersz listy | tytuł, pod nim opis `--color-text-muted`, przycisk po prawej, linia między wierszami |
-| Wiadomość | użytkownik po prawej w dymku `--color-accent-soft`, V po lewej ze znakiem i bez dymku |
+| Wiadomość | użytkownik po prawej w dymku `--color-accent`, V po lewej ze znakiem i bez dymku |
 | Pole pisania | pełne tło, `--radius-lg`, przycisk wysyłania po prawej |
 | Powiadomienie | pełne tło, treść i przyciski jak w karcie z pytaniem |
 
@@ -73,9 +76,10 @@ Szybki pasek i gwiezdny pył opisuje [interfejs](interfejs.md). Ich ostateczny w
 ## 5. Dostępność
 
 - Tekst ma kontrast co najmniej 4,5 : 1 z tłem, w obu wyglądach.
-- Zaznaczenie klawiaturą jest zawsze widoczne.
+- Zaznaczenie klawiaturą jest zawsze widoczne. Ma kolor `--color-text`, bo akcent byłby na ciemnym tle za słaby.
+- Postęp i zajętość kontekstu podaje też liczba, bo pasek w kolorze akcentu ma niski kontrast.
 - Kolor nie jest jedyną informacją. Towarzyszy mu słowo albo kształt.
 
 ## 6. Sprawdzanie
 
-**Propozycja:** automatyczny test przy każdym pull requeście odrzuca kolor, rozmiar i czas wpisane poza `tokens.css` oraz tokeny, których brakuje w jednym z wyglądów. Dzięki temu konwencji pilnuje kod, a nie pamięć.
+Automatyczny test przy każdym pull requeście odrzuca kolor, rozmiar i czas wpisane poza `tokens.css` oraz tokeny, których brakuje w jednym z wyglądów. Dzięki temu konwencji pilnuje kod, a nie pamięć.

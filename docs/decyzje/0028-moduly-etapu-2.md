@@ -15,4 +15,4 @@ Przed planowaniem modułów etapu 2 trzeba było ustalić ich zakres.
 Na start tylko Pobrane: rekomendowane przez Claude'a, użytkownik dodał OneDrive.
 
 ## Skutki
-Zmiany w OneDrive synchronizują się z chmurą i innymi urządzeniami. W OneDrive leżą też repozytoria z kodem. **Propozycja:** V pomija każdy folder, który zawiera `.git`, razem z całą zawartością. Czeka ona na odpowiedź użytkownika (M2 w [pytaniach](../pytania.md)).
+Zmiany w OneDrive synchronizują się z chmurą i innymi urządzeniami. W OneDrive leżą też repozytoria z kodem. V pomija więc każdy folder, który zawiera `.git`, razem z całą zawartością ([0033](0033-plan-etapu-2.md)).

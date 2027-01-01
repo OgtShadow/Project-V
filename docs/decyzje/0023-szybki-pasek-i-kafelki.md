@@ -23,3 +23,5 @@ Lista rozmów znika, a dochodzą wyszukiwanie w historii i streszczanie kontekst
 
 ## Uzupełnienie
 2027-01-01, po obejrzeniu makiety: czat nie ma górnego paska z logo i opisem stanu, bo zabierał miejsce. Stan komputera jest w Ustawieniach, a nie w głównym widoku.
+
+Przyjęty jest też podział: prawa strona to „teraz” (rozmowa, kroki, kolejka), a lewa to „przed” i „po” (rutyny, nadchodzące, ostatnio zrobione). Okno chowa `Esc` i zwykły przycisk zamykania Windows, a wyszukiwanie to komenda `/szukaj`.

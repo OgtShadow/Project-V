@@ -14,4 +14,7 @@ Wygląd ma być spójny, bez przypadkowych wartości rozsianych po kodzie.
 Wartości wpisywane wprost w komponentach: odrzucone.
 
 ## Skutki
-Konwencję opisuje [styl](../styl.md). Nazwy tokenów, skale i automatyczny test są na razie propozycją.
+Konwencję opisuje [styl](../styl.md). Użytkownik przyjął także nazwy tokenów, skale i automatyczny test, który odrzuca wartości wpisane poza plikiem tokenów.
+
+## Uzupełnienie
+2027-01-01: jeden wspólny kolor akcentu obejmuje zaznaczony dział, wiadomość użytkownika, przycisk wysyłania i pasek kontekstu. Tokenów ma być jak najmniej, więc nowy powstaje tylko wtedy, gdy żaden istniejący nie pasuje.

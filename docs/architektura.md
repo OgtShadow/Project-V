@@ -328,13 +328,17 @@ Ustalone: do dziennika trafia wszystko, a działania odwracalne mają osobny dzi
 
 ### Przechowywanie
 
-Nagrań głosu nie zapisujemy. W ustawieniach jest limit miejsca na zapisy, a po jego osiągnięciu V je usuwa ([0029](decyzje/0029-limit-miejsca-na-zapisy.md)). Pamięć zapisuje się tylko na polecenie albo po potwierdzeniu.
+Nagrań głosu nie zapisujemy. W ustawieniach jest limit miejsca na zapisy, a po jego osiągnięciu V usuwa najstarsze czaty ([0029](decyzje/0029-limit-miejsca-na-zapisy.md)). Pamięć zapisuje się tylko na polecenie albo po potwierdzeniu.
 
-**Propozycja działania limitu:**
+Ustalone zasady limitu:
 
-- Na start 1 GB. Ustawienia pokazują, ile zajęto, a przy 90% V uprzedza.
-- Limit obejmuje rozmowę i oba dzienniki. Najpierw znikają najstarsze wiadomości, potem najstarsze wpisy dzienników.
-- Nigdy nie znikają automatycznie: stałe zgody, pamięć, rutyny, przypomnienia, kolejka i wpisy z ostatnich 7 dni, żeby „cofnij” działało.
+- Na start 1 GB.
+- Samo usuwa się tylko to, co jest czatem. Zgody, pamięć, rutyny i wszystkie inne dane usuwa wyłącznie użytkownik.
+
+**Propozycja szczegółów:**
+
+- Limit dotyczy czatu, a pierwsze znikają najstarsze wiadomości. Ustawienia pokazują, ile zajęto, a przy 90% V uprzedza.
+- Dzienniki nie wliczają się do limitu. Ustawienia pokazują ich rozmiar osobno, a użytkownik może usunąć starsze wpisy.
 - Usunięcie samych wierszy nie zmniejsza pliku SQLite, więc V po porządkach oddaje miejsce systemowi.
 
 ## 6. Wdrożenie
@@ -388,7 +392,7 @@ Obu naraz nie uruchamiamy, bo zajmują ten sam port i kartę.
 | Język | C# / .NET 10 | język dotychczasowego kodu |
 | Agent | Microsoft Agent Framework | ma [wbudowane potwierdzanie narzędzi](https://learn.microsoft.com/en-us/agent-framework/agents/tools/tool-approval), użyty w etapie 1 |
 | Moduły | MCP, oficjalne SDK dla C# | użyte w etapie 1 |
-| Model | przez Ollamę, na start Qwen3.5 9B | patrz [wybór modelu](#wybór-modelu) |
+| Model | Gemma 4 12B przez Ollamę ([0034](decyzje/0034-gemma-4-12b.md)) | patrz [wybór modelu](#wybór-modelu) |
 | Wdrożenie | Docker Compose i osobny węzeł | rdzeń w kontenerze, pulpit poza nim |
 | Dane | SQLite | jeden plik, bez serwera |
 | Szybki pasek, okno i ikona w zasobniku | technologia webowa ([0024](decyzje/0024-interfejs-webowy.md)); **Propozycja:** lekki program w Windows z WebView2 i jeden wspólny interfejs webowy | łatwiejsza integracja z innymi urządzeniami; program dla Windows odpowiada za skrót, zasobnik i powiadomienia |
@@ -410,18 +414,23 @@ Qwen nie jest rodziną tylko do programowania. Do kodu służą osobne modele z 
 | **Gemma 4 12B** | [8 GB](https://ollama.com/library/gemma4:12b) | obsługuje narzędzia, obraz i dźwięk; Apache 2.0 | nie znaleziono wyników dla narzędzi w tej wielkości |
 | gpt-oss 20B | [14 GB](https://ollama.com/library/gpt-oss) | dobry w narzędziach | zajmuje prawie całą kartę, tylko tekst |
 
-Zaczynamy od Qwen3.5 9B, a w zadaniu 1.7 porównujemy go z Gemmą 4 12B na tych samych polskich poleceniach. Bielika pomijamy ze względu na regulamin ([0026](decyzje/0026-bez-bielika.md)). Model ustawia się w `.env`: `OLLAMA_MODEL` (domyślnie `qwen3.5:9b`), `OLLAMA_THINK` (domyślnie wyłączone) i `OLLAMA_CONTEXT` (domyślnie 32768, wysyłany z każdym zapytaniem), więc zmiana nie wymaga zmian w kodzie. Gdy w Ollamie jest tylko jeden model, wybiera go `dev.ps1`. Gdy jest ich kilka, przy pierwszym starcie pokazuje listę i prosi o parametr `-Model`.
+Zaczęliśmy od Qwen3.5 9B, a w zadaniu 1.7 porównaliśmy go z dwiema Gemmami na tych samych polskich poleceniach. Bielika pominęliśmy ze względu na regulamin ([0026](decyzje/0026-bez-bielika.md)). Model ustawia się w `.env`: `OLLAMA_MODEL` (domyślnie `gemma4:12b`), `OLLAMA_THINK` (domyślnie wyłączone) i `OLLAMA_CONTEXT` (domyślnie 32768, wysyłany z każdym zapytaniem), więc zmiana nie wymaga zmian w kodzie. Gdy w Ollamie jest tylko jeden model, wybiera go `dev.ps1`. Gdy jest ich kilka, przy pierwszym starcie pokazuje listę i prosi o parametr `-Model`.
 
 **Wyniki zadania 1.7** na docelowym komputerze: 30 poleceń po 5 razy, kontekst 32 768 tokenów.
 
 | Model | Poprawne próby | Polecenia odłożone | Mediana | Najwolniej | Pamięć karty |
 |---|---|---|---|---|---|
-| Qwen3.5 9B | 147 ze 150 | 24 z 25 | 1,4 s | 7,1 s | ok. 7,5 GB, zostaje ok. 4 GB |
-| Gemma 4 12B | 150 ze 150 | 25 z 25 | 1,1 s | 4,6 s | ok. 9,5 GB, zostaje ok. 2 GB |
+| Qwen3.5 9B | 147 ze 150 | 24 z 25 | 1,4 s | 7,1 s | ok. 7,5 GB, zostaje ok. 3,9 GB |
+| Gemma 4 12B | 150 ze 150 | 25 z 25 | 1,1 s | 4,6 s | ok. 9,5 GB, zostaje ok. 1,9 GB |
+| Gemma 4 E4B | 139 ze 150 | 20 z 25 | 0,3 s | 14,8 s, tylko pierwsze polecenie | ok. 5,2 GB, zostaje ok. 6,2 GB |
 
-Trzy błędy Qwena: dwa razy zapowiedział działanie bez użycia narzędzia, raz użył formy „Pan/Pani”. Oba modele mieszczą się w całości na karcie. Wolna pamięć zależy też od innych uruchomionych programów.
+Wszystkie trzy modele mieszczą się w całości na karcie. Pomiar pamięci zrobiono, gdy inne programy zajmowały ok. 5 GB.
 
-**Propozycja:** Gemma 4 12B, bo nie popełniła błędu i odpowiada szybciej. Kosztuje ok. 2 GB pamięci więcej, co ma znaczenie przy grach i mowie na karcie. Wybór czeka na użytkownika.
+- **Gemma 4 12B:** bez błędów, ale zdaniem użytkownika zajmuje za dużo karty. Mniejszy kontekst oszczędza tylko ok. 0,5 GB.
+- **Qwen3.5 9B:** trzy błędy. Dwa razy zapowiedział działanie bez użycia narzędzia, raz użył formy „Pan/Pani”.
+- **Gemma 4 E4B:** najszybsza, ale myli się stale w tych samych poleceniach. „Odpal chroma i spotify” za każdym razem próbowała zamknąć, a „potrzebuję worda” kończyła na wyszukaniu. Zestaw nie wychwycił też ośmiu pustych odpowiedzi i zmyślonych stwierdzeń, np. o braku zgody, o którą nikt nie pytał.
+
+**Wybrana:** Gemma 4 12B, zwalniana z karty na czas gry ([0034](decyzje/0034-gemma-4-12b.md)). Ollama domyślnie sama zwalnia model po 5 minutach bezczynności.
 
 **Ograniczenia próby:** różnica to tylko 3 próby ze 150, a zestaw nie pokazuje już słabych stron Gemmy. W etapie 2 potrzebne są trudniejsze polecenia, zwłaszcza z kilkoma krokami.
 
@@ -438,7 +447,7 @@ Parakeet jest mniejszy, więc zacząłbym od niego na procesorze, a rozstrzygną
 
 ### Pamięć karty
 
-Zmierzone na docelowym komputerze w zadaniu 1.4: po załadowaniu Qwen3.5 9B z kontekstem 32 tys. tokenów karta zajmuje około 7,5 GB więcej. Z 16 GB zostaje więc mniej więcej połowa na resztę systemu, a później na głos.
+Zmierzone na docelowym komputerze w zadaniu 1.4: po załadowaniu Qwen3.5 9B z kontekstem 32 tys. tokenów karta zajmuje około 7,5 GB więcej. Wybrana później Gemma 4 12B zajmuje ok. 9,5 GB.
 
 ### Słowo wybudzające
 
@@ -451,7 +460,7 @@ Ustalone: V budzi zwrot, np. „hej V”, a pracę zaczyna dopiero po rozpoznani
 | [Porcupine](https://picovoice.ai/docs/faq/porcupine/) | nie ma na liście języków | odpada |
 | [sherpa-onnx KWS](https://k2-fsa.github.io/sherpa/onnx/kws/index.html) | gotowe modele tylko po chińsku i angielsku | słowa zmienia się bez trenowania |
 
-**Długość zwrotu.** Picovoice [odradza frazy krótsze niż sześć głosek](https://picovoice.ai/docs/tips/choosing-a-wake-word/), bo trudniej je wykryć i częściej budzą przypadkiem. Przy wymowie „wi” samo „V” ma dwie głoski, „ej V” cztery, „hej V” pięć, a „cześć V” sześć. Najbezpieczniejsze jest więc „cześć V”, „hej V” jest na granicy, a samo „V” raczej odpadnie.
+**Długość zwrotu.** Picovoice [odradza frazy krótsze niż sześć głosek](https://picovoice.ai/docs/tips/choosing-a-wake-word/), bo trudniej je wykryć i częściej budzą przypadkiem. Użytkownik wymawia „V” jako „wi”, więc samo „V” ma dwie głoski, „ej V” cztery, „hej V” pięć, a „cześć V” sześć. Najbezpieczniejsze jest więc „cześć V”, „hej V” jest na granicy, a samo „V” raczej odpadnie.
 
 **Propozycja:** dwa etapy. Lekki model stale czeka na zwrot, a po nim mowa na tekst zapisuje kilka sekund. Gdy w tekście nie ma zwrotu albo polecenia, V po cichu wraca do czekania i niczego nie zapisuje. Wtedy pierwszy etap może być czuły, a pomyłki odsiewa drugi. Próba przed etapem 4: 50 wywołań każdego zwrotu i kilka godzin zwykłych rozmów oraz filmów w tle. Cel to co najmniej 90% wykrytych i najwyżej jedna fałszywa reakcja dziennie.
 
@@ -502,7 +511,8 @@ Stałe połączenie węzła z rdzeniem sprawdzają testy w kodzie, a nie Bruno.
 - **Historia:** wczytywanie starszych wiadomości i wyszukiwanie w nich. Usunięcie wiadomości nie usuwa wpisów z dziennika.
 - **Kontekst:** ile go zajęto i kiedy powstało streszczenie. Czekające pytania i kroki w toku trzyma rdzeń, więc streszczenie ich nie gubi.
 - **Zadanie z wielu kroków:** lista kroków, postęp i zatrzymanie po bieżącym kroku.
-- **Kolejka poleceń:** jest ustalona ([0027](decyzje/0027-kolejka-i-wygoda-pisania.md)), a jej działanie to propozycja. Trzyma ją rdzeń w SQLite i wykonuje jedno zadanie naraz. Okno może ją odczytać, zmienić kolejność, usunąć polecenie, wstrzymać ją i wznowić. Po restarcie jest wstrzymana, a zadanie przerwane w połowie nie rusza samo od nowa, bo część kroków mogła się już wykonać. Zgoda jednorazowa dotyczy jednego działania, nigdy całej kolejki.
+- **Kolejka poleceń:** działa według ustalonych zasad ([0027](decyzje/0027-kolejka-i-wygoda-pisania.md)). Propozycją jest sposób wykonania: trzyma ją rdzeń w SQLite i wykonuje jedno zadanie naraz. Okno może ją odczytać, zmienić kolejność, usunąć polecenie, wstrzymać ją i wznowić. Po restarcie jest wstrzymana, a zadanie przerwane w połowie nie rusza samo od nowa, bo część kroków mogła się już wykonać. Zgoda jednorazowa nigdy nie obejmuje całej kolejki.
+- **Zgoda z wyprzedzeniem (Propozycja):** przy dodawaniu zadania rdzeń przygotowuje plan i zapisuje jego skrót razem ze zgodą. Przed startem układa plan ponownie. Zgodny skrót oznacza start, a inny nowe pytanie. Gdy planu nie da się ułożyć wcześniej, bo następny krok zależy od wyniku poprzedniego, V pyta dopiero w trakcie. Taka zgoda nie wygasa po 5 minutach, lecz znika razem z zadaniem.
 - **Kształt wyniku:** moduł może oznaczyć wynik jako tekst, listę, plan do zatwierdzenia albo listę kroków. Oznaczenie trafia do metadanych wyniku (`projectv/view`), tak jak dane do cofnięcia. Brak lub nieznana wartość oznacza tekst, więc moduły z etapu 1 działają bez zmian.
 
 ## 9. Struktura repozytorium
@@ -513,6 +523,7 @@ Przyjęta ([decyzja 0016](decyzje/0016-struktura-repozytorium.md)). Jedno repozy
 Project-V/
 ├── README.md                     krótki opis i uruchomienie
 ├── ProjectV.sln                  wszystkie projekty dla Visual Studio
+├── global.json                   wersja .NET SDK, taka sama lokalnie i na GitHubie
 ├── Directory.Build.props         wspólne ustawienia kompilacji
 ├── Directory.Packages.props      wersje bibliotek w jednym miejscu
 ├── Directory.Module.props        wspólne ustawienia modułów

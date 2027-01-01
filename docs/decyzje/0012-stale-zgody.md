@@ -13,4 +13,4 @@ V pyta przed działaniem nieodwracalnym. Użytkownik może nadać zadaniu stał�
 Poziom zablokowany i potwierdzanie za każdym razem, jak w szkicu: odrzucone.
 
 ## Skutki
-Zgody trzeba przechowywać, pokazywać i umożliwić ich odwołanie. Sposób opisuje [architektura](../architektura.md).
+Zgody trzeba przechowywać, pokazywać i umożliwić ich odwołanie. Sposób opisuje [architektura](../architektura.md). O zgodę na zadanie z kolejki V pyta już przy dodawaniu ([0027](0027-kolejka-i-wygoda-pisania.md)).
