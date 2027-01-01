@@ -30,8 +30,9 @@ public sealed class ActionGuard(
     private readonly TimeSpan _answerTimeout = answerTimeout ?? TimeSpan.FromMinutes(5);
 
     /// <param name="onWaiting">Called when the user has been asked and the action waits for the answer.</param>
+    /// <param name="onStarted">Called when the action is allowed and begins.</param>
     public async Task<ActionOutcome> RunAsync(
-        ActionRequest request, Action<ActionEntry>? onWaiting = null, CancellationToken cancellationToken = default)
+        ActionRequest request, Action<ActionEntry>? onWaiting = null, CancellationToken cancellationToken = default, Action? onStarted = null)
     {
         var tool = tools.Find(request.Tool);
         var action = Record(request, tool);
@@ -48,6 +49,8 @@ public sealed class ActionGuard(
             return Finish(action, ActionState.Failed, ex.Message);
         }
 
+        if (decision is not (ActionDecision.Declined or ActionDecision.Expired))
+            onStarted?.Invoke();
         return decision switch
         {
             ActionDecision.Declined => Finish(action, ActionState.Declined, "Użytkownik odmówił.", decision),

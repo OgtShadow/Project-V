@@ -79,6 +79,7 @@ public static class CoreApp
             .AddSingleton<ModelCheck>()
             .AddSingleton<BasicCommands>()
             .AddSingleton<MessageStore>()
+            .AddSingleton<CurrentTask>()
             .AddSingleton<GraphicsCard>()
             .AddSingleton<ChatService>()
             .AddSingleton<NoticeStore>()
@@ -90,6 +91,7 @@ public static class CoreApp
 
         var clients = app.Services.GetRequiredService<IHubContext<ClientHub>>();
         app.Services.GetRequiredService<MessageStore>().Added += message => _ = clients.Clients.All.SendAsync(ClientProtocol.Message, message);
+        app.Services.GetRequiredService<CurrentTask>().Changed += task => _ = clients.Clients.All.SendAsync(ClientProtocol.Steps, task);
 
         app.UseToken(settings.Token);
         app.MapApi();

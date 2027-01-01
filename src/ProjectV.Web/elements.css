@@ -34,6 +34,9 @@ button, input { font: inherit; color: inherit; }
 .button-main:hover { background: linear-gradient(var(--color-hover), var(--color-hover)), var(--color-accent); }
 
 .button-icon { display: grid; place-items: center; width: var(--size-control); padding: 0; }
+.button-icon svg { fill: currentColor; }
+
+.button:disabled { opacity: .55; }
 
 .buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 

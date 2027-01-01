@@ -52,7 +52,7 @@ export function drawing(className, size, viewBox, ...paths) {
 
 export const logo = size => drawing('logo', size, '0 0 26 26', ['left', 'M1 3H8L13 16V24Z'], ['right', 'M25 3H18L13 16V24Z']);
 
-const askStar = () => drawing('ask-star', 22, '0 0 44 44', ['', 'M22 2C23 16 28 21 42 22C28 23 23 28 22 42C21 28 16 23 2 22C16 21 21 16 22 2Z']);
+export const askStar = (size = 22) => drawing('ask-star', size, '0 0 44 44', ['', 'M22 2C23 16 28 21 42 22C28 23 23 28 22 42C21 28 16 23 2 22C16 21 21 16 22 2Z']);
 
 /** The question about consent, the same in the notification and in the window. */
 export function consent(question) {
@@ -64,7 +64,9 @@ export function consent(question) {
     element('span', { class: 'asked' }, question.title),
     question.preview && element('span', { class: 'preview' }, question.preview),
     details.length > 0 && element('dl', { class: 'details' }, ...details.flatMap(([name, value]) => [element('dt', {}, name), element('dd', {}, value)])),
-    element('span', { class: 'warning' }, 'Tego może się nie dać cofnąć. Bez odpowiedzi pytanie wygaśnie po 5 minutach.'),
+    question.canUndo
+      ? element('span', { class: 'muted' }, 'To da się potem cofnąć. Bez odpowiedzi pytanie wygaśnie po 5 minutach.')
+      : element('span', { class: 'warning' }, 'Tego może się nie dać cofnąć. Bez odpowiedzi pytanie wygaśnie po 5 minutach.'),
     element('div', { class: 'buttons' },
       element('button', { class: 'button button-main', onclick: answer('once') }, question.button ?? 'Tak, tym razem'),
       element('button', { class: 'button', onclick: answer('always'), title: `Następnym razem bez pytania: ${question.always}` }, 'Zawsze'),

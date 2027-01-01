@@ -131,7 +131,7 @@ internal sealed class Tester : IDisposable
         _card = new GraphicsCard(settings);
         _chat = new ChatService(
             settings, tools, _actions,
-            new BasicCommands(guard, undo, _journal, grants, _card, tools), messages, lifetime, NullLogger<ChatService>.Instance);
+            new BasicCommands(guard, undo, _journal, grants, _card, tools), messages, new CurrentTask(TimeProvider.System), lifetime, NullLogger<ChatService>.Instance);
     }
 
     public void Dispose()

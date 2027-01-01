@@ -15,10 +15,11 @@ public sealed record ChatReply(string? Text, ChatQuestion? Question = null, bool
 /// <param name="Details">Arguments that the title does not show.</param>
 /// <param name="Preview">What exactly would be done, when it does not follow from the title.</param>
 /// <param name="Always">What a standing grant would cover, for the user.</param>
+/// <param name="CanUndo">True when the module has a way back.</param>
 /// <param name="Button">Name of the action on the button. Null when the module has none.</param>
 public sealed record ChatQuestion(
     string ActionId, string Tool, JsonElement Arguments, string Title, IReadOnlyDictionary<string, string> Details, string Always, string? Button,
-    string? Preview = null);
+    string? Preview = null, bool CanUndo = false);
 
 public enum MessageKind
 {

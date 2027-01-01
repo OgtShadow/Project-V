@@ -61,6 +61,7 @@ public static class Endpoints
             await chat.NextAsync(cancellationToken) is { } reply ? Reply(reply) : Results.NoContent());
         app.MapPost("/chat/stop", async (ChatService chat) =>
             await chat.StopAsync() ? Results.NoContent() : Results.Conflict(new { Error = "V teraz nic nie robi." }));
+        app.MapGet("/chat/steps", (CurrentTask task) => task.Now is { } now ? Results.Ok(now) : Results.NoContent());
         app.MapGet("/chat/context", (ChatService chat) => chat.ContextUse);
         app.MapGet("/chat/commands", () => BasicCommands.All);
 

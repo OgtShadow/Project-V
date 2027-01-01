@@ -36,7 +36,8 @@ public sealed class WaitingActions(ActionGuard guard, UserQuestions questions, I
     }
 
     /// <param name="onWaiting">Called when the action waits for the user. From then on <see cref="AnswerAsync"/> accepts the answer.</param>
-    public async Task<ActionOutcome> RunToEndAsync(ActionRequest request, Action<ActionEntry> onWaiting)
+    /// <param name="onStarted">Called when the action is allowed and begins.</param>
+    public async Task<ActionOutcome> RunToEndAsync(ActionRequest request, Action<ActionEntry> onWaiting, Action? onStarted = null)
     {
         string? asked = null;
         ActionOutcome? outcome = null;
@@ -48,7 +49,7 @@ public sealed class WaitingActions(ActionGuard guard, UserQuestions questions, I
                 asked = action.Id;
                 _asked[asked] = new(TaskCreationOptions.RunContinuationsAsynchronously);
                 onWaiting(action);
-            }, lifetime.ApplicationStopping);
+            }, lifetime.ApplicationStopping, onStarted);
         }
         finally
         {

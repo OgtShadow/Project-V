@@ -12,7 +12,17 @@
     <h2>Ostatnio zrobione</h2>
     <ul id="recent"></ul>
   </aside>
-  <div id="divider" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Szerokość lewej części" title="Przeciągnij, aby zmienić szerokość. Dwuklik ją przywraca."></div>
+  <div id="divider" class="divider" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Szerokość lewej części" title="Przeciągnij, aby zmienić szerokość. Dwuklik ją przywraca."></div>
+  <div id="now">
+  <section id="steps" aria-label="Kroki" hidden>
+    <div id="task">
+      <strong id="asked"></strong>
+      <span id="phase" class="muted" role="status"></span>
+      <span id="stepButtons" class="buttons"></span>
+    </div>
+    <ol id="stepList" tabindex="0" aria-label="Lista kroków"></ol>
+  </section>
+  <div id="lift" class="divider" role="separator" tabindex="0" aria-orientation="horizontal" aria-label="Wysokość kafelka z krokami" title="Przeciągnij, aby zmienić wysokość. Dwuklik ją przywraca." hidden></div>
   <main id="chat" aria-label="Rozmowa z V">
     <div id="lines" role="log" tabindex="0" aria-label="Wiadomości"></div>
     <div id="found" tabindex="0" role="region" aria-label="Wyniki wyszukiwania" hidden></div>
@@ -28,6 +38,7 @@
       <span id="context" class="muted" title="Gdy pamięć się zapełnia, V sam streszcza starszą część rozmowy." hidden></span>
     </div>
   </main>
+  </div>
 </div>
 <script type="module" src="window.js"></script>
 </html>

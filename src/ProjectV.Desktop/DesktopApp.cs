@@ -14,6 +14,7 @@ internal sealed class DesktopApp : ApplicationContext
     private readonly System.Windows.Forms.Timer _slow = new() { Interval = 700 }; // a quick answer needs no "working" before it
     private AssistantView _shown;
     private string? _corner; // notice shown now
+    private bool _working; // the corner tells what V does now
 
     public event Action<Exception>? Failed;
 
@@ -42,7 +43,10 @@ internal sealed class DesktopApp : ApplicationContext
         {
             _slow.Stop();
             if (_shown.Status == AssistantStatus.Working && !WindowInUse)
-                _notice.ShowWorking();
+            {
+                _working = true;
+                _notice.ShowWorking(_shown.Task);
+            }
         };
 
         _tray.Icon = TrayImage.Draw(_shown.Status);
@@ -95,9 +99,19 @@ internal sealed class DesktopApp : ApplicationContext
 
         _window.Draw(view);
 
-        _slow.Stop();
-        if (view.Status == AssistantStatus.Working)
+        if (view.Status != AssistantStatus.Working)
+        {
+            _slow.Stop();
+            _working = false;
+        }
+        else if (before.Status != AssistantStatus.Working)
+        {
             _slow.Start();
+        }
+        else if (_working && _notice.Visible && view.Task != before.Task)
+        {
+            _notice.ShowWorking(view.Task);
+        }
 
         // A question that was answered in the window or has expired must not stay in the corner.
         if (before.Question is not null && view.Question is null)

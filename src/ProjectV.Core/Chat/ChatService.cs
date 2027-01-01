@@ -60,6 +60,7 @@ public sealed class ChatService : IDisposable
     private readonly WaitingActions _actions;
     private readonly BasicCommands _commands;
     private readonly MessageStore _messages;
+    private readonly CurrentTask _task;
     private readonly CancellationToken _stopping;
     private readonly ILogger<ChatService> _log;
     private readonly HttpClient _http;
@@ -70,10 +71,10 @@ public sealed class ChatService : IDisposable
     private Task _tidying = Task.CompletedTask;
 
     public ChatService(
-        CoreSettings settings, IToolCatalog tools, WaitingActions actions, BasicCommands commands, MessageStore messages,
+        CoreSettings settings, IToolCatalog tools, WaitingActions actions, BasicCommands commands, MessageStore messages, CurrentTask task,
         IHostApplicationLifetime lifetime, ILogger<ChatService> log)
     {
-        (_settings, _tools, _actions, _commands, _messages, _stopping, _log) = (settings, tools, actions, commands, messages, lifetime.ApplicationStopping, log);
+        (_settings, _tools, _actions, _commands, _messages, _task, _stopping, _log) = (settings, tools, actions, commands, messages, task, lifetime.ApplicationStopping, log);
 
         // The first answer may have to wait until the model is loaded into memory.
         _http = new HttpClient { BaseAddress = settings.OllamaUrl, Timeout = TimeSpan.FromMinutes(5) };
@@ -97,6 +98,7 @@ public sealed class ChatService : IDisposable
                 return null;
             _current?.Dispose();
             exchange = _current = new Exchange(_stopping);
+            _task.Begin(exchange.Group, message.Trim());
             exchange.Run = Task.Run(() => AnswerAsync(exchange, message.Trim()), CancellationToken.None);
         }
 
@@ -133,6 +135,7 @@ public sealed class ChatService : IDisposable
             if (_current is not { Run.IsCompleted: false } exchange)
                 return false;
             exchange.Stop.Cancel();
+            _task.Stopping();
             asked = exchange.Asked;
         }
 
@@ -146,9 +149,11 @@ public sealed class ChatService : IDisposable
     private async Task AnswerAsync(Exchange exchange, string message)
     {
         ChatReply reply;
+        var complete = false;
         try
         {
             reply = new(await AnswerCommandAsync(exchange, message) ?? await AnswerWithModelAsync(exchange, message), Group: GroupOf(exchange));
+            complete = true;
         }
         catch (OperationCanceledException) when (exchange.Stop.IsCancellationRequested)
         {
@@ -179,6 +184,7 @@ public sealed class ChatService : IDisposable
         if (_messages.Remembered().Tokens > _settings.Context * SummarizeAbove)
             _tidying = Task.Run(SummarizeQuietlyAsync, CancellationToken.None);
 
+        _task.End(complete);
         exchange.Replies.Writer.TryWrite(reply);
         exchange.Replies.Writer.Complete();
 
@@ -313,8 +319,25 @@ public sealed class ChatService : IDisposable
         async Task<ActionOutcome> RunAsync(string tool, IReadOnlyDictionary<string, object?> arguments)
         {
             exchange.Stop.Token.ThrowIfCancellationRequested();
-            var outcome = await _actions.RunToEndAsync(new(tool, arguments, "chat", group), action =>
+            var title = ActionText.Title(_tools, tool, JsonSerializer.Serialize(arguments, ActionGuard.Json));
+            var step = _task.Add(title);
+            ActionOutcome? outcome = null;
+            try
             {
+                outcome = await _actions.RunToEndAsync(new(tool, arguments, "chat", group), Ask, () => _task.Set(step, StepState.Working));
+            }
+            finally
+            {
+                _task.Set(step, outcome?.State switch { ActionState.Done => StepState.Done, ActionState.Declined => StepState.Declined, _ => StepState.Failed });
+            }
+
+            if (outcome.State == ActionState.Done && _tools.Find(tool)?.Risk > 0)
+                exchange.Done.Add(title);
+            return outcome;
+
+            void Ask(ActionEntry action)
+            {
+                _task.Set(step, StepState.Asking);
                 bool stopped;
                 lock (_lock)
                 {
@@ -331,11 +354,8 @@ public sealed class ChatService : IDisposable
                 var always = GrantStore.ScopeOf(manifest, arguments);
                 exchange.Replies.Writer.TryWrite(new(null, new ChatQuestion(
                     action.Id, tool, JsonSerializer.SerializeToElement(arguments), ActionText.Title(_tools, tool, action.Arguments),
-                    action.Preview is null ? ActionText.Details(manifest, arguments) : new Dictionary<string, string>(), ActionText.Title(_tools, tool, always), manifest.Button, action.Preview)));
-            });
-            if (outcome.State == ActionState.Done && _tools.Find(tool)?.Risk > 0)
-                exchange.Done.Add(ActionText.Title(_tools, tool, JsonSerializer.Serialize(arguments, ActionGuard.Json)));
-            return outcome;
+                    action.Preview is null ? ActionText.Details(manifest, arguments) : new Dictionary<string, string>(), ActionText.Title(_tools, tool, always), manifest.Button, action.Preview, manifest.Undo is not null)));
+            }
         }
 
         var options = Options();

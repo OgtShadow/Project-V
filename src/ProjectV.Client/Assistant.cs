@@ -14,10 +14,11 @@ public sealed record ChatLine(long? Number, MessageKind Kind, string Text, DateT
 /// <param name="Queued">Commands that V has not started yet.</param>
 /// <param name="Answer">The last thing V said since this program started.</param>
 /// <param name="Notices">What modules said by themselves and the user has not closed yet, oldest first.</param>
+/// <param name="Task">Steps of the newest command, also after it has ended.</param>
 /// <param name="Question">Set when the status is <see cref="AssistantStatus.Asking"/>.</param>
 public sealed record AssistantView(
     AssistantStatus Status, IReadOnlyList<ChatLine> Lines, IReadOnlyList<string> Queued, ChatQuestion? Question,
-    ChatLine? Answer, IReadOnlyList<Notice> Notices, ContextUse? Context = null);
+    ChatLine? Answer, IReadOnlyList<Notice> Notices, ContextUse? Context = null, TaskSteps? Task = null);
 
 /// <summary>Talks to the core for the windows of V. Works on also when all of them are hidden.</summary>
 public sealed class Assistant(CoreChat core) : IDisposable
@@ -151,6 +152,8 @@ public sealed class Assistant(CoreChat core) : IDisposable
     /// <summary>The result of the action comes as the next line of V.</summary>
     public async Task AnswerAsync(string actionId, ConsentAnswer answer)
     {
+        // At once, because the core answers only when the action has ended.
+        Change(v => v.Question?.ActionId == actionId ? v with { Status = AssistantStatus.Working, Question = null } : v);
         try
         {
             // The window may still show an older question, so the identifier decides.
@@ -272,7 +275,7 @@ public sealed class Assistant(CoreChat core) : IDisposable
             {
                 try
                 {
-                    await core.ListenAsync(Add, AddMessage, _stop.Token);
+                    await core.ListenAsync(Add, AddMessage, SetTask, _stop.Token);
                 }
                 catch (Exception) when (!_stop.IsCancellationRequested)
                 {
@@ -304,6 +307,8 @@ public sealed class Assistant(CoreChat core) : IDisposable
                 Context = message.Kind is MessageKind.Summary or MessageKind.Topic ? null : v.Context,
             };
         });
+
+        void SetTask(TaskSteps? task) => Change(v => task is null || v.Task is null || v.Task.Number < task.Number ? v with { Task = task } : v);
 
         void Add(Notice notice) => Change(v => _known.Add(notice.Id) ? v with { Notices = [.. v.Notices, notice] } : v);
     }

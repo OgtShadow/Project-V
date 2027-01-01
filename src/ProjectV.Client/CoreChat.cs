@@ -94,6 +94,14 @@ public sealed class CoreChat : IDisposable
     public async Task<ContextUse> ContextAsync(CancellationToken cancellationToken) =>
         (await _http.GetFromJsonAsync<ContextUse>("/chat/context", cancellationToken))!;
 
+    /// <returns>Null when nobody has said anything since the core started.</returns>
+    private async Task<TaskSteps?> StepsAsync(CancellationToken cancellationToken)
+    {
+        using var response = await _http.GetAsync("/chat/steps", cancellationToken);
+        response.EnsureSuccessStatusCode();
+        return response.StatusCode == HttpStatusCode.NoContent ? null : await response.Content.ReadFromJsonAsync<TaskSteps>(Json, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<ChatCommand>> CommandsAsync(CancellationToken cancellationToken) =>
         (await _http.GetFromJsonAsync<List<ChatCommand>>("/chat/commands", cancellationToken))!;
 
@@ -126,7 +134,8 @@ public sealed class CoreChat : IDisposable
     /// <summary>Listens to the core until the connection ends. Messages and notices from before come first.</summary>
     /// <param name="onNotice">Notices that were not closed yet. The same one may come twice.</param>
     /// <param name="onMessage">The newest messages. The same one may come twice, and not always in order.</param>
-    public async Task ListenAsync(Action<Notice> onNotice, Action<Message> onMessage, CancellationToken cancellationToken)
+    /// <param name="onSteps">What V does now. Null first when the core knows nothing. An older picture may come late.</param>
+    public async Task ListenAsync(Action<Notice> onNotice, Action<Message> onMessage, Action<TaskSteps?> onSteps, CancellationToken cancellationToken)
     {
         await using var connection = new HubConnectionBuilder()
             .WithUrl(new Uri(_http.BaseAddress!, ClientProtocol.Path), o => o.AccessTokenProvider = () => Task.FromResult<string?>(_token))
@@ -142,6 +151,7 @@ public sealed class CoreChat : IDisposable
         };
         connection.On(ClientProtocol.Notice, onNotice);
         connection.On(ClientProtocol.Message, onMessage);
+        connection.On<TaskSteps>(ClientProtocol.Steps, onSteps);
 
         await connection.StartAsync(cancellationToken);
         // After the start, so that nothing is lost between the two.
@@ -149,6 +159,7 @@ public sealed class CoreChat : IDisposable
             onNotice(notice);
         foreach (var message in await MessagesAsync(null, null, cancellationToken))
             onMessage(message);
+        onSteps(await StepsAsync(cancellationToken));
         await closed.Task.WaitAsync(cancellationToken);
     }
 

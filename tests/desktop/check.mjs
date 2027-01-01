@@ -251,6 +251,14 @@ Start-Sleep -Milliseconds 200
   const now = await window.run(`document.getElementById('side').offsetWidth`);
   note(now === width, 'szerokość kafelków też zostaje', `${width} i ${now} px`);
 
+  // Steps: a command with a few of them gets its own tile.
+  await window.run(`(() => { const t = document.getElementById('text'); t.value = 'Sprawdź dyski, pamięć i kartę graficzną.'; t.dispatchEvent(new Event('input')); document.getElementById('form').requestSubmit(); })()`);
+  const stepped = await until('kroki', () => window.run(`!document.getElementById('steps').hidden && document.getElementById('phase').textContent === 'Gotowe'`), 60).catch(() => false);
+  await window.picture('kroki');
+  note(!!stepped, 'kafelek pokazuje kroki zadania', await window.run(`[...document.querySelectorAll('.step')].map(s => s.innerText.replace(/\\s+/g, ' ')).join('; ')`));
+  await window.run(`[...document.querySelectorAll('#steps button')].find(b => b.textContent === 'Zamknij')?.click()`);
+  if (await notice.visible()) await closeNotice();
+
   // Stop: a long answer ends at once.
   stopping: {
     await window.run(`(() => { const t = document.getElementById('text'); t.value = 'Opowiedz bardzo długą historię zamku, co najmniej 40 zdań.'; t.dispatchEvent(new Event('input')); document.getElementById('form').requestSubmit(); })()`);

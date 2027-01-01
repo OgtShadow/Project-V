@@ -2,11 +2,14 @@ body { background: var(--color-bg); }
 
 /* Only the gap between the tiles is darker, so the background shows through the tiles themselves. */
 #tiles { display: grid; grid-template-columns: var(--side, 33%) var(--space-4) minmax(0, 1fr); height: 100%; }
-#side, #chat { min-width: 0; min-height: 0; background: var(--color-tile); }
+#side, #steps, #chat { min-width: 0; min-height: 0; background: var(--color-tile); }
+#now { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 
-#divider { display: grid; place-items: center; background: var(--color-gap); cursor: col-resize; touch-action: none; }
-#divider::after { content: ""; width: var(--space-1); height: var(--space-5); border-radius: var(--radius-sm); background: var(--color-text-muted); }
-#divider:focus-visible { outline-offset: -2px; }
+.divider { flex: none; display: grid; place-items: center; background: var(--color-gap); cursor: col-resize; touch-action: none; }
+.divider::after { content: ""; width: var(--space-1); height: var(--space-5); border-radius: var(--radius-sm); background: var(--color-text-muted); }
+#lift { height: var(--space-4); cursor: row-resize; }
+#lift::after { width: var(--space-5); height: var(--space-1); }
+.divider:focus-visible { outline-offset: -2px; }
 
 #side { padding: var(--space-5) var(--space-4); overflow-y: auto; }
 #side h1 { margin: 0 0 var(--space-4); font-size: var(--text-xl); font-weight: var(--weight-strong); }
@@ -15,7 +18,20 @@ body { background: var(--color-bg); }
 .row { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--color-border); }
 .row > :first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 
-#chat { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); }
+/* Without a height chosen by the user the tile is as high as the steps, up to a limit. */
+#steps { flex: none; display: flex; flex-direction: column; gap: var(--space-2); height: var(--steps, auto); max-height: 45%; padding: var(--space-3) var(--space-4); }
+#task { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+#asked { flex: 1; min-width: 50%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#stepList { margin: 0; padding: 0; min-height: 0; overflow-y: auto; list-style: none; }
+.step { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-1) 0; }
+.step > :nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.step svg { flex: none; fill: var(--color-text-muted); }
+.step.done svg { fill: var(--color-text); }
+.step.working svg { fill: var(--color-accent); animation: pulse var(--motion-pulse) ease-in-out infinite alternate; }
+.step.failed { color: var(--color-attention); }
+.step.failed svg { fill: var(--color-attention); }
+
+#chat { flex: 1; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); }
 
 #lines, #found {
   flex: 1;
