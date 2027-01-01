@@ -40,7 +40,7 @@ public sealed class ChatService : IDisposable
     }
 
     private readonly CoreSettings _settings;
-    private readonly AllTools _tools;
+    private readonly IToolCatalog _tools;
     private readonly WaitingActions _actions;
     private readonly BasicCommands _commands;
     private readonly CancellationToken _stopping;
@@ -50,7 +50,7 @@ public sealed class ChatService : IDisposable
     private readonly ConcurrentDictionary<string, Conversation> _conversations = new();
 
     public ChatService(
-        CoreSettings settings, AllTools tools, WaitingActions actions, BasicCommands commands,
+        CoreSettings settings, IToolCatalog tools, WaitingActions actions, BasicCommands commands,
         IHostApplicationLifetime lifetime, ILogger<ChatService> log)
     {
         (_settings, _tools, _actions, _commands, _stopping, _log) = (settings, tools, actions, commands, lifetime.ApplicationStopping, log);

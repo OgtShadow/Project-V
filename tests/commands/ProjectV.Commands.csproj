@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <Compile Include="..\Repository.cs" />
+    <None Update="commands.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ProjectV.Core\ProjectV.Core.csproj" />
+    <ProjectReference Include="..\sample-modules\*\src\*.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\modules\*\src\*.csproj" Exclude="..\..\modules\_*\src\*.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+</Project>

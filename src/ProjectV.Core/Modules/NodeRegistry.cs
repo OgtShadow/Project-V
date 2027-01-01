@@ -138,12 +138,17 @@ public sealed class NodeHub(NodeRegistry nodes) : Hub
     }
 }
 
+public interface IToolCatalog : IToolSource
+{
+    /// <summary>Descriptions of the tools that can be used now.</summary>
+    IEnumerable<Tool> List();
+}
+
 /// <summary>All tools, no matter if their module runs in the core or on the node.</summary>
-public sealed class AllTools(ModuleRegistry local, NodeRegistry nodes) : IToolSource
+public sealed class AllTools(ModuleRegistry local, NodeRegistry nodes) : IToolCatalog
 {
     public ToolManifest? Find(string tool) => local.Find(tool) ?? nodes.Find(tool);
 
-    /// <summary>Descriptions of the tools that can be used now.</summary>
     public IEnumerable<Tool> List() => local.Modules.SelectMany(m => m.Tools).Concat(nodes.Online ? nodes.Tools : []);
 
     public Task<CallToolResult> CallAsync(string tool, IReadOnlyDictionary<string, object?> arguments, CancellationToken cancellationToken = default) =>

@@ -26,8 +26,8 @@ rozumienia intencji uzytkownika i wykonywania praktycznych zadan na komputerze i
 
 ## Aktualny status
 
-Etap 1, zadania 1.1-1.5. Dziala rozmowa w konsoli z lokalnym modelem, zgody, dwa dzienniki i cofanie.
-Rdzen dziala w Dockerze, a wezel w Windows. Pierwszy modul `apps` otwiera i zamyka programy, np. "otworz Spotify".
+Etap 1. Dziala rozmowa w konsoli z lokalnym modelem, zgody, dwa dzienniki i cofanie. Rdzen dziala w Dockerze, a wezel w Windows.
+Moduly: `apps` otwiera i zamyka programy, a `system` podaje stan dyskow, pamieci i karty graficznej.
 
 ## Uruchomienie
 
@@ -61,6 +61,15 @@ Endpointy sprawdza kolekcja `tests/bruno`. Uruchom `scripts/dev.ps1 -Sample`, cz
 kolekcje w aplikacji Bruno, wybierz srodowisko `local` i uruchom folder `core`. Zapytania dzialaja w podanej kolejnosci.
 Folder `ollama` wymaga dzialajacego modelu. Folder `modules/apps` otwiera prawdziwy Notatnik i wymaga wezla bez `-Sample`.
 Zanim go uruchomisz, zamknij otwarte okna Notatnika.
+
+### Porownanie modeli
+
+Te same polskie polecenia z `tests/commands/commands.json` dla kilku modeli z Ollamy, kazde powtorzone 5 razy. Programy na komputerze
+nie sa przy tym otwierane. Wyniki trafiaja do `artifacts/commands`.
+
+```powershell
+dotnet run --project tests/commands -- 5 qwen3.5:9b inny-model
+```
 
 ## Roadmap
 

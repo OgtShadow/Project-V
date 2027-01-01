@@ -11,9 +11,10 @@ public class ModuleContractTests
 {
     private static string Sources => Path.Combine(Repository.Root, "modules");
 
-    /// <summary>Folders in modules/ whose name starts with "_" are templates.</summary>
+    /// <summary>Without templates ("_") and without build output that stays after switching to a branch that has no such module.</summary>
     private static IEnumerable<string> OwnModules =>
-        Directory.GetDirectories(Sources).Select(d => Path.GetFileName(d)!).Where(n => !n.StartsWith('_'));
+        Directory.GetDirectories(Sources).Where(d => File.Exists(Path.Combine(d, ModuleManifest.FileName)))
+            .Select(d => Path.GetFileName(d)!).Where(n => !n.StartsWith('_'));
 
     public static TheoryData<string> Modules =>
         [.. OwnModules.Select(n => Path.Combine("artifacts", "modules", n)), Path.Combine("artifacts", "sample-modules", "sample")];
