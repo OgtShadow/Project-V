@@ -23,7 +23,7 @@ public sealed class SystemTools(IComputer computer)
         return ToolResult.Success($"RAM used {Gigabytes(memory.UsedBytes)} of {Gigabytes(memory.TotalBytes)} GB");
     }
 
-    [McpServerTool(Name = "system_gpu"), Description("Tells the load, used memory and temperature of the graphics card.")]
+    [McpServerTool(Name = "system_gpu"), Description("Tells the load, used memory and temperature of the graphics card (GPU). When the user says just \"card\" (karta), they mean this one.")]
     public async Task<CallToolResult> Gpu(CancellationToken cancellationToken)
     {
         if (await computer.ReadGpuAsync(cancellationToken) is not { } output)
