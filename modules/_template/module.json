@@ -1,0 +1,12 @@
+{
+  "name": "xmodule",
+  "version": "1.0.0",
+  "description": "MODULE_DESCRIPTION",
+  "runsOn": "MODULE_RUNS_ON",
+  "command": "ProjectV.Modules.XModule",
+  "timeoutSeconds": 30,
+  "network": [],
+  "tools": {
+    "xmodule_status": { "risk": 0 }
+  }
+}

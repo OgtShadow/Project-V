@@ -24,6 +24,21 @@ jobs:
       - run: dotnet build
       - run: dotnet test --no-build
 
+  # A module made from the template must pass the common tests without any other change.
+  template:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      # Windows PowerShell, the same that is on every Windows.
+      - run: ./scripts/new-module.ps1 probe "Modul z szablonu"
+        shell: powershell
+      - run: dotnet test modules/probe/tests
+      - run: dotnet test tests/ProjectV.ContractTests
+
   # The same collection as in the Bruno application, against the core in Docker and a node with the sample module.
   api:
     runs-on: ubuntu-latest
