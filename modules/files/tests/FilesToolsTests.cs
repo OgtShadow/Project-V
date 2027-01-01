@@ -40,6 +40,20 @@ public sealed class FilesToolsTests : IDisposable
         }
     }
 
+    /// <summary>On Windows a junction, because an ordinary user may not create symbolic links.</summary>
+    private static void Link(string path, string target)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Directory.CreateSymbolicLink(path, target);
+            return;
+        }
+
+        using var command = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c mklink /J \"{path}\" \"{target}\"") { CreateNoWindow = true, RedirectStandardOutput = true })!;
+        command.WaitForExit();
+        Assert.NotNull(new DirectoryInfo(path).LinkTarget);
+    }
+
     /// <summary>Everything in both folders with its content, to compare before and after.</summary>
     private string[] Everything() =>
         [.. Directory.EnumerateFileSystemEntries(_folder, "*", SearchOption.AllDirectories).Where(p => !p.StartsWith(Path.Combine(_folder, "data")))
@@ -164,7 +178,7 @@ public sealed class FilesToolsTests : IDisposable
         Put(_oneDrive, "kod/projekt/.git/config", "kod/projekt/src/raport.pdf", "kod/worktree/.git", "kod/worktree/raport.pdf", "raport.pdf");
         var outside = Directory.CreateDirectory(Path.Combine(_folder, "poza")).FullName;
         Put(outside, "raport tajny.pdf");
-        Directory.CreateSymbolicLink(Path.Combine(_oneDrive, "link"), outside);
+        Link(Path.Combine(_oneDrive, "link"), outside);
 
         Assert.Equal("OneDrive/raport.pdf", Ok(_tools.Find("raport")).Split(" (")[0]);
         Assert.DoesNotContain("\n", Ok(_tools.Find("raport")));
