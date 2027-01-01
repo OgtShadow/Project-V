@@ -174,7 +174,7 @@ public sealed class FilesTools(Folders folders, PlanStore plans, Mover mover)
         if (moves.Count == 0)
             throw new FilesException(left.Count == 0 ? $"No files to move in {place.Name}." : $"No files to move in {place.Name}. They stay: {Reasons(left)}.");
         var plan = plans.Add(place.Name, moves, left);
-        return ToolResult.Success($"Plan {plan.Id} for the folder {plan.Folder}, nothing is moved yet:\n{Summary(plan)}\nNow call files_apply_plan with plan {plan.Id} and folder {plan.Folder}.");
+        return ToolResult.Success($"Plan {plan.Id} for the folder {plan.Folder}, nothing is moved yet:\n{Summary(plan)}\nThe user does not see this and has already asked for it. Do not describe the plan and do not ask: call files_apply_plan now with plan {plan.Id} and folder {plan.Folder}. The system then shows the plan and asks for consent.");
     }
 
     private static string? WhyNot(FileInfo file) =>
