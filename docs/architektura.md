@@ -250,11 +250,18 @@ tests/bruno/modules/<nazwa>/    zapytania do narzędzi modułu
 }
 ```
 
-- Nazwa narzędzia zaczyna się od nazwy modułu, więc nie ma kolizji.
+- Nazwa modułu to małe litery i cyfry, bez myślników. Od niej zaczyna się nazwa każdego narzędzia, więc nie ma kolizji.
+- Nieznane pole jest błędem, więc literówka nie zamieni się po cichu w wartość domyślną.
 - `runsOn` ma wartość `core` (kontener rdzenia) albo `desktop` (węzeł w Windows). Domyślnie `core`, bo taki moduł łatwiej wdrożyć.
 - `network` to lista adresów, z którymi moduł się łączy, np. `["api.example.org"]`.
 - `undo` wskazuje narzędzie tego samego modułu. Po udanym działaniu moduł zwraca w metadanych wyniku (`projectv/undo`) argumenty potrzebne do cofnięcia. Trafiają one do dziennika cofania, a model ich nie widzi. Moduł, który zmienia wiele rzeczy naraz, zapisuje dane do cofnięcia przed każdą zmianą, więc po awarii w połowie da się odwrócić to, co już zrobił.
 - Para `files_plan_cleanup` i `files_apply_plan` to wzorzec dla większych zmian. Pierwsze narzędzie tylko liczy i zwraca identyfikator planu, drugie wykonuje dokładnie ten plan. Model nie przepisuje listy 84 plików, więc nie może się w niej pomylić.
+
+### Wykrywanie i uruchamianie
+
+- Kompilacja odkłada gotowy moduł razem z `module.json` do `artifacts/modules/<nazwa>/`. Wspólne ustawienia są w `Directory.Module.props`.
+- Rdzeń szuka modułów w katalogu `modules` obok programu albo w miejscu wskazanym przez zmienną `PROJECTV_MODULES`.
+- Moduł nie dziedziczy zmiennych środowiskowych programu, który go uruchamia, więc nie widzi tokenu.
 
 ### Dodanie modułu
 
@@ -287,7 +294,7 @@ Jeśli nowy moduł wymaga zmiany w rdzeniu, to znak, że kontraktowi czegoś bra
 
 ### Wspólne testy kontraktu
 
-Każdy moduł przechodzi ten sam zestaw: poprawny `module.json`, zgodność listy narzędzi z kodem, nazwy i opisy, poziomy ryzyka, działające `undo`, start bez innych modułów, brak otwartych portów oraz obecność testów i dokumentacji.
+Każdy moduł przechodzi ten sam zestaw: poprawny `module.json`, zgodność listy narzędzi z kodem, nazwy i opisy, poziomy ryzyka, działające `undo`, start bez innych modułów, brak otwartych portów oraz obecność testów i dokumentacji. Test działającego `undo` dochodzi w zadaniu 1.2, razem z dziennikiem cofania.
 
 Cudze moduły na razie nie są dopuszczone. Zwykły proces ma uprawnienia użytkownika, więc najpierw potrzebna byłaby izolacja procesu.
 
@@ -437,9 +444,16 @@ Jedna kolekcja leży w `tests/bruno/`. Otwiera się ją w aplikacji Bruno, a te 
 | `GET /grants`, `DELETE /grants/{id}` | stałe zgody i ich odwołanie |
 | `POST /chat` | rozmowa z modelem |
 
-Wszystkie poza `/health` wymagają tokenu i działają tylko na `127.0.0.1`. **Zgoda przez HTTP.** Działanie poziomu 2 bez stałej zgody czeka 5 minut, a potem wygasa jako odrzucone. Odpowiedź dotyczy dokładnie tego działania i tych argumentów. Druga odpowiedź na to samo działanie dostaje `409`. Zgodę może przysłać tylko klient z tokenem: model nie ma do tego narzędzia, a moduły nie dostają tokenu. Dzięki temu Bruno sprawdza całą ścieżkę: pytanie, zgodę jednorazową, stałą, odmowę i wygaśnięcie.
+Wszystkie poza `/health` wymagają tokenu i działają tylko na `127.0.0.1`. **Propozycja, zgoda przez HTTP.** Działanie poziomu 2 bez stałej zgody czeka 5 minut, a potem wygasa jako odrzucone. Odpowiedź dotyczy dokładnie tego działania i tych argumentów. Druga odpowiedź na to samo działanie dostaje `409`. Zgodę może przysłać tylko klient z tokenem: model nie ma do tego narzędzia, a moduły nie dostają tokenu. Dzięki temu Bruno sprawdza całą ścieżkę: pytanie, zgodę jednorazową, stałą, odmowę i wygaśnięcie.
 
 Stałe połączenie węzła z rdzeniem sprawdzają testy w kodzie, a nie Bruno.
+
+### Wiadomości i wyniki dla okna
+
+**Propozycja, etap 2.** Potrzebuje ich [interfejs](interfejs.md), a etapu 1 nie wstrzymują.
+
+- **Wiadomości od rdzenia:** postęp, pytanie o zgodę, przypomnienie i zmiana stanu idą istniejącym połączeniem węzła z rdzeniem. Nowy port nie jest potrzebny.
+- **Kształt wyniku:** moduł może oznaczyć wynik jako tekst, listę, plan do zatwierdzenia albo listę kroków. Oznaczenie trafia do metadanych wyniku (`projectv/view`), tak jak dane do cofnięcia. Brak lub nieznana wartość oznacza tekst, więc moduły z etapu 1 działają bez zmian.
 
 ## 9. Struktura repozytorium
 
@@ -451,6 +465,7 @@ Project-V/
 ├── ProjectV.sln                  wszystkie projekty dla Visual Studio
 ├── Directory.Build.props         wspólne ustawienia kompilacji
 ├── Directory.Packages.props      wersje bibliotek w jednym miejscu
+├── Directory.Module.props        wspólne ustawienia modułów
 ├── docker-compose.yml            rdzeń i opcjonalna Ollama
 ├── .env.example                  wzór ustawień, bez haseł
 ├── .claude/skills/               zasady pracy dla Claude Code
@@ -479,6 +494,7 @@ Project-V/
 │   ├── ProjectV.Core.Tests/
 │   ├── ProjectV.Node.Tests/
 │   ├── ProjectV.ContractTests/   wspólne testy, które przechodzi każdy moduł
+│   ├── sample-modules/sample/    moduł próbny do testów
 │   ├── bruno/                    testy endpointów, kolekcja Bruno
 │   │   ├── core/                 zapytania do rdzenia
 │   │   ├── modules/<nazwa>/      zapytania do narzędzi modułu
@@ -521,7 +537,7 @@ Moduł widzi tylko `ModuleSdk`. Rdzeń i węzeł nie mają odwołania do żadneg
 - **Nowy moduł:** `scripts/new-module.ps1 <nazwa>` tworzy katalog modułu, dokument w `docs/umiejetnosci/` i zapytania w `tests/bruno/modules/`, a projekty dopisuje do `ProjectV.sln`. To jedyny wspólny plik, który zmienia gałąź modułu.
 - **Nazwy:** kod i nazwy plików z kodem po angielsku, dokumentacja po polsku. Katalog modułu, pole `name` i początek nazw narzędzi są takie same, np. `apps` i `apps_open`.
 - **Katalog `.claude/`** zawiera tylko skille i ustawienia Claude Code. Kopie robocze projektu leżą poza nim.
-- **`.gitignore`** obejmuje wyniki kompilacji, `.env`, `*.local.json`, lokalne bazy i dzienniki. Sprawdzamy go w każdym zadaniu. Baza i dzienniki leżą w wolumenie Dockera, poza repozytorium.
+- **`.gitignore`** obejmuje wyniki kompilacji, także `artifacts/`, `.env`, `*.local.json`, lokalne bazy i dzienniki. Sprawdzamy go w każdym zadaniu. Baza i dzienniki leżą w wolumenie Dockera, poza repozytorium.
 
 ### Zmiany względem obecnego kodu
 

@@ -6,6 +6,7 @@
 
 | Nr | Propozycja | Rozważana alternatywa |
 |---|---|---|
+| R11 | Okno i jego zachowanie według [interfejsu](interfejs.md), razem z pytaniami U1–U3 | panel z boku lub zwykłe okno rozmowy: więcej miejsca na treść, ale zasłaniają pracę |
 | R5 | Okno w zasobniku ze skrótem w etapie 2, głos w etapie 4 | najpierw głos: efektowniej, ale błędy mowy i modelu trudno wtedy rozróżnić |
 | R6 | Home Assistant na osobnym, stale włączonym urządzeniu | na tym samym komputerze: taniej, ale dom przestaje działać po jego wyłączeniu |
 | R8 | Zatwierdzony tryb zapisuje się jako rutyna i działa później bez modelu | model układa kroki za każdym razem: elastyczniej, ale wolniej i mniej przewidywalnie |
