@@ -24,6 +24,8 @@ Poza zakresem jest wybór utworu, wykonawcy i playlisty, bo wymaga logowania do 
 - **Poprzedni utwór.** W środku utworu Spotify najpierw wraca na jego początek, dlatego moduł naciska „poprzedni” drugi raz.
 - Narzędzie czeka, aż zmianę widać w Spotify, i podaje tytuł, który naprawdę gra.
 
+**Bez modelu** działają krótkie zdania: „pauza”, „zatrzymaj muzykę”, „włącz muzykę”, „graj”, „następny utwór”, „poprzedni utwór”, „głośniej”, „ciszej”, „głośność 30”. Całą listę ma `phrases` w `module.json`.
+
 ## Uprawnienia
 
 Miejsce działania: `desktop`. Sieć: brak. Foldery: brak. Uprawnienia administratora nie są potrzebne.

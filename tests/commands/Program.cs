@@ -98,7 +98,8 @@ internal sealed class ScriptedTools(ModuleRegistry[] modules, Dictionary<string,
 
     public IEnumerable<Tool> List() => modules.SelectMany(m => m.Modules).SelectMany(m => m.Tools);
 
-    public ToolManifest? Find(string tool) => modules.Select(m => m.Find(tool)).FirstOrDefault(t => t is not null);
+    /// <summary>Without the phrases, because the set measures the model.</summary>
+    public ToolManifest? Find(string tool) => modules.Select(m => m.Find(tool)).FirstOrDefault(t => t is not null) is { } manifest ? manifest with { Phrases = null } : null;
 
     public Task<CallToolResult> CallAsync(string tool, IReadOnlyDictionary<string, object?> arguments, CancellationToken cancellationToken = default)
     {
@@ -132,7 +133,7 @@ internal sealed class Tester : IDisposable
         _card = new GraphicsCard(settings);
         _chat = new ChatService(
             settings, tools, _actions,
-            new BasicCommands(guard, undo, _journal, grants, _card, tools, new QueueStore(database, TimeProvider.System)), messages, new CurrentTask(TimeProvider.System), lifetime, NullLogger<ChatService>.Instance);
+            new BasicCommands(guard, undo, _journal, grants, _card, tools, new QueueStore(database, TimeProvider.System), TimeProvider.System), messages, new CurrentTask(TimeProvider.System), lifetime, NullLogger<ChatService>.Instance);
     }
 
     public void Dispose()

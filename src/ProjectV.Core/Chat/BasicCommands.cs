@@ -7,7 +7,7 @@ using ProjectV.ModuleHost;
 namespace ProjectV.Core.Chat;
 
 /// <summary>Commands that work without the model. The model cannot use them, because they belong to the user.</summary>
-public sealed class BasicCommands(ActionGuard guard, UndoJournal undo, ActionJournal journal, GrantStore grants, GraphicsCard card, IToolSource tools, QueueStore queue)
+public sealed class BasicCommands(ActionGuard guard, UndoJournal undo, ActionJournal journal, GrantStore grants, GraphicsCard card, IToolSource tools, QueueStore queue, TimeProvider time)
 {
     public const string NewTopic = "/nowy", Summarize = "/streść", Search = "/szukaj";
 
@@ -31,7 +31,7 @@ public sealed class BasicCommands(ActionGuard guard, UndoJournal undo, ActionJou
     /// <returns>The answer, or null when the message is not a command.</returns>
     public async Task<string?> TryRunAsync(string message, CancellationToken cancellationToken)
     {
-        var words = message.ToLowerInvariant().Split([' ', '.', '!'], StringSplitOptions.RemoveEmptyEntries);
+        var words = message.ToLowerInvariant().Split([' ', '.', '!', '?'], StringSplitOptions.RemoveEmptyEntries);
         return words switch
         {
             ["cofnij" or "/cofnij"] => await UndoAsync(all: false, cancellationToken),
@@ -39,6 +39,8 @@ public sealed class BasicCommands(ActionGuard guard, UndoJournal undo, ActionJou
             ["pokaż" or "pokaz", "zgody"] or ["/zgody"] => ListGrants(),
             ["odwołaj" or "odwolaj", "zgodę" or "zgode", var number] => RevokeGrant(number),
             ["/odwołaj" or "/odwolaj", var number] => RevokeGrant(number),
+            ["która" or "ktora", "godzina"] or ["która" or "ktora", "jest", "godzina"] or ["jaki", "dziś" or "dzis" or "dzisiaj", "dzień" or "dzien"]
+                or ["jaki", "jest", "dziś" or "dzis" or "dzisiaj", "dzień" or "dzien"] => TellTime(time.GetLocalNow()),
             ["/dziennik"] => ListActions(),
             ["/kolejka"] => ListQueue(),
             ["/kolejka", "stop" or "start"] => PauseQueue(words[1] == "stop"),
@@ -47,6 +49,14 @@ public sealed class BasicCommands(ActionGuard guard, UndoJournal undo, ActionJou
             _ => null,
         };
     }
+
+    // Written here, because the container has no Polish names.
+    private static readonly string[] Days = ["niedziela", "poniedziałek", "wtorek", "środa", "czwartek", "piątek", "sobota"];
+    private static readonly string[] Months =
+        ["stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca", "sierpnia", "września", "października", "listopada", "grudnia"];
+
+    /// <summary>The model does not know the time.</summary>
+    private static string TellTime(DateTimeOffset now) => $"Jest {now:HH:mm}, {Days[(int)now.DayOfWeek]}, {now.Day} {Months[now.Month - 1]} {now.Year}.";
 
     private string Title(string tool, string arguments) => ActionText.Title(tools, tool, arguments);
 

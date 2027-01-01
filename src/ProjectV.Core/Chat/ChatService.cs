@@ -51,6 +51,10 @@ public sealed class ChatService : IDisposable
         public List<Approval> Approvals { get; init; } = [];
         public string Group { get; } = Guid.CreateVersion7().ToString();
         public string? Asked { get; set; }
+
+        /// <summary>Set when a tool was called, also without success.</summary>
+        public bool Used { get; set; }
+
         public int? Tokens { get; set; }
         public Task Run { get; set; } = Task.CompletedTask;
 
@@ -64,6 +68,7 @@ public sealed class ChatService : IDisposable
 
     private readonly CoreSettings _settings;
     private readonly IToolCatalog _tools;
+    private readonly PhraseBook _phrases;
     private readonly WaitingActions _actions;
     private readonly BasicCommands _commands;
     private readonly MessageStore _messages;
@@ -83,6 +88,8 @@ public sealed class ChatService : IDisposable
         IHostApplicationLifetime lifetime, ILogger<ChatService> log)
     {
         (_settings, _tools, _actions, _commands, _messages, _task, _stopping, _log) = (settings, tools, actions, commands, messages, task, lifetime.ApplicationStopping, log);
+
+        _phrases = new PhraseBook(tools);
 
         // The first answer may have to wait until the model is loaded into memory.
         _http = new HttpClient { BaseAddress = settings.OllamaUrl, Timeout = TimeSpan.FromMinutes(5) };
@@ -122,6 +129,9 @@ public sealed class ChatService : IDisposable
     /// <returns>Null when the model gave nothing useful.</returns>
     public async Task<Plan?> PlanAsync(string message, CancellationToken cancellationToken)
     {
+        if (_phrases.Find(message, guess: false) is { } known)
+            return new([(known.Tool, known.Arguments, _tools.Find(known.Tool)!.Risk)], "", []);
+
         var actions = new List<(string, IReadOnlyDictionary<string, object?>, int)>();
         async Task<ActionOutcome> RunAsync(string tool, IReadOnlyDictionary<string, object?> arguments)
         {
@@ -155,11 +165,30 @@ public sealed class ChatService : IDisposable
         // The model answered before anything was done, so V says it in its own words.
         var group = Guid.CreateVersion7().ToString();
         var outcome = await _actions.RunToEndAsync(new(tool, arguments, "chat", group), _ => { });
-        var title = ActionText.Title(_tools, tool, JsonSerializer.Serialize(arguments, ActionGuard.Json));
-        var text = outcome.State == ActionState.Done ? $"Zrobione: {title}." : $"Nie udało się: {title}. {outcome.Text}";
+        var (text, turn) = Report(message, tool, arguments, outcome);
         var undoable = _commands.CanUndo(group) ? group : null;
-        _messages.Add(MessageKind.V, text, [new(ChatRole.User, message), new(ChatRole.Assistant, text)], group: undoable);
+        _messages.Add(MessageKind.V, text, turn, group: undoable);
         return new(text, Group: undoable);
+    }
+
+    /// <summary>What V says about an action without the model, and the same for the memory. The call stays there, so that the model does not learn to say "Zrobione" without one.</summary>
+    private (string Text, IReadOnlyList<ChatMessage> Turn) Report(string message, string tool, IReadOnlyDictionary<string, object?> arguments, ActionOutcome outcome)
+    {
+        var title = ActionText.Title(_tools, tool, JsonSerializer.Serialize(arguments, ActionGuard.Json));
+        var text = outcome.State switch
+        {
+            ActionState.Done => $"Zrobione: {title}.",
+            ActionState.Declined => $"Nic nie robię, bo nie było zgody: {title}.",
+            _ => $"Nie udało się: {title}. {outcome.Text}",
+        };
+        var id = Guid.NewGuid().ToString("N");
+        return (text,
+        [
+            new(ChatRole.User, message),
+            new(ChatRole.Assistant, [new FunctionCallContent(id, tool, arguments.ToDictionary())]),
+            new(ChatRole.Tool, [new FunctionResultContent(id, ModuleFunction.ForModel(outcome))]),
+            new(ChatRole.Assistant, text),
+        ]);
     }
 
     /// <summary>Something that V says by itself. The model does not need to know about it.</summary>
@@ -271,7 +300,7 @@ public sealed class ChatService : IDisposable
 
         ChatReply Unavailable(string reason)
         {
-            var text = $"{reason}\nBez modelu działają: {BasicCommands.Help}.";
+            var text = $"{reason}\nBez modelu działają: {BasicCommands.Help} i najprostsze polecenia, po jednym naraz.";
             _messages.Add(MessageKind.V, text);
             return new(text, ModelAvailable: false);
         }
@@ -322,11 +351,36 @@ public sealed class ChatService : IDisposable
     private async Task<string> AnswerWithModelAsync(Exchange exchange, string message)
     {
         _messages.Add(MessageKind.User, message);
+        // When it fails, the model may know why and what to do first.
+        if (_phrases.Find(message, guess: false) is { } known && await RunPhraseAsync(exchange, message, known, orModel: true) is { } done)
+            return done;
         await _tidying.WaitAsync(exchange.Stop.Token);
 
         var said = new ChatMessage(ChatRole.User, message);
-        var (text, answer) = await AskModelAsync(exchange, [.. Memory(), said]);
+        string text;
+        IEnumerable<ChatMessage> answer;
+        try
+        {
+            (text, answer) = await AskModelAsync(exchange, [.. Memory(), said]);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or ResponseError or OllamaException or TaskCanceledException
+            && !exchange.Used && !exchange.Stop.IsCancellationRequested && _phrases.Find(message, guess: true) is { } guessed)
+        {
+            _log.LogWarning("Model nie odpowiedział, więc wystarczą słowa polecenia: {Reason}", ex.Message);
+            return (await RunPhraseAsync(exchange, message, guessed, orModel: false))!;
+        }
         Remember(exchange, text, [said, .. answer]);
+        return text;
+    }
+
+    /// <returns>Null when it failed and the model should try.</returns>
+    private async Task<string?> RunPhraseAsync(Exchange exchange, string message, PhraseBook.Match phrase, bool orModel)
+    {
+        var outcome = await RunToolAsync(exchange, phrase.Tool, phrase.Arguments);
+        if (orModel && outcome.State == ActionState.Failed)
+            return null;
+        var (text, turn) = Report(message, phrase.Tool, phrase.Arguments, outcome);
+        Remember(exchange, text, turn);
         return text;
     }
 
@@ -409,58 +463,56 @@ public sealed class ChatService : IDisposable
         return response;
     }
 
-    private async Task<(string Text, IEnumerable<ChatMessage> Answer)> AskModelAsync(Exchange exchange, List<ChatMessage> messages)
+    /// <summary>Runs a tool as a step of the current message. The user may be asked first.</summary>
+    private async Task<ActionOutcome> RunToolAsync(Exchange exchange, string tool, IReadOnlyDictionary<string, object?> arguments)
     {
-        // Everything done for one message can be undone together.
-        var group = exchange.Group;
-        _asking.Value = exchange;
-        var used = false;
-
-        async Task<ActionOutcome> RunAsync(string tool, IReadOnlyDictionary<string, object?> arguments)
+        exchange.Stop.Token.ThrowIfCancellationRequested();
+        exchange.Used = true;
+        var title = ActionText.Title(_tools, tool, JsonSerializer.Serialize(arguments, ActionGuard.Json));
+        var step = _task.Add(title);
+        ActionOutcome? outcome = null;
+        try
         {
-            exchange.Stop.Token.ThrowIfCancellationRequested();
-            used = true;
-            var title = ActionText.Title(_tools, tool, JsonSerializer.Serialize(arguments, ActionGuard.Json));
-            var step = _task.Add(title);
-            ActionOutcome? outcome = null;
-            try
-            {
-                outcome = await _actions.RunToEndAsync(new(tool, arguments, "chat", group, exchange.Approvals), Ask, () => _task.Set(step, StepState.Working));
-            }
-            finally
-            {
-                _task.Set(step, outcome?.State switch { ActionState.Done => StepState.Done, ActionState.Declined => StepState.Declined, _ => StepState.Failed });
-            }
-
-            if (outcome.State == ActionState.Done && _tools.Find(tool)?.Risk > 0)
-                exchange.Done.Add(title);
-            return outcome;
-
-            void Ask(ActionEntry action)
-            {
-                bool stopped;
-                lock (_lock)
-                {
-                    exchange.Asked = action.Id;
-                    stopped = exchange.Stop.IsCancellationRequested;
-                }
-                if (stopped) // the user pressed stop just before the question
-                {
-                    _ = _actions.AnswerAsync(action.Id, Answer.No);
-                    return;
-                }
-
-                var question = Describe(action, arguments);
-                _task.Set(step, StepState.Asking, question);
-                exchange.Replies.Writer.TryWrite(new(null, question));
-            }
+            outcome = await _actions.RunToEndAsync(new(tool, arguments, "chat", exchange.Group, exchange.Approvals), Ask, () => _task.Set(step, StepState.Working));
+        }
+        finally
+        {
+            _task.Set(step, outcome?.State switch { ActionState.Done => StepState.Done, ActionState.Declined => StepState.Declined, _ => StepState.Failed });
         }
 
+        if (outcome.State == ActionState.Done && _tools.Find(tool)?.Risk > 0)
+            exchange.Done.Add(title);
+        return outcome;
+
+        void Ask(ActionEntry action)
+        {
+            bool stopped;
+            lock (_lock)
+            {
+                exchange.Asked = action.Id;
+                stopped = exchange.Stop.IsCancellationRequested;
+            }
+            if (stopped) // the user pressed stop just before the question
+            {
+                _ = _actions.AnswerAsync(action.Id, Answer.No);
+                return;
+            }
+
+            var question = Describe(action, arguments);
+            _task.Set(step, StepState.Asking, question);
+            exchange.Replies.Writer.TryWrite(new(null, question));
+        }
+    }
+
+    private async Task<(string Text, IEnumerable<ChatMessage> Answer)> AskModelAsync(Exchange exchange, List<ChatMessage> messages)
+    {
+        _asking.Value = exchange;
+        exchange.Used = false;
         var options = Options();
-        options.Tools = [.. _tools.List().Select(t => new ModuleFunction(t, RunAsync))];
+        options.Tools = [.. _tools.List().Select(t => new ModuleFunction(t, (tool, arguments) => RunToolAsync(exchange, tool, arguments)))];
         var response = await _agent.RunAsync(messages, options: new ChatClientAgentRunOptions(options), cancellationToken: exchange.Stop.Token);
         // It happens rarely and by chance, so the same request usually works. After a tool it could do something twice.
-        if (IsLoop(response) && !used)
+        if (IsLoop(response) && !exchange.Used)
         {
             _log.LogWarning("Model się zapętlił, pytam jeszcze raz");
             response = await _agent.RunAsync(messages, options: new ChatClientAgentRunOptions(options), cancellationToken: exchange.Stop.Token);

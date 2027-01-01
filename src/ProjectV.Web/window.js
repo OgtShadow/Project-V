@@ -194,7 +194,7 @@ function showQueue({ paused, commands: waiting }) {
 // ---- When something that V needs does not answer
 
 const troubles = {
-  noModel: ['Ollama nie odpowiada, więc nie mam teraz modelu. Działają komendy, ich listę otwiera „/”, a przypomnienia przyjdą normalnie.', 'Uruchom Ollamę'],
+  noModel: ['Ollama nie odpowiada, więc nie mam teraz modelu. Działają najprostsze polecenia, np. „zamknij Spotify”, i komendy, których listę otwiera „/”. Przypomnienia przyjdą normalnie.', 'Uruchom Ollamę'],
   noCore: ['Nie mam połączenia z rdzeniem. Sprawdź, czy Docker Desktop działa. Połączę się sam, gdy tylko rdzeń wróci.', 'Uruchom Docker Desktop'],
 };
 const trouble = document.getElementById('trouble'), troubleHelp = document.getElementById('troubleHelp');

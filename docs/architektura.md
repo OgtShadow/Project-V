@@ -261,6 +261,10 @@ tests/bruno/modules/<nazwa>/    zapytania do narzędzi modułu
   - `title`: polski opis, także z parametrami. Testy kontraktu go wymagają.
   - `button`: napis na przycisku zgody, tylko dla poziomu 2.
   - `preview`: narzędzie poziomu 0, którego tekst pokazuje pytanie o zgodę. Plan opisuje więc moduł, a nie model, i model nie może go przekręcić.
+- `phrases` (etap 2, opcjonalne, tylko przy narzędziach, które coś robią) to gotowe zdania z argumentami, np. `"ciszej": { "change": -20 }`. To **szybka ścieżka**: takie zdanie, napisane słowo w słowo, V wykonuje od razu, bez modelu. Zgoda, dziennik i cofanie działają bez zmian.
+  - Jeden argument może pochodzić ze zdania: `"głośność {percent}"`. Liczba działa zawsze, a dowolny tekst, np. `"zamknij {name}"`, dopiero wtedy, gdy model nie odpowiada, bo model lepiej rozumie odmianę i złożone polecenia.
+  - Zdanie z kilkoma czynnościami („i”, „potem”, przecinek) zawsze czeka na model. Gdy gotowe zdanie się nie uda, np. Spotify jest zamknięte, próbuje jeszcze model.
+  - W pamięci rozmowy zostaje wywołanie narzędzia, więc model wie, co się stało.
 - `upcoming` (etap 2, opcjonalne) wskazuje narzędzie poziomu 0 bez parametrów, które razem z tekstem zwraca listę „co i kiedy” (`ToolResult.WithUpcoming`). Dział „Dzisiaj” pokazuje ją jako „Nadchodzi”. Rdzeń nie wie więc nic o przypomnieniach, a kalendarz w przyszłości dołączy tak samo.
 - `undo` wskazuje narzędzie tego samego modułu. Po działaniu, także przerwanym w połowie, moduł zwraca w metadanych wyniku (`projectv/undo`) argumenty potrzebne do cofnięcia. Trafiają one do dziennika cofania, a model ich nie widzi. Moduł, który zmienia wiele rzeczy naraz, zapisuje dane do cofnięcia przed każdą zmianą, więc po awarii w połowie da się odwrócić to, co już zrobił.
 - **Propozycja:** `scope` to opcjonalna lista argumentów, które ograniczają stałą zgodę, np. `["folder"]`. Bez tego pola, albo gdy w wywołaniu brakuje takiego argumentu, zgoda obejmuje tylko wywołanie z identycznymi argumentami. Moduł sam sprawdza, czy reszta argumentów mieści się w zakresie, np. czy plan 17 dotyczy tego folderu. Pusta lista jest błędem.
@@ -533,7 +537,7 @@ Wszystkie poza `/health` wymagają tokenu i działają tylko na `127.0.0.1`. **P
 
 **Propozycja, rozmowa przez HTTP.** `POST /chat` zwraca `200` z odpowiedzią albo `202` z pytaniem o zgodę: identyfikator działania, narzędzie, argumenty i to, co obejmie „zawsze”. Klient odpowiada przez `POST /actions/{id}/decision`, a potem woła `GET /chat`. Rozmowa jest jedna, więc nie ma identyfikatora. `409` oznacza, że V jeszcze odpowiada, a `204`, że nic nie czeka. Pole `modelAvailable` mówi, czy model odpowiedział.
 
-**Propozycja, polecenia bez modelu.** Rdzeń sam obsługuje: „cofnij” (ostatnie działanie), „cofnij wszystko” (wszystko, co zrobiono dla ostatniej wiadomości), „pokaż zgody” i „odwołaj zgodę 1”. Model nie może ich wywołać.
+**Propozycja, polecenia bez modelu.** Zdania z modułów opisuje [szybka ścieżka](#plik-modulejson). Rdzeń sam obsługuje też pytanie „która godzina?” oraz: „cofnij” (ostatnie działanie), „cofnij wszystko” (wszystko, co zrobiono dla ostatniej wiadomości), „pokaż zgody” i „odwołaj zgodę 1”. Model nie może ich wywołać.
 
 Stałe połączenie węzła z rdzeniem sprawdzają testy w kodzie, a nie Bruno.
 

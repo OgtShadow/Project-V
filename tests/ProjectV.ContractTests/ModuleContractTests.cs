@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
+using System.Text.Json;
 using ProjectV.Contracts;
 using ProjectV.ModuleHost;
 
@@ -40,7 +41,9 @@ public class ModuleContractTests
         {
             var arguments = tool.InputSchema.TryGetProperty("properties", out var p) ? p.EnumerateObject().Select(a => a.Name) : [];
             var settings = manifest.Tools[tool.Name];
-            Assert.Empty((settings.Scope ?? []).Concat(settings.ShownArguments()).Except(arguments));
+            var inPhrases = (settings.Phrases ?? new Dictionary<string, IReadOnlyDictionary<string, JsonElement>>())
+                .SelectMany(p => p.Value.Keys.Concat(ToolManifest.ArgumentPattern().Matches(p.Key).Select(m => m.Groups[1].Value)));
+            Assert.Empty((settings.Scope ?? []).Concat(settings.ShownArguments()).Concat(inPhrases).Except(arguments));
         }
     }
 

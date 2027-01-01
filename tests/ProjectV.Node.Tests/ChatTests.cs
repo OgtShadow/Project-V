@@ -50,6 +50,8 @@ public sealed class ChatTests : IAsyncLifetime
                     : Results.Json(new { error = "model 'm' not found" }, statusCode: 404);
             }
 
+            // A plan that was given up, because the turn of its command has just come, must not take the answer from the script.
+            await Task.Delay(20, context.RequestAborted);
             _requests.Enqueue(request);
             if (_script.TryPeek(out var next) && next["never"] is not null)
                 await Task.Delay(Timeout.Infinite, context.RequestAborted);
@@ -691,6 +693,31 @@ public sealed class ChatTests : IAsyncLifetime
         await _core.DisposeAsync();
         await StartCoreAsync();
         Assert.Equal(50 << 20, _core.Services.GetRequiredService<MessageStore>().Limit);
+    }
+
+    [Fact]
+    public async Task Known_phrases_work_without_the_model()
+    {
+        using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
+
+        // Word for word: the model is not even asked.
+        Assert.Equal("""Zrobione: sample_set {"value":"kawa"}.""", (await chat.SendAsync("Ustaw  kawę!", default)).Text);
+        Assert.Empty(_requests);
+        // With a free text the model is better, so V looks at the words only when it does not answer.
+        ModelSays("Nie wiem, co ustawić.");
+        Assert.Equal("Nie wiem, co ustawić.", (await chat.SendAsync("ustaw herbatę", default)).Text);
+        var memory = _requests.Last()["messages"]!.AsArray();
+        Assert.Contains(memory, m => m!["role"]!.ToString() == "tool"); // the model knows that it was done with a tool
+        var done = await chat.SendAsync("v, ustaw Herbatę proszę", default);
+        Assert.Equal("""Zrobione: sample_set {"value":"Herbatę"}.""", done.Text);
+        Assert.NotNull(done.Group);
+        Assert.False((await chat.SendAsync("ustaw herbatę i otwórz okno", default)).ModelAvailable);
+
+        // The question about consent stays.
+        var asked = await chat.SendAsync("wyczyść teraz", default);
+        await chat.AnswerAsync(asked.Question!.ActionId, ConsentAnswer.No, default);
+        Assert.StartsWith("Nic nie robię, bo nie było zgody", (await chat.NextAsync(default)).Text);
+        Assert.Matches(@"^Jest \d\d:\d\d, \w+, \d+ \w+ 20\d\d\.$", (await chat.SendAsync("Która jest godzina?", default)).Text);
     }
 
     [Fact]

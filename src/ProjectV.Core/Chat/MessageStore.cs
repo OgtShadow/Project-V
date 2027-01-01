@@ -109,7 +109,7 @@ public sealed class MessageStore
                 Tokens: row.IsDBNull(2) ? (int?)null : row.GetInt32(2)),
             ("$from", start.From));
         // An answer from before the summary was counted together with what the summary has replaced.
-        return new Memory(start.Summary, [.. turns.Select(t => t.Turn)], turns.Where(t => t.Turn.Number > start.Number).Select(t => t.Tokens).LastOrDefault());
+        return new Memory(start.Summary, [.. turns.Select(t => t.Turn)], turns.Where(t => t.Turn.Number > start.Number).Select(t => t.Tokens).LastOrDefault(t => t is not null)); // what was done without the model has not been counted
     }
 
     private long Count() => _database.Query("SELECT coalesce(sum(size), 0) FROM message", row => row.GetInt64(0))[0];

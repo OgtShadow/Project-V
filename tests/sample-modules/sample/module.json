@@ -14,8 +14,8 @@
     "sample_notice": { "risk": 0 },
     "sample_data": { "risk": 0 },
     "sample_read": { "risk": 0 },
-    "sample_set": { "risk": 1, "undo": "sample_restore" },
+    "sample_set": { "risk": 1, "undo": "sample_restore", "phrases": { "ustaw kawę": { "value": "kawa" }, "ustaw {value}": {} } },
     "sample_restore": { "risk": 1 },
-    "sample_clear": { "risk": 2, "scope": ["reason"] }
+    "sample_clear": { "risk": 2, "scope": ["reason"], "phrases": { "wyczyść teraz": { "reason": "porządki" } } }
   }
 }

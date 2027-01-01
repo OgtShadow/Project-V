@@ -7,7 +7,9 @@
   "timeoutSeconds": 40,
   "tools": {
     "apps_find": { "title": "Szukanie programu {query}", "risk": 0 },
-    "apps_open": { "title": "Otwarcie programu {name}", "risk": 1, "undo": "apps_close" },
-    "apps_close": { "title": "Zamknięcie programu {name}", "button": "Zamknij", "risk": 2 }
+    "apps_open": { "title": "Otwarcie programu {name}", "risk": 1, "undo": "apps_close",
+      "phrases": { "otwórz {name}": {}, "uruchom {name}": {}, "odpal {name}": {}, "włącz {name}": {} } },
+    "apps_close": { "title": "Zamknięcie programu {name}", "button": "Zamknij", "risk": 2,
+      "phrases": { "zamknij {name}": {} } }
   }
 }
