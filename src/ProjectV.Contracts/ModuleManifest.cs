@@ -1,0 +1,128 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
+
+namespace ProjectV.Contracts;
+
+/// <summary>Where a module runs: in the core container or on the Windows desktop.</summary>
+public enum RunsOn { Core, Desktop }
+
+/// <summary>Risk 0: read only, 1: reversible, 2: irreversible or affecting many things. No value means 2.</summary>
+public sealed record ToolManifest(int Risk = ToolManifest.HighestRisk, string? Undo = null)
+{
+    public const int HighestRisk = 2;
+}
+
+/// <summary>Content of module.json. Parse reports every problem at once, so the author fixes them in one go.</summary>
+public sealed partial record ModuleManifest
+{
+    public const string FileName = "module.json";
+
+    public string Name { get; init; } = "";
+    public string Version { get; init; } = "";
+    public string Description { get; init; } = "";
+    public RunsOn RunsOn { get; init; } = RunsOn.Core;
+    public string Command { get; init; } = "";
+    public int TimeoutSeconds { get; init; } = 30;
+    public IReadOnlyList<string> Network { get; init; } = [];
+    public IReadOnlyList<string> Uses { get; init; } = [];
+    public IReadOnlyList<string> Folders { get; init; } = [];
+    public IReadOnlyDictionary<string, ToolManifest> Tools { get; init; } = new Dictionary<string, ToolManifest>();
+
+    private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
+    {
+        // A misspelled field must not silently fall back to a default.
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+        RespectNullableAnnotations = true,
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false) },
+    };
+
+    public static ModuleManifest Load(string path)
+    {
+        var folder = Path.GetFileName(Path.GetDirectoryName(Path.GetFullPath(path)))!;
+        return Parse(File.ReadAllText(path), folder);
+    }
+
+    /// <exception cref="ModuleManifestException">The content breaks the contract.</exception>
+    public static ModuleManifest Parse(string json, string folder)
+    {
+        ModuleManifest manifest;
+        try
+        {
+            manifest = JsonSerializer.Deserialize<ModuleManifest>(json, Options)
+                ?? throw new ModuleManifestException(["plik jest pusty"]);
+        }
+        catch (JsonException ex)
+        {
+            throw new ModuleManifestException([$"niepoprawny zapis lub nieznane pole: {ex.Message}"]);
+        }
+
+        var errors = manifest.Validate(folder).ToList();
+        return errors.Count == 0 ? manifest : throw new ModuleManifestException(errors);
+    }
+
+    private IEnumerable<string> Validate(string folder)
+    {
+        if (!NamePattern().IsMatch(Name))
+            yield return $"name „{Name}” musi składać się z małych liter i cyfr i zaczynać od litery";
+        else if (Name != folder)
+            yield return $"name „{Name}” musi być takie samo jak katalog „{folder}”";
+
+        if (!VersionPattern().IsMatch(Version))
+            yield return $"version „{Version}” musi mieć postać 1.0.0";
+
+        if (string.IsNullOrWhiteSpace(Description))
+            yield return "brakuje description";
+
+        if (!CommandPattern().IsMatch(Command))
+            yield return $"command „{Command}” musi być nazwą programu z katalogu modułu, bez ścieżki i rozszerzenia";
+
+        if (TimeoutSeconds is < 1 or > 600)
+            yield return "timeoutSeconds musi być od 1 do 600";
+
+        foreach (var host in Network.Where(h => Uri.CheckHostName(h) == UriHostNameType.Unknown))
+            yield return $"network: „{host}” nie jest nazwą hosta";
+
+        foreach (var tool in Uses.Where(IsOwnTool))
+            yield return $"uses: „{tool}” to własne narzędzie modułu";
+
+        if (Tools.Count == 0)
+            yield return "moduł nie ma żadnego narzędzia";
+
+        foreach (var (tool, settings) in Tools)
+        {
+            if (!IsOwnTool(tool) || !ToolPattern().IsMatch(tool))
+                yield return $"narzędzie „{tool}” musi zaczynać się od „{Name}_” i składać z małych liter, cyfr i podkreśleń";
+
+            if (settings is null)
+            {
+                yield return $"narzędzie „{tool}” nie ma ustawień";
+                continue;
+            }
+
+            if (settings.Risk is < 0 or > ToolManifest.HighestRisk)
+                yield return $"narzędzie „{tool}”: risk musi być od 0 do {ToolManifest.HighestRisk}";
+
+            if (settings.Undo is null)
+                continue;
+
+            if (settings.Risk == 0)
+                yield return $"narzędzie „{tool}” tylko odczytuje, więc nie może mieć undo";
+            if (settings.Undo == tool || !Tools.ContainsKey(settings.Undo))
+                yield return $"narzędzie „{tool}”: undo „{settings.Undo}” musi wskazywać inne narzędzie tego modułu";
+        }
+    }
+
+    private bool IsOwnTool(string tool) => tool.StartsWith(Name + "_", StringComparison.Ordinal);
+
+    [GeneratedRegex(@"\A[a-z][a-z0-9]*\z")] private static partial Regex NamePattern();
+    [GeneratedRegex(@"\A\d+\.\d+\.\d+\z")] private static partial Regex VersionPattern();
+    [GeneratedRegex(@"\A[A-Za-z0-9][A-Za-z0-9._-]*\z")] private static partial Regex CommandPattern();
+    [GeneratedRegex(@"\A[a-z][a-z0-9_]*[a-z0-9]\z")] private static partial Regex ToolPattern();
+}
+
+public sealed class ModuleManifestException(IReadOnlyList<string> errors)
+    : Exception($"{ModuleManifest.FileName}: {string.Join("; ", errors)}")
+{
+    public IReadOnlyList<string> Errors { get; } = errors;
+}

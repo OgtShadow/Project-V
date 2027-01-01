@@ -1,0 +1,67 @@
+using ModelContextProtocol.Protocol;
+using ProjectV.Contracts;
+
+namespace ProjectV.ModuleHost;
+
+public sealed record ModuleFailure(string Module, string Reason);
+
+/// <summary>Finds modules on disk, starts them and routes calls by tool name. A broken module never stops the others.</summary>
+public sealed class ModuleRegistry : IAsyncDisposable
+{
+    private readonly Dictionary<string, ModuleProcess> _byTool;
+
+    private ModuleRegistry(IReadOnlyList<ModuleProcess> modules, IReadOnlyList<ModuleFailure> failures)
+    {
+        Modules = modules;
+        Failures = failures;
+        _byTool = modules.SelectMany(m => m.Tools.Select(t => (t.Name, m))).ToDictionary(x => x.Name, x => x.m);
+    }
+
+    public IReadOnlyList<ModuleProcess> Modules { get; }
+    public IReadOnlyList<ModuleFailure> Failures { get; }
+
+    /// <summary>Loads every folder in <paramref name="root"/> that has a module.json and runs on this host.</summary>
+    public static async Task<ModuleRegistry> LoadAsync(string root, RunsOn host, CancellationToken cancellationToken = default)
+    {
+        var folders = Directory.Exists(root)
+            ? Directory.GetDirectories(root).Where(d => File.Exists(Path.Combine(d, ModuleManifest.FileName))).Order(StringComparer.Ordinal)
+            : Enumerable.Empty<string>();
+
+        var results = await Task.WhenAll(folders.Select(f => TryStartAsync(Path.GetFullPath(f), host, cancellationToken)));
+        var registry = new ModuleRegistry(
+            [.. results.Select(r => r.Module).OfType<ModuleProcess>()],
+            [.. results.Select(r => r.Failure).OfType<ModuleFailure>()]);
+
+        if (cancellationToken.IsCancellationRequested)
+        {
+            await registry.DisposeAsync();
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+
+        return registry;
+    }
+
+    /// <exception cref="ModuleException">No such tool, or its module failed.</exception>
+    public Task<CallToolResult> CallAsync(string tool, IReadOnlyDictionary<string, object?> arguments, CancellationToken cancellationToken = default) =>
+        _byTool.TryGetValue(tool, out var module)
+            ? module.CallAsync(tool, arguments, cancellationToken)
+            : throw new ModuleException($"nie ma narzędzia „{tool}”");
+
+    public async ValueTask DisposeAsync() =>
+        await Task.WhenAll(Modules.Select(m => m.DisposeAsync().AsTask()));
+
+    private static async Task<(ModuleProcess? Module, ModuleFailure? Failure)> TryStartAsync(string folder, RunsOn host, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var manifest = ModuleManifest.Load(Path.Combine(folder, ModuleManifest.FileName));
+            return manifest.RunsOn == host
+                ? (await ModuleProcess.StartAsync(folder, manifest, cancellationToken), null)
+                : (null, null);
+        }
+        catch (Exception ex)
+        {
+            return (null, new ModuleFailure(Path.GetFileName(folder), ex.Message));
+        }
+    }
+}

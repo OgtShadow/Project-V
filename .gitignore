@@ -17,3 +17,16 @@ obj/
 
 # Logs
 *.log
+
+# Module build output
+artifacts/
+
+# Private settings and local data
+.env
+*.local.json
+*.db
+*.db-shm
+*.db-wal
+
+# Claude Code working copies
+.claude/worktrees/

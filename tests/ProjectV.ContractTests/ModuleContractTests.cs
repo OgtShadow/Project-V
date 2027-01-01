@@ -1,0 +1,101 @@
+using System.Diagnostics;
+using System.Net;
+using System.Net.Sockets;
+using ProjectV.Contracts;
+using ProjectV.ModuleHost;
+
+namespace ProjectV.Tests;
+
+/// <summary>Every module passes the same tests. New modules in modules/ are picked up without changes here.</summary>
+public class ModuleContractTests
+{
+    private static string Sources => Path.Combine(Repository.Root, "modules");
+
+    /// <summary>Folders in modules/ whose name starts with "_" are templates.</summary>
+    private static IEnumerable<string> OwnModules =>
+        Directory.GetDirectories(Sources).Select(d => Path.GetFileName(d)!).Where(n => !n.StartsWith('_'));
+
+    public static TheoryData<string> Modules =>
+        [.. OwnModules.Select(n => Path.Combine("artifacts", "modules", n)), Path.Combine("artifacts", "sample-modules", "sample")];
+
+    [Theory]
+    [MemberData(nameof(Modules))]
+    public async Task Starts_alone_with_the_tools_from_its_manifest(string module)
+    {
+        var (folder, manifest) = Load(module);
+        await using var process = await ModuleProcess.StartAsync(folder, manifest, default);
+
+        Assert.Equal(manifest.Tools.Keys.Order(), process.Tools.Select(t => t.Name).Order());
+    }
+
+    [LinuxTheory]
+    [MemberData(nameof(Modules))]
+    public async Task Opens_no_ports(string module)
+    {
+        var (folder, manifest) = Load(module);
+        await using var process = await ModuleProcess.StartAsync(folder, manifest, default);
+
+        var pids = Process.GetProcesses().Where(p => CommandLine(p.Id).Contains(folder)).Select(p => p.Id).ToList();
+        Assert.NotEmpty(pids);
+        Assert.Empty(pids.SelectMany(ListeningSockets));
+    }
+
+    [LinuxTheory]
+    [InlineData("127.0.0.1")]
+    public void Port_check_sees_an_open_port(string address)
+    {
+        using var listener = new TcpListener(IPAddress.Parse(address), 0);
+        listener.Start();
+        Assert.NotEmpty(ListeningSockets(Environment.ProcessId));
+    }
+
+    [Fact]
+    public void Every_module_has_tests_and_documentation()
+    {
+        foreach (var module in OwnModules)
+        {
+            Assert.NotEmpty(Directory.GetFiles(Path.Combine(Sources, module, "tests"), "*.csproj"));
+            Assert.True(File.Exists(Path.Combine(Repository.Root, "docs", "umiejetnosci", module + ".md")), $"Brak dokumentacji modułu {module}.");
+        }
+    }
+
+    private static (string Folder, ModuleManifest Manifest) Load(string module)
+    {
+        var folder = Path.Combine(Repository.Root, module);
+        return (folder, ModuleManifest.Load(Path.Combine(folder, ModuleManifest.FileName)));
+    }
+
+    private static string CommandLine(int pid)
+    {
+        try { return File.ReadAllText($"/proc/{pid}/cmdline"); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return ""; }
+    }
+
+    private static string LinkTarget(string path)
+    {
+        try { return Path.GetFileName(new FileInfo(path).LinkTarget) ?? ""; }
+        catch (IOException) { return ""; } // closed in the meantime
+    }
+
+    private static IEnumerable<string> ListeningSockets(int pid)
+    {
+        const string listening = "0A";
+        var own = Directory.GetFiles($"/proc/{pid}/fd").Select(LinkTarget).ToHashSet();
+        return new[] { $"/proc/{pid}/net/tcp", $"/proc/{pid}/net/tcp6" }
+            .Where(File.Exists) // no tcp6 where IPv6 is off
+            .SelectMany(p => File.ReadLines(p).Skip(1))
+            .Select(line => line.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            .Where(c => c[3] == listening && own.Contains($"socket:[{c[9]}]"))
+            .Select(c => c[1]);
+    }
+}
+
+/// <summary>The check reads /proc, so it runs on Linux and on GitHub.</summary>
+public sealed class LinuxTheoryAttribute : TheoryAttribute
+{
+    public LinuxTheoryAttribute()
+    {
+        if (!OperatingSystem.IsLinux())
+            Skip = "Sprawdzane na Linuksie.";
+    }
+}
