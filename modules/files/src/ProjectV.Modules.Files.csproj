@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Module.props'))" />
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\ProjectV.ModuleSdk\ProjectV.ModuleSdk.csproj" />
+  </ItemGroup>
+
+</Project>

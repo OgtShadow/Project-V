@@ -1,0 +1,26 @@
+{
+  "name": "files",
+  "version": "1.0.0",
+  "description": "Szukanie i porządkowanie plików w Pobranych i OneDrive",
+  "runsOn": "desktop",
+  "command": "ProjectV.Modules.Files",
+  "timeoutSeconds": 300,
+  "network": [],
+  "folders": ["Pobrane", "OneDrive"],
+  "tools": {
+    "files_find": { "title": "Szukanie plików: {name}", "risk": 0 },
+    "files_list": { "title": "Zawartość folderu {folder}", "risk": 0 },
+    "files_plan_cleanup": { "title": "Plan porządków w folderze {folder}", "risk": 0 },
+    "files_plan_move": { "title": "Plan przeniesienia plików z folderu {folder} do {to}", "risk": 0 },
+    "files_show_plan": { "title": "Pokazanie planu nr {plan}", "risk": 0 },
+    "files_apply_plan": {
+      "title": "Przeniesienie plików z folderu {folder}",
+      "button": "Przenieś",
+      "risk": 2,
+      "undo": "files_undo_plan",
+      "scope": ["folder"],
+      "preview": "files_show_plan"
+    },
+    "files_undo_plan": { "title": "Przywrócenie plików z planu nr {plan}", "risk": 1 }
+  }
+}
