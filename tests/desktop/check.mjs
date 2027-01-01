@@ -97,8 +97,10 @@ async function page(name) {
     waiting.get(message.id)?.(message);
     waiting.delete(message.id);
   };
-  const call = (method, params = {}) => new Promise(done => {
-    waiting.set(++last, done);
+  const call = (method, params = {}) => new Promise((done, fail) => {
+    // E.g. a hidden page never gives its picture.
+    const limit = setTimeout(() => fail(new Error(`strona ${name} nie odpowiada na ${method}`)), 30000);
+    waiting.set(++last, message => { clearTimeout(limit); done(message); });
     socket.send(JSON.stringify({ id: last, method, params }));
   });
   const run = async expression => {
@@ -258,11 +260,15 @@ Start-Sleep -Milliseconds 200
   note(now === width, 'szerokość kafelków też zostaje', `${width} i ${now} px`);
 
   // Steps: a command with a few of them gets its own tile.
+  await bar.run(`document.getElementById('logo').click()`);
+  await until('okno', window.visible, 3);
   await window.run(`(() => { const t = document.getElementById('text'); t.value = 'Sprawdź dyski, pamięć i kartę graficzną.'; t.dispatchEvent(new Event('input')); document.getElementById('form').requestSubmit(); })()`);
   const stepped = await until('kroki', () => window.run(`!document.getElementById('steps').hidden && document.getElementById('phase').textContent === 'Gotowe'`), 60).catch(() => false);
   await window.picture('kroki');
   note(!!stepped, 'kafelek pokazuje kroki zadania', await window.run(`[...document.querySelectorAll('.step')].map(s => s.innerText.replace(/\\s+/g, ' ')).join('; ')`));
   await window.run(`[...document.querySelectorAll('#steps button')].find(b => b.textContent === 'Zamknij')?.click()`);
+  await window.run(`dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`);
+  await until('schowanie okna', async () => !(await window.visible()), 3);
   if (await notice.visible()) await closeNotice();
 
   // Stop: a long answer ends at once.
