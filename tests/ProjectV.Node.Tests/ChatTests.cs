@@ -28,6 +28,7 @@ public sealed class ChatTests : IAsyncLifetime
     private readonly string _folder = Directory.CreateTempSubdirectory("projectv-chat-").FullName;
     private readonly ConcurrentQueue<JsonObject> _script = new();
     private readonly ConcurrentQueue<JsonNode> _requests = new();
+    private readonly ConcurrentQueue<JsonObject> _plans = new(); // answers for commands that still wait
     private WebApplication _ollama = null!;
     private WebApplication _core = null!;
     private ModuleRegistry _modules = null!;
@@ -40,7 +41,16 @@ public sealed class ChatTests : IAsyncLifetime
         _ollama = builder.Build();
         _ollama.MapPost("/api/chat", async (HttpContext context) =>
         {
-            _requests.Enqueue((await JsonNode.ParseAsync(context.Request.Body))!);
+            var request = (await JsonNode.ParseAsync(context.Request.Body))!;
+            var asked = request["messages"]!.AsArray().Last(m => (string?)m!["role"] == "user")!["content"]!.ToString();
+            if (_core.Services.GetRequiredService<CurrentTask>().Now is { } now && now.Task != asked && request["tools"] is not null)
+            {
+                return _plans.TryDequeue(out var plan)
+                    ? Results.Text(new JsonObject { ["model"] = "m", ["message"] = plan, ["done"] = true, ["done_reason"] = "stop" }.ToJsonString() + "\n", "application/x-ndjson")
+                    : Results.Json(new { error = "model 'm' not found" }, statusCode: 404);
+            }
+
+            _requests.Enqueue(request);
             if (_script.TryPeek(out var next) && next["never"] is not null)
                 await Task.Delay(Timeout.Infinite, context.RequestAborted);
             return _script.TryDequeue(out var message)
@@ -81,12 +91,21 @@ public sealed class ChatTests : IAsyncLifetime
     /// <param name="tokens">How much of the context Ollama says it has read.</param>
     private void ModelSays(string text, int tokens = 100) => _script.Enqueue(new JsonObject { ["role"] = "assistant", ["content"] = text, ["tokens"] = tokens });
 
-    private void ModelCalls(string tool, JsonObject arguments) => _script.Enqueue(new JsonObject
+    private void ModelCalls(string tool, JsonObject arguments) => _script.Enqueue(Call(tool, arguments));
+
+    private void ModelPlans(string text, params (string Tool, JsonObject Arguments)[] calls)
+    {
+        foreach (var (tool, arguments) in calls)
+            _plans.Enqueue(Call(tool, arguments));
+        _plans.Enqueue(new JsonObject { ["role"] = "assistant", ["content"] = text });
+    }
+
+    private static JsonObject Call(string tool, JsonObject arguments) => new()
     {
         ["role"] = "assistant",
         ["content"] = "",
         ["tool_calls"] = new JsonArray(new JsonObject { ["function"] = new JsonObject { ["name"] = tool, ["arguments"] = arguments } }),
-    });
+    };
 
     /// <summary>What the console shows after the user types these lines.</summary>
     private async Task<string> TypeAsync(params string[] lines)
@@ -214,6 +233,90 @@ public sealed class ChatTests : IAsyncLifetime
 
         await after.PauseQueueAsync(false);
         await UntilAsync(after, v => v.Answer?.Text == "Trzy." && v.Queue!.Commands.Count == 0);
+    }
+
+    [Fact]
+    public async Task Short_commands_do_not_wait_for_a_long_one()
+    {
+        ModelCalls("sample_clear", new() { ["reason"] = "a" });
+        ModelSays("Koniec.");
+        using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
+        using var assistant = new Assistant(chat);
+        assistant.Start();
+        assistant.Send("długie");
+        var question = (await UntilAsync(assistant, v => v.Question is not null)).Question!;
+
+        ModelPlans("Dwa.");
+        assistant.Send("ile to jeden i jeden?");
+        await UntilAsync(assistant, v => v.Answer?.Text == "Dwa.");
+        ModelPlans("Ustawione.", ("sample_set", new() { ["value"] = "b" }));
+        assistant.Send("ustaw b");
+        var view = await UntilAsync(assistant, v => v.Answer?.Group is not null);
+
+        Assert.Equal("""Zrobione: sample_set {"value":"b"}.""", view.Answer!.Text);
+        Assert.Equal(question.ActionId, view.Question!.ActionId);
+        Assert.Equal("chat", _core.Services.GetRequiredService<ActionJournal>().Latest(1)[0].Source);
+        await assistant.AnswerAsync(question.ActionId, ConsentAnswer.Once);
+        await UntilAsync(assistant, v => v.Answer?.Text == "Koniec." && v.Lines.Count == 6);
+        Assert.Equal(2, _requests.Count);
+    }
+
+    [Theory]
+    [InlineData("b", false)]
+    [InlineData("c", true)] // something else than the user agreed to
+    public async Task Consent_given_in_advance_counts_only_for_the_same_action(string reason, bool asksAgain)
+    {
+        ModelCalls("sample_clear", new() { ["reason"] = "a" });
+        ModelSays("Jeden.");
+        using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
+        using var assistant = new Assistant(chat);
+        assistant.Start();
+        assistant.Send("pierwsze");
+        var first = (await UntilAsync(assistant, v => v.Question is not null)).Question!;
+        ModelPlans("Zrobione.", ("sample_clear", new() { ["reason"] = "b" }));
+        assistant.Send("drugie");
+        var queued = (await UntilAsync(assistant, v => v.Queue?.Commands is [{ Consent: QueuedConsent.Asking }])).Queue!.Commands[0];
+        Assert.Equal(first.ActionId, assistant.View.Question!.ActionId); // one at a time
+        Assert.Equal("drugie", queued.Question!.For);
+
+        await assistant.AnswerAsync(first.ActionId, ConsentAnswer.Once);
+        await UntilAsync(assistant, v => v.Answer?.Text == "Jeden." && v.Question?.ActionId == queued.Question.ActionId);
+        ModelCalls("sample_clear", new() { ["reason"] = reason });
+        ModelSays("Dwa.");
+        await assistant.AnswerAsync(queued.Question.ActionId, ConsentAnswer.Once);
+        if (asksAgain)
+            await assistant.AnswerAsync((await UntilAsync(assistant, v => v.Question is not null)).Question!.ActionId, ConsentAnswer.Once);
+        await UntilAsync(assistant, v => v.Answer?.Text == "Dwa.");
+
+        var done = _core.Services.GetRequiredService<ActionJournal>().Latest(10);
+        Assert.Equal(2, done.Count); // the plan itself is not an action
+        Assert.Equal(ActionDecision.Once, done[0].Decision);
+        Assert.Empty(_core.Services.GetRequiredService<GrantStore>().Active());
+    }
+
+    [Fact]
+    public async Task Refused_command_is_skipped_and_the_others_go_on()
+    {
+        ModelCalls("sample_clear", new() { ["reason"] = "a" });
+        ModelSays("Jeden.");
+        using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
+        using var assistant = new Assistant(chat);
+        assistant.Start();
+        assistant.Send("pierwsze");
+        var first = (await UntilAsync(assistant, v => v.Question is not null)).Question!;
+        ModelPlans("Zrobione.", ("sample_clear", new() { ["reason"] = "b" }));
+        assistant.Send("drugie");
+        var queued = (await UntilAsync(assistant, v => v.Queue?.Commands is [{ Consent: QueuedConsent.Asking }])).Queue!.Commands[0];
+        assistant.Send("trzecie"); // its plan fails, so it just waits
+
+        ModelSays("Trzy.");
+        await assistant.AnswerAsync(first.ActionId, ConsentAnswer.Once);
+        // The question lets the next command go first.
+        await UntilAsync(assistant, v => v.Answer?.Text == "Trzy.");
+        await assistant.AnswerAsync(queued.Question!.ActionId, ConsentAnswer.No);
+        var view = await UntilAsync(assistant, v => v.Queue!.Commands.Count == 0 && v.Answer!.Text.StartsWith("Pomijam"));
+        Assert.Equal(AssistantStatus.Ready, view.Status);
+        Assert.Equal("Pomijam „drugie”, bo nie było zgody.", view.Answer!.Text);
     }
 
     [Fact]

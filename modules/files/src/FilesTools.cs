@@ -116,7 +116,11 @@ public sealed class FilesTools(Folders folders, PlanStore plans, Mover mover)
 
     [McpServerTool(Name = "files_show_plan"), Description("Shows a plan to the user in the question about consent. Do not call it yourself.")]
     public CallToolResult ShowPlan(
-        [Description("Number of the plan")] int plan, [Description("Folder of the plan")] string folder) => Answer(() => ToolResult.Success(Summary(Ready(plan, folder))));
+        [Description("Number of the plan")] int plan, [Description("Folder of the plan")] string folder) => Answer(() =>
+    {
+        var chosen = Ready(plan, folder);
+        return ToolResult.Preview(Summary(chosen), chosen.Moves);
+    });
 
     [McpServerTool(Name = "files_apply_plan"), Description("Second step: moves the files exactly as in the plan. The system shows the plan to the user and asks for consent.")]
     public CallToolResult ApplyPlan(

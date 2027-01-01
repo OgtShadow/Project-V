@@ -11,6 +11,9 @@ public sealed class BasicCommands(ActionGuard guard, UndoJournal undo, ActionJou
 {
     public const string NewTopic = "/nowy", Summarize = "/streść", Search = "/szukaj";
 
+    /// <summary>These change what the model remembers, so the order matters.</summary>
+    public static bool NeedsItsTurn(string message) => message.ToLowerInvariant().Split(' ')[0] is NewTopic or Summarize or "/stresc";
+
     public static readonly IReadOnlyList<ChatCommand> All =
     [
         new("/cofnij", "cofa ostatnie działanie, a „/cofnij wszystko” całe ostatnie polecenie"),

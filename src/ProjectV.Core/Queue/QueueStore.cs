@@ -1,5 +1,6 @@
 using System.Globalization;
 using ProjectV.Contracts;
+using ProjectV.Core.Guard;
 using ProjectV.Core.Storage;
 
 namespace ProjectV.Core.Queue;
@@ -12,6 +13,9 @@ public sealed class QueueStore
     private readonly Database _database;
     private readonly TimeProvider _time;
     private readonly object _lock = new();
+
+    /// <summary>Not kept after a restart, because the world may have changed and the user is there to resume the queue.</summary>
+    private readonly Dictionary<long, (QueuedConsent Consent, ChatQuestion? Question, IReadOnlyList<Approval> Approvals)> _consents = [];
     private QueueView _view;
 
     public QueueStore(Database database, TimeProvider time)
@@ -43,15 +47,32 @@ public sealed class QueueStore
     }
 
     /// <summary>Takes the first command out. From now on it never starts again by itself, because a part of it may be done already.</summary>
-    /// <returns>Null when nothing waits or the queue is paused.</returns>
-    public QueuedCommand? Take()
+    /// <returns>Null when nothing can start now.</returns>
+    public (QueuedCommand Command, IReadOnlyList<Approval> Approvals)? Take()
     {
         lock (_lock)
         {
-            if (_view.Paused || _view.Commands is not [var first, ..])
+            if (Next is not { } next)
                 return null;
-            Remove(first.Number);
-            return first;
+            var approvals = _consents.GetValueOrDefault(next.Number).Approvals ?? [];
+            Remove(next.Number);
+            return (next, approvals);
+        }
+    }
+
+    public bool CanStart { get { lock (_lock) return Next is not null; } }
+
+    /// <summary>A command that waits for the answer of the user lets the others go first.</summary>
+    private QueuedCommand? Next => _view.Paused ? null : _view.Commands.FirstOrDefault(c => c.Consent != QueuedConsent.Asking);
+
+    public void SetConsent(long number, QueuedConsent consent, ChatQuestion? question = null, IReadOnlyList<Approval>? approvals = null)
+    {
+        lock (_lock)
+        {
+            if (_view.Commands.All(c => c.Number != number))
+                return;
+            _consents[number] = (consent, question, approvals ?? []);
+            Change(_view.Paused);
         }
     }
 
@@ -62,6 +83,7 @@ public sealed class QueueStore
         {
             if (_database.Execute("DELETE FROM queue WHERE number = $number", ("$number", number)) == 0)
                 return false;
+            _consents.Remove(number);
             Change(_view.Paused);
             return true;
         }
@@ -113,5 +135,6 @@ public sealed class QueueStore
 
     private List<QueuedCommand> Read() => _database.Query(
         "SELECT number, text, at FROM queue ORDER BY place, number",
-        row => new QueuedCommand(row.GetInt64(0), row.GetString(1), DateTimeOffset.Parse(row.GetString(2), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind)));
+        row => new QueuedCommand(row.GetInt64(0), row.GetString(1), DateTimeOffset.Parse(row.GetString(2), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind)))
+        .ConvertAll(c => _consents.TryGetValue(c.Number, out var known) ? c with { Consent = known.Consent, Question = known.Question } : c);
 }

@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using ModelContextProtocol.Protocol;
@@ -18,6 +19,19 @@ public static class ToolResult
 
     /// <summary>For a tool that failed halfway, so that the part already done can be undone.</summary>
     public static CallToolResult PartlyDone(string text, object undoArguments) => WithUndo(Error(text), undoArguments);
+
+    /// <summary>For a tool named as "preview" in module.json.</summary>
+    /// <param name="text">What would be done, for the user.</param>
+    /// <param name="plan">Everything that would be done, without numbers that are new each time. A consent given in advance counts only for the same plan.</param>
+    public static CallToolResult Preview(string text, object plan)
+    {
+        var result = Success(text);
+        result.Meta = new JsonObject
+        {
+            [ToolManifest.FingerprintMetadataKey] = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(plan))),
+        };
+        return result;
+    }
 
     private static CallToolResult WithUndo(CallToolResult result, object undoArguments)
     {

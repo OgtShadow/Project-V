@@ -1,5 +1,6 @@
 using System.Text.Json;
 using ModelContextProtocol.Protocol;
+using ProjectV.Contracts;
 using ProjectV.ModuleSdk;
 
 namespace ProjectV.Modules.Files.Tests;
@@ -85,6 +86,27 @@ public sealed class FilesToolsTests : IDisposable
         Assert.Equal("Put back 6 files.", Ok(_tools.UndoPlan(Undo(applied))));
         Assert.Equal(before, Everything());
         Assert.Contains("nothing to put back", Wrong(_tools.UndoPlan(1)));
+    }
+
+    [Fact]
+    public void Preview_tells_when_the_plan_is_not_the_same()
+    {
+        string Fingerprint(int plan) => (string)_tools.ShowPlan(plan, "Pobrane").Meta![ToolManifest.FingerprintMetadataKey]!;
+
+        Put(_downloads, "a.pdf", "b.pdf", "c.pdf", "d.pdf");
+        Ok(_tools.PlanCleanup("Pobrane"));
+        Ok(_tools.PlanCleanup("Pobrane"));
+        Assert.Equal(Fingerprint(1), Fingerprint(2));
+
+        // The text shows only three names and the number, so it looks the same.
+        File.Move(Path.Combine(_downloads, "d.pdf"), Path.Combine(_downloads, "e.pdf"));
+        Ok(_tools.PlanCleanup("Pobrane"));
+        Assert.Equal(Ok(_tools.ShowPlan(1, "Pobrane")), Ok(_tools.ShowPlan(3, "Pobrane")));
+        Assert.NotEqual(Fingerprint(1), Fingerprint(3));
+
+        Put(_downloads, "f.pdf");
+        Ok(_tools.PlanCleanup("Pobrane"));
+        Assert.NotEqual(Fingerprint(3), Fingerprint(4));
     }
 
     [Fact]

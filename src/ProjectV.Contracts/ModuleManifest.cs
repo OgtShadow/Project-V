@@ -25,6 +25,9 @@ public sealed partial record ToolManifest(
 
     /// <summary>Key in the result metadata where a tool puts the arguments for its undo tool.</summary>
     public const string UndoMetadataKey = "projectv/undo";
+
+    /// <summary>Result of a preview: changes whenever anything in the whole plan changes, also what the text does not show.</summary>
+    public const string FingerprintMetadataKey = "projectv/fingerprint";
 }
 
 /// <summary>Content of module.json. Parse reports every problem at once, so the author fixes them in one go.</summary>

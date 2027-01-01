@@ -1,6 +1,7 @@
 using System.Threading.Channels;
 using ProjectV.Contracts;
 using ProjectV.Core.Chat;
+using ProjectV.Core.Guard;
 
 namespace ProjectV.Core.Queue;
 
@@ -16,22 +17,22 @@ public sealed class QueueWorker(QueueStore queue, ChatService chat, ILogger<Queu
 
         await foreach (var _ in changes.Reader.ReadAllAsync(stoppingToken))
         {
-            while (queue.View is { Paused: false, Commands.Count: > 0 })
+            while (queue.CanStart)
             {
                 // The console of the user may talk to V beside the queue.
                 await chat.UntilFreeAsync(stoppingToken);
-                if (queue.Take() is { } command)
-                    await DoAsync(command, stoppingToken);
+                if (queue.Take() is { } taken)
+                    await DoAsync(taken.Command, taken.Approvals, stoppingToken);
             }
         }
     }
 
-    private async Task DoAsync(QueuedCommand command, CancellationToken cancellationToken)
+    private async Task DoAsync(QueuedCommand command, IReadOnlyList<Approval> approvals, CancellationToken cancellationToken)
     {
         try
         {
             ChatReply? reply;
-            while ((reply = await chat.SendAsync(command.Text, cancellationToken)) is null)
+            while ((reply = await chat.SendAsync(command.Text, cancellationToken, approvals)) is null)
                 await chat.UntilFreeAsync(cancellationToken);
             while (reply?.Question is not null)
                 reply = await chat.NextAsync(cancellationToken);

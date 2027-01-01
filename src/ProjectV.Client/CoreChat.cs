@@ -163,8 +163,9 @@ public sealed class CoreChat : IDisposable
     /// <param name="onNotice">Notices that were not closed yet. The same one may come twice.</param>
     /// <param name="onMessage">The newest messages. The same one may come twice, and not always in order.</param>
     /// <param name="onSteps">What V does now, and if it has just changed. Null when the core knows nothing. An older picture may come late.</param>
+    /// <param name="onAnswer">An answer to a command that did not have to wait.</param>
     /// <param name="onQueue">What waits. An older picture may come late.</param>
-    public async Task ListenAsync(Action<Notice> onNotice, Action<Message> onMessage, Action<TaskSteps?, bool> onSteps, Action<QueueView> onQueue, CancellationToken cancellationToken)
+    public async Task ListenAsync(Action<Notice> onNotice, Action<Message> onMessage, Action<TaskSteps?, bool> onSteps, Action<QueueView> onQueue, Action<ChatReply> onAnswer, CancellationToken cancellationToken)
     {
         await using var connection = new HubConnectionBuilder()
             .WithUrl(new Uri(_http.BaseAddress!, ClientProtocol.Path), o => o.AccessTokenProvider = () => Task.FromResult<string?>(_token))
@@ -182,6 +183,7 @@ public sealed class CoreChat : IDisposable
         connection.On(ClientProtocol.Message, onMessage);
         connection.On<TaskSteps>(ClientProtocol.Steps, task => onSteps(task, true));
         connection.On(ClientProtocol.Queue, onQueue);
+        connection.On(ClientProtocol.Answer, onAnswer);
 
         await connection.StartAsync(cancellationToken);
         // After the start, so that nothing is lost between the two.

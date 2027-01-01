@@ -148,6 +148,8 @@ const showAbove = () => { above.hidden = lift.hidden = steps.hidden && queue.hid
 
 // ---- Queue
 
+const consents = { unknown: 'V może jeszcze zapytać', notNeeded: 'bez pytania o zgodę', asking: 'czeka na zgodę', given: 'zgoda jest' };
+
 function showQueue({ paused, commands: waiting }) {
   queue.hidden = waiting.length === 0;
   showAbove();
@@ -163,8 +165,8 @@ function showQueue({ paused, commands: waiting }) {
     class: 'button button-icon', title: label, 'aria-label': label, 'data-key': `${label} ${number}`, onclick: () => send('move', { number, place }),
   }, icons[icon]());
   const focused = document.activeElement?.dataset.key;
-  queueList.replaceChildren(...waiting.map(({ number, text }, i) => element('li', { class: 'row' },
-    element('span', {}, text),
+  queueList.replaceChildren(...waiting.map(({ number, text, consent: state }, i) => element('li', { class: 'row' },
+    element('span', {}, text, element('span', { class: 'muted' }, `\n${consents[state]}`)),
     i > 0 && button('Przesuń wyżej', 'up', number, i - 1),
     button('Usuń z kolejki', 'remove', number, null))));
   // The same button keeps the keyboard when its command moves.

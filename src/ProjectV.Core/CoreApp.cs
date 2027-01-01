@@ -83,6 +83,8 @@ public static class CoreApp
             .AddSingleton<CurrentTask>()
             .AddSingleton<QueueStore>()
             .AddHostedService<QueueWorker>()
+            .AddSingleton<QueuePlanner>()
+            .AddHostedService(s => s.GetRequiredService<QueuePlanner>())
             .AddSingleton<GraphicsCard>()
             .AddSingleton<ChatService>()
             .AddSingleton<NoticeStore>()
@@ -96,6 +98,7 @@ public static class CoreApp
         app.Services.GetRequiredService<MessageStore>().Added += message => _ = clients.Clients.All.SendAsync(ClientProtocol.Message, message);
         app.Services.GetRequiredService<CurrentTask>().Changed += task => _ = clients.Clients.All.SendAsync(ClientProtocol.Steps, task);
         app.Services.GetRequiredService<QueueStore>().Changed += queue => _ = clients.Clients.All.SendAsync(ClientProtocol.Queue, queue);
+        app.Services.GetRequiredService<QueuePlanner>().Answered += answer => _ = clients.Clients.All.SendAsync(ClientProtocol.Answer, answer);
 
         app.UseToken(settings.Token);
         app.MapApi();

@@ -127,6 +127,7 @@ internal sealed class DesktopApp : ApplicationContext
             }
             else if (view.Answer is { } answer && answer != before.Answer)
             {
+                _working = false; // V may still do something else, but this is what the user waits for
                 _notice.ShowAnswer(answer.Text, answer.Group);
             }
         }

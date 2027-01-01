@@ -30,6 +30,7 @@ public sealed class Assistant(CoreChat core) : IDisposable
     private readonly CancellationTokenSource _stop = new();
     private readonly HashSet<string> _known = [];
     private readonly object _lock = new();
+    private string? _answered; // this question does not come back, even if an older picture still has it
     private AssistantView _view = new(AssistantStatus.NoCore, [], null, null, null, []);
 
     /// <summary>Comes from a background thread.</summary>
@@ -169,7 +170,11 @@ public sealed class Assistant(CoreChat core) : IDisposable
     public async Task AnswerAsync(string actionId, ConsentAnswer answer)
     {
         // At once, because the core answers only when the action has ended.
-        Change(v => v.Question?.ActionId == actionId ? v with { Status = AssistantStatus.Working, Question = null } : v);
+        Change(v =>
+        {
+            _answered = actionId;
+            return Current(v);
+        });
         try
         {
             // The window may still show an older question, so the identifier decides.
@@ -274,7 +279,7 @@ public sealed class Assistant(CoreChat core) : IDisposable
             {
                 try
                 {
-                    await core.ListenAsync(Add, AddMessage, SetTask, SetQueue, _stop.Token);
+                    await core.ListenAsync(Add, AddMessage, SetTask, SetQueue, SetAnswer, _stop.Token);
                 }
                 catch (Exception) when (!_stop.IsCancellationRequested)
                 {
@@ -310,33 +315,46 @@ public sealed class Assistant(CoreChat core) : IDisposable
             };
         });
 
-        void SetQueue(QueueView queue) => Change(v => v.Queue is null || v.Queue.Version < queue.Version ? v with { Queue = queue } : v);
+        void SetQueue(QueueView queue) => Change(v => v.Queue is null || v.Queue.Version < queue.Version ? Current(v with { Queue = queue }) : v);
+
+        void SetAnswer(ChatReply answer) => Change(v => v with { Answer = new ChatLine(null, MessageKind.V, answer.Text ?? "", DateTimeOffset.Now, answer.Group) });
 
         void SetTask(TaskSteps? task, bool live)
         {
             Change(v =>
             {
                 if (task is null)
-                    return v with { Task = null, Question = null, Status = v.Status is AssistantStatus.Working or AssistantStatus.Asking ? AssistantStatus.Ready : v.Status };
+                    return Current(v with { Task = null });
                 if (v.Task is not null && v.Task.Number >= task.Number)
                     return v;
                 if (!task.Ended)
-                    return v with { Task = task, Question = task.Question, Status = task.Question is null ? AssistantStatus.Working : AssistantStatus.Asking };
+                    return Current(v with { Task = task });
                 // An answer from before this program started must not jump out again.
                 var seen = live || (v.Task is { Ended: false } before && before.Group == task.Group);
-                return v with
+                return Current(v with
                 {
                     Task = task,
-                    Question = null,
                     Status = task.Answer!.ModelAvailable ? AssistantStatus.Ready : AssistantStatus.NoModel,
                     Answer = seen ? new ChatLine(null, MessageKind.V, task.Answer.Text ?? "", DateTimeOffset.Now, task.Answer.Group) : v.Answer,
-                };
+                });
             });
             if (task is { Ended: true })
                 _ = CountAsync();
         }
 
         void Add(Notice notice) => Change(v => _known.Add(notice.Id) ? v with { Notices = [.. v.Notices, notice] } : v);
+    }
+
+    /// <summary>The status and the question follow from what V does and what waits. The current task asks first.</summary>
+    private AssistantView Current(AssistantView view)
+    {
+        var question = new[] { view.Task?.Question }.Concat(view.Queue?.Commands.Select(c => c.Question) ?? [])
+            .FirstOrDefault(q => q is not null && q.ActionId != _answered);
+        var status = question is not null ? AssistantStatus.Asking
+            : view.Task is { Ended: false } ? AssistantStatus.Working
+            : view.Status is AssistantStatus.Working or AssistantStatus.Asking ? AssistantStatus.Ready
+            : view.Status;
+        return view with { Question = question, Status = status };
     }
 
     private static ChatLine Line(Message message) => new(message.Number, message.Kind, message.Text, message.At, message.Group);

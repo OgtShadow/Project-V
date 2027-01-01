@@ -47,6 +47,7 @@ public sealed class ChatService : IDisposable
         public Channel<ChatReply> Replies { get; } = Channel.CreateUnbounded<ChatReply>();
         public CancellationTokenSource Stop { get; } = CancellationTokenSource.CreateLinkedTokenSource(stopping);
         public List<string> Done { get; } = [];
+        public List<Approval> Approvals { get; init; } = [];
         public string Group { get; } = Guid.CreateVersion7().ToString();
         public string? Asked { get; set; }
         public int? Tokens { get; set; }
@@ -73,6 +74,7 @@ public sealed class ChatService : IDisposable
     private readonly AIAgent _agent;
     private readonly object _lock = new();
     private Exchange? _current;
+    private readonly AsyncLocal<Exchange?> _asking = new(); // null while the model only plans
     private Task _tidying = Task.CompletedTask;
 
     public ChatService(
@@ -93,8 +95,9 @@ public sealed class ChatService : IDisposable
 
     public ContextUse ContextUse => new(_messages.Remembered().Tokens, _settings.Context);
 
+    /// <param name="approvals">Consents that the user gave while the message waited.</param>
     /// <returns>The first reply, or null when V is still busy with the previous message.</returns>
-    public async Task<ChatReply?> SendAsync(string message, CancellationToken cancellationToken)
+    public async Task<ChatReply?> SendAsync(string message, CancellationToken cancellationToken, IReadOnlyList<Approval>? approvals = null)
     {
         Exchange exchange;
         lock (_lock)
@@ -102,12 +105,73 @@ public sealed class ChatService : IDisposable
             if (_current is { Busy: true })
                 return null;
             _current?.Dispose();
-            exchange = _current = new Exchange(_stopping);
+            exchange = _current = new Exchange(_stopping) { Approvals = [.. approvals ?? []] };
             _task.Begin(exchange.Group, message.Trim());
             exchange.Run = Task.Run(() => AnswerAsync(exchange, message.Trim()), CancellationToken.None);
         }
 
         return await exchange.Replies.Reader.ReadAsync(cancellationToken);
+    }
+
+    public bool Busy { get { lock (_lock) return _current is { Busy: true }; } }
+
+    /// <summary>What the model would do. Reading is real, and everything else is only written down.</summary>
+    public sealed record Plan(IReadOnlyList<(string Tool, IReadOnlyDictionary<string, object?> Arguments, int Risk)> Actions, string Text, IReadOnlyList<ChatMessage> Answer);
+
+    /// <returns>Null when the model gave nothing useful.</returns>
+    public async Task<Plan?> PlanAsync(string message, CancellationToken cancellationToken)
+    {
+        var actions = new List<(string, IReadOnlyDictionary<string, object?>, int)>();
+        async Task<ActionOutcome> RunAsync(string tool, IReadOnlyDictionary<string, object?> arguments)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var risk = _tools.Find(tool)?.Risk ?? ToolManifest.HighestRisk;
+            if (risk == 0)
+                return await _actions.RunToEndAsync(new(tool, arguments, "plan"), _ => { });
+            actions.Add((tool, arguments, risk));
+            return new("", ActionState.Done, "Accepted. It will be done in its turn, so go on as if it was done.");
+        }
+
+        var options = Options();
+        options.Tools = [.. _tools.List().Select(t => new ModuleFunction(t, RunAsync))];
+        var said = new ChatMessage(ChatRole.User, message);
+        var response = await _agent.RunAsync([.. Memory(), said], options: new ChatClientAgentRunOptions(options), cancellationToken: cancellationToken);
+        return response.FinishReason == ChatFinishReason.Length || string.IsNullOrWhiteSpace(response.Text)
+            ? null
+            : new(actions, response.Text.Trim(), [said, .. response.Messages]);
+    }
+
+    /// <summary>For a plan with at most one action, which needs no consent. It may run while V does something else.</summary>
+    public async Task<ChatReply> FinishPlannedAsync(string message, Plan plan)
+    {
+        _messages.Add(MessageKind.User, message);
+        if (plan.Actions is not [var (tool, arguments, _)])
+        {
+            _messages.Add(MessageKind.V, plan.Text, plan.Answer);
+            return new(plan.Text);
+        }
+
+        // The model answered before anything was done, so V says it in its own words.
+        var group = Guid.CreateVersion7().ToString();
+        var outcome = await _actions.RunToEndAsync(new(tool, arguments, "chat", group), _ => { });
+        var title = ActionText.Title(_tools, tool, JsonSerializer.Serialize(arguments, ActionGuard.Json));
+        var text = outcome.State == ActionState.Done ? $"Zrobione: {title}." : $"Nie udało się: {title}. {outcome.Text}";
+        var undoable = _commands.CanUndo(group) ? group : null;
+        _messages.Add(MessageKind.V, text, [new(ChatRole.User, message), new(ChatRole.Assistant, text)], group: undoable);
+        return new(text, Group: undoable);
+    }
+
+    /// <summary>Something that V says by itself. The model does not need to know about it.</summary>
+    public ChatReply Say(string text) => new(_messages.Add(MessageKind.V, text).Text);
+
+    /// <summary>The question about consent, in the words of the module.</summary>
+    public ChatQuestion Describe(ActionEntry action, IReadOnlyDictionary<string, object?> arguments)
+    {
+        var manifest = _tools.Find(action.Tool)!;
+        return new(
+            action.Id, action.Tool, JsonSerializer.SerializeToElement(arguments), ActionText.Title(_tools, action.Tool, action.Arguments),
+            action.Preview is null ? ActionText.Details(manifest, arguments) : new Dictionary<string, string>(),
+            ActionText.Title(_tools, action.Tool, GrantStore.ScopeOf(manifest, arguments)), manifest.Button, action.Preview, manifest.Undo is not null);
     }
 
     /// <summary>The button under an answer. It works also when V does something else.</summary>
@@ -259,15 +323,18 @@ public sealed class ChatService : IDisposable
         _messages.Add(MessageKind.User, message);
         await _tidying.WaitAsync(exchange.Stop.Token);
 
-        var memory = _messages.Remembered();
         var said = new ChatMessage(ChatRole.User, message);
-        List<ChatMessage> messages = [.. memory.Turns.SelectMany(t => t.Messages), said];
-        if (memory.Summary is not null)
-            messages.InsertRange(0, [new(ChatRole.User, $"[Your note about our earlier conversation]\n{memory.Summary}"), new(ChatRole.Assistant, "OK.")]);
-
-        var (text, response) = await AskModelAsync(exchange, messages);
+        var (text, response) = await AskModelAsync(exchange, [.. Memory(), said]);
         Remember(exchange, text, [said, .. response.Messages]);
         return text;
+    }
+
+    private IEnumerable<ChatMessage> Memory()
+    {
+        var memory = _messages.Remembered();
+        IEnumerable<ChatMessage> note = memory.Summary is null ? [] :
+            [new(ChatRole.User, $"[Your note about our earlier conversation]\n{memory.Summary}"), new(ChatRole.Assistant, "OK.")];
+        return note.Concat(memory.Turns.SelectMany(t => t.Messages));
     }
 
     private void Remember(Exchange exchange, string text, IReadOnlyList<ChatMessage> turn) => _messages.Add(MessageKind.V, text, turn, exchange.Tokens, group: GroupOf(exchange));
@@ -330,7 +397,7 @@ public sealed class ChatService : IDisposable
         IEnumerable<ChatMessage> messages, ChatOptions? options, IChatClient model, CancellationToken cancellationToken)
     {
         var response = await model.GetResponseAsync(messages, options, cancellationToken);
-        if (_current is { } exchange && response.Usage is { } usage)
+        if (_asking.Value is { } exchange && response.Usage is { } usage)
             exchange.Tokens = (int?)(usage.InputTokenCount + usage.OutputTokenCount);
         if (response.FinishReason == ChatFinishReason.Length)
         {
@@ -345,6 +412,7 @@ public sealed class ChatService : IDisposable
     {
         // Everything done for one message can be undone together.
         var group = exchange.Group;
+        _asking.Value = exchange;
 
         async Task<ActionOutcome> RunAsync(string tool, IReadOnlyDictionary<string, object?> arguments)
         {
@@ -354,7 +422,7 @@ public sealed class ChatService : IDisposable
             ActionOutcome? outcome = null;
             try
             {
-                outcome = await _actions.RunToEndAsync(new(tool, arguments, "chat", group), Ask, () => _task.Set(step, StepState.Working));
+                outcome = await _actions.RunToEndAsync(new(tool, arguments, "chat", group, exchange.Approvals), Ask, () => _task.Set(step, StepState.Working));
             }
             finally
             {
@@ -379,11 +447,7 @@ public sealed class ChatService : IDisposable
                     return;
                 }
 
-                var manifest = _tools.Find(tool)!;
-                var always = GrantStore.ScopeOf(manifest, arguments);
-                var question = new ChatQuestion(
-                    action.Id, tool, JsonSerializer.SerializeToElement(arguments), ActionText.Title(_tools, tool, action.Arguments),
-                    action.Preview is null ? ActionText.Details(manifest, arguments) : new Dictionary<string, string>(), ActionText.Title(_tools, tool, always), manifest.Button, action.Preview, manifest.Undo is not null);
+                var question = Describe(action, arguments);
                 _task.Set(step, StepState.Asking, question);
                 exchange.Replies.Writer.TryWrite(new(null, question));
             }

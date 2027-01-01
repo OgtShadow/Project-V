@@ -127,6 +127,37 @@ public sealed class ActionGuardTests : IDisposable
         Assert.Equal(["t_read", "t_apply"], _tools.Calls);
     }
 
+    [Theory]
+    [InlineData("same", true)]
+    [InlineData("other", false)] // one file more, and the text shows only the first three
+    public async Task Consent_in_advance_counts_for_the_same_plan_with_another_number(string later, bool covered)
+    {
+        _tools.Manifest["t_apply"] = new(2, Scope: ["folder"], Preview: "t_read");
+        CallToolResult Shown(string plan)
+        {
+            var result = Result("3 pliki");
+            result.Meta = new JsonObject { [ToolManifest.FingerprintMetadataKey] = plan };
+            return result;
+        }
+
+        Dictionary<string, object?> Plan(int number) => new() { ["plan"] = number, ["folder"] = "Pobrane" };
+        _tools.Answer = _ => Shown("same");
+        _user.Answers.Enqueue(Answer.Once);
+        var (allowed, approval) = await _guard.AskAheadAsync(new("t_apply", Plan(1), "queue"), _ => { });
+        Assert.True(allowed);
+        Assert.Empty(_journal.Latest(10));
+        Assert.DoesNotContain("t_apply", _tools.Calls);
+
+        _tools.Answer = _ => Shown(later);
+        List<Approval> approvals = [approval!];
+        var outcome = await _guard.RunAsync(new("t_apply", Plan(2), "chat", null, approvals));
+        Assert.Equal(covered ? ActionState.Done : ActionState.Declined, outcome.State);
+        Assert.Equal(covered ? 1 : 2, _user.Questions);
+
+        // Used once.
+        Assert.Equal(ActionState.Declined, (await _guard.RunAsync(new("t_apply", Plan(3), "chat", null, covered ? approvals : []))).State);
+    }
+
     [Fact]
     public async Task Action_that_cannot_be_shown_is_not_asked_about()
     {

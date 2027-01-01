@@ -42,10 +42,8 @@ public static class Endpoints
         {
             if (decision.Answer is not { } answer)
                 return Results.BadRequest(new { Error = "answer: once, always albo no" });
-            if (journal.Find(id) is null)
-                return Results.NotFound();
-            return await actions.AnswerAsync(id, answer) is { } outcome
-                ? Results.Ok(outcome)
+            return await actions.AnswerAsync(id, answer) is { } outcome ? Results.Ok(outcome)
+                : journal.Find(id) is null ? Results.NotFound()
                 : Results.Conflict(new { Error = "To działanie nie czeka na odpowiedź." });
         });
 
