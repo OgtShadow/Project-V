@@ -21,6 +21,10 @@ const env = {
   PROJECTV_MODULES: join(root, 'artifacts', 'modules'),
   WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9333',
 };
+// The files module must not see the real folders of the user.
+mkdirSync(join(data, 'modules', 'files'), { recursive: true });
+for (const name of ['Pobrane', 'OneDrive']) mkdirSync(join(data, 'trial', name), { recursive: true });
+writeFileSync(join(data, 'modules', 'files', 'folders.json'), JSON.stringify({ Pobrane: join(data, 'trial', 'Pobrane'), OneDrive: join(data, 'trial', 'OneDrive') }));
 const sleep = ms => new Promise(done => setTimeout(done, ms));
 const results = [];
 const note = (ok, what, detail = '') => {
