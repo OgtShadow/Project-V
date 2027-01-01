@@ -1,0 +1,495 @@
+# Architektura Project V
+
+Architektura etapu 1 jest przyjęta ([decyzja 0015](decyzje/0015-architektura-i-plan-etapu-1.md)). **Propozycją** pozostają rozwiązania dla dalszych etapów, struktura repozytorium z rozdziału 9 i miejsca oznaczone tym słowem. Źródłem diagramów są bloki PlantUML w tym pliku. GitHub ich nie rysuje, dlatego w `diagramy/` leżą wygenerowane z nich podglądy SVG (`plantuml -tsvg -o diagramy architektura.md`).
+
+## 1. Komponenty
+
+Podgląd: [komponenty.svg](diagramy/komponenty.svg)
+
+```plantuml
+@startuml komponenty
+!pragma layout smetana
+skinparam componentStyle rectangle
+skinparam shadowing false
+title Project V: komponenty
+actor "Użytkownik" as U
+package "Węzeł V (program w Windows)" {
+  [Klienci: konsola, okno, głos] as CLI
+  [Host modułów pulpitu] as NH
+  [Programy] as APPS
+  [Pliki] as FILES
+  [Muzyka] as MEDIA
+}
+package "Docker" {
+  package "Kontener rdzenia" {
+    [Orkiestrator] as ORCH
+    [Szybka ścieżka] as FAST
+    [Harmonogram] as SCHED
+    [Pamięć] as MEM
+    [Strażnik i zgody] as GUARD
+    [Rejestr modułów] as REG
+    [Dziennik działań] as LOG
+    [Dziennik cofania] as UNDO
+    [Przypomnienia] as REM
+    [Dom] as HOME
+  }
+  database "SQLite\n(wolumen)" as DB
+}
+[Ollama\n(Windows lub kontener)] as LLM
+U --> CLI
+CLI --> ORCH
+NH --> APPS
+NH --> FILES
+NH --> MEDIA
+ORCH --> FAST
+ORCH --> MEM
+ORCH --> LLM
+ORCH --> GUARD
+FAST --> GUARD
+SCHED --> GUARD
+GUARD --> REG
+GUARD --> LOG
+GUARD --> UNDO
+REG --> REM
+REG --> HOME
+REG <--> NH : narzędzia
+LOG --> DB
+UNDO --> DB
+MEM --> DB
+SCHED --> DB
+@enduml
+```
+
+System ma dwie części, bo kontener nie ma dostępu do pulpitu Windows i nie otworzy w nim programu:
+
+- **Rdzeń w Dockerze.** Rozmowa, zgody, dzienniki, pamięć i moduły, które nie potrzebują pulpitu, np. przypomnienia, dom i pogoda.
+- **Węzeł V w Windows.** Mały program z oknem i modułami, które muszą działać na pulpicie: programy, pliki, muzyka, Discord, ekran.
+
+Każdy moduł jest osobnym procesem z jawnym kontraktem w protokole MCP. Ten sam kontrakt obowiązuje po obu stronach, a pole `runsOn` mówi, gdzie moduł działa.
+
+| Komponent | Odpowiedzialność |
+|---|---|
+| **Węzeł V** | łączy komputer z rdzeniem i uruchamia moduły pulpitu |
+| **Klienci** | konsola, okno w zasobniku, głos. Część węzła, tylko wejście i wyjście |
+| **Orkiestrator** | prowadzi rozmowę, wybiera ścieżkę, wywołuje narzędzia |
+| **Szybka ścieżka** | rozpoznaje częste polecenia i rutyny bez modelu |
+| **Strażnik i zgody** | sprawdza poziom ryzyka i stałe zgody, w razie potrzeby pyta |
+| **Dziennik działań** | zapisuje każde działanie, także odrzucone i nieudane |
+| **Dziennik cofania** | osobna lista działań, które da się cofnąć |
+| **Harmonogram** | przypomnienia, zadania cykliczne, reakcje na zdarzenia |
+| **Pamięć** | fakty i preferencje, które użytkownik może przejrzeć i usunąć |
+| **Rejestr modułów** | zbiera narzędzia modułów z rdzenia i z węzłów, sprawdza kontrakt, pilnuje limitów czasu |
+| **Moduły** | konkretne możliwości: programy, pliki, muzyka i dalsze |
+
+**Dlaczego węzeł nie jest usługą Windows?** Usługi działają w odizolowanej sesji i nie otworzą okna na pulpicie użytkownika. Węzeł jest więc zwykłym programem startującym po zalogowaniu.
+
+**Komunikacja.** To węzeł łączy się z rdzeniem, a nie odwrotnie, więc na Windowsie nic nie nasłuchuje. Kontener wystawia jeden port, tylko na adresie `127.0.0.1` i za tokenem. Moduły rozmawiają ze swoim hostem przez MCP po stdio.
+
+**Kolejne urządzenia.** Rdzeń może przyjąć kilka węzłów. Drugi komputer dostanie wtedy tylko węzeł, a polecenie „otwórz Spotify na laptopie” trafi we właściwe miejsce. Wymaga to wystawienia portu w sieci domowej i szyfrowania, więc zaplanujemy to osobno.
+
+## 2. Przebieg polecenia
+
+Podgląd: [polecenie.svg](diagramy/polecenie.svg)
+
+```plantuml
+@startuml polecenie
+skinparam shadowing false
+title Przebieg polecenia: „posprzątaj pobrane”
+actor "Użytkownik" as U
+participant "Klient" as C
+participant "Orkiestrator" as O
+participant "Szybka ścieżka" as F
+participant "Ollama" as M
+participant "Strażnik" as G
+participant "Pliki (MCP)" as S
+database "Dziennik działań" as L
+database "Dziennik cofania" as UN
+U -> C : „posprzątaj pobrane”
+C -> O : polecenie
+O -> F : znana fraza?
+F --> O : nie
+O -> M : rozmowa + pasujące narzędzia
+M --> O : plan_cleanup(Pobrane)
+O -> G : plan_cleanup
+note right of G : poziom 0: odczyt
+G -> S : plan_cleanup
+S --> G : plan 17: 84 pliki
+G -> L : zapis
+G --> O : plan 17
+O -> M : wynik narzędzia
+M --> O : apply_plan(17)
+O -> G : apply_plan(17)
+note right of G : poziom 2, brak stałej zgody
+G -> C : podgląd planu i pytanie
+C -> U : „Przenieść 84 pliki?”
+alt zgoda
+  U -> C : tak
+  C -> G : zgoda na plan 17
+  G -> L : zapis zamiaru
+  G -> S : apply_plan(17)
+  S --> G : wynik i sposób cofnięcia
+  G -> L : zapis wyniku
+  G -> UN : wpis „cofnij plan 17”
+  G --> O : gotowe
+else odmowa lub brak odpowiedzi
+  C -> G : odmowa
+  G -> L : zapis odmowy
+  G --> O : nie wykonano
+end
+O -> M : wynik
+M --> O : odpowiedź
+O --> C : odpowiedź
+C --> U : podsumowanie tego, co faktycznie zrobiono
+@enduml
+```
+
+## 3. Bezpieczeństwo
+
+### Poziomy ryzyka i zgody
+
+Ustalone: pytanie przed działaniem nieodwracalnym to uprawnienie, które użytkownik może nadać zadaniu na stałe.
+
+| Poziom | Co obejmuje | Zachowanie | Przykład |
+|---|---|---|---|
+| 0 | odczyt | od razu | pogoda, wolne miejsce na dysku |
+| 1 | odwracalne | od razu, z wpisem w dzienniku cofania | ścisz muzykę, otwórz program |
+| 2 | nieodwracalne lub masowe | pytanie, chyba że jest stała zgoda | zamknij program, uporządkuj 84 pliki |
+
+Przy pytaniu są trzy odpowiedzi: **tak, tym razem**, **tak, zawsze dla tego zadania** i **nie**. Stała zgoda:
+
+- dotyczy konkretnego zadania: narzędzia z zakresem (np. `files_apply_plan` tylko w folderze Pobrane) albo całej rutyny;
+- jest widoczna na liście i można ją odwołać poleceniem „pokaż zgody”;
+- nadaje ją wyłącznie użytkownik w oknie lub konsoli. Model nie ma do tego narzędzia;
+- nie wyłącza dziennika.
+
+Podgląd: [dzialanie.svg](diagramy/dzialanie.svg)
+
+```plantuml
+@startuml dzialanie
+!pragma layout smetana
+skinparam shadowing false
+hide empty description
+title Cykl życia działania
+state "Zgłoszone" as Z
+state "Ocenione" as O
+state "Czeka na zgodę" as C
+state "Wykonywane" as W
+state "Odrzucone" as X
+state "Wykonane" as D
+state "Nieudane" as E
+state "Cofnięte" as R
+[*] --> Z
+Z --> O : strażnik sprawdza\npoziom i zgody
+O --> W : poziom 0 lub 1,\nalbo stała zgoda
+O --> C : poziom 2\nbez stałej zgody
+C --> W : tak, tym razem\nlub zawsze
+C --> X : nie lub brak odpowiedzi
+W --> D : sukces
+W --> E : błąd lub limit czasu
+D --> R : „cofnij”,\njeśli odwracalne
+@enduml
+```
+
+### Połączenia sieciowe
+
+Ustalone: V nie pyta o zgodę na zwykłe połączenia, np. sprawdzenie pogody. Zasada dotyczy umiaru: z sieci korzysta tylko to zadanie, które jej potrzebuje.
+
+- Moduł, który łączy się z internetem, wymienia adresy w `module.json`. To informacja dla osoby przeglądającej kod, a nie pytanie do użytkownika.
+- Moduł wysyła tylko to, czego wymaga zadanie. Do pogody wystarczy miejscowość.
+- Połączenia przychodzące powstają tylko tam, gdzie zadanie ich wymaga. Jedyny zaplanowany port to połączenie węzła z rdzeniem na `127.0.0.1`.
+- Ollama domyślnie [słucha tylko na 127.0.0.1](https://docs.ollama.com/faq). Jej funkcje chmurowe wyłączymy ustawieniem `OLLAMA_NO_CLOUD=1`.
+
+### Reguły
+
+- **Poziom zapisuje się w `module.json`, a nie ustala go model ani serwer MCP.** Plik przechodzi przegląd w pull requeście, a użytkownik może poziom zmienić w swojej konfiguracji. Narzędzie bez poziomu dostaje 2. Prototyp ufa dziś oznaczeniu „tylko odczyt” podawanemu przez serwer, więc zmieniamy to w etapie 1.
+- **Zgoda dotyczy dokładnie pokazanego działania.** Jeśli od podglądu zmieniły się argumenty, V pyta ponownie.
+- **Obca treść a stałe zgody.** Gdy model czyta treść dokumentu lub strony, może tam trafić na ukryte polecenie. W takim zadaniu stała zgoda na pojedyncze narzędzie nie działa i V pyta. Nie dotyczy to rutyn, które mają ustalone kroki, ani prostych danych, takich jak pogoda.
+- **Foldery z listy.** Moduł plików działa tylko w dozwolonych folderach. Usuwanie oznacza Kosz.
+- **Bez uprawnień administratora.** Węzeł i moduły działają na zwykłym koncie.
+
+## 4. Moduły
+
+Ustalone: moduły są od siebie niezależne, najwyżej udostępniają sobie narzędzia, a każdy ma własną gałąź, dokumentację i testy.
+
+### Zasady niezależności
+
+1. Moduł zależy tylko od małej biblioteki `ProjectV.ModuleSdk`. Nie zna rdzenia ani innych modułów.
+2. Moduł nie czyta danych innego modułu i nie wywołuje go bezpośrednio. Narzędzia trafiają do wspólnego rejestru w rdzeniu.
+3. Narzędzia różnych modułów zwykle łączy model albo rutyna. Gdy moduł sam potrzebuje cudzego narzędzia, wpisuje je w `uses` i prosi o wywołanie rdzeń, nigdy drugi moduł. Każde wywołanie przechodzi przez strażnika i dziennik. Mechanizm `uses` powstanie dopiero z pierwszym modułem, który go potrzebuje.
+4. Usunięcie lub awaria modułu nie psuje pozostałych. Znikają tylko jego narzędzia, a moduł, który ich używał, zgłasza brak i działa dalej.
+
+### Co składa się na moduł
+
+```text
+modules/<nazwa>/module.json     kontrakt
+modules/<nazwa>/src/            kod
+modules/<nazwa>/tests/          testy
+docs/umiejetnosci/<nazwa>.md    dokumentacja
+```
+
+### Plik module.json
+
+```json
+{
+  "name": "files",
+  "version": "1.0.0",
+  "description": "Wyszukiwanie i porządkowanie plików",
+  "runsOn": "desktop",
+  "command": "ProjectV.Modules.Files",
+  "timeoutSeconds": 30,
+  "network": [],
+  "uses": [],
+  "folders": ["%USERPROFILE%\\Downloads"],
+  "tools": {
+    "files_find": { "risk": 0 },
+    "files_plan_cleanup": { "risk": 0 },
+    "files_apply_plan": { "risk": 2, "undo": "files_undo_plan" },
+    "files_undo_plan": { "risk": 1 }
+  }
+}
+```
+
+- Nazwa narzędzia zaczyna się od nazwy modułu, więc nie ma kolizji.
+- `runsOn` ma wartość `core` (kontener rdzenia) albo `desktop` (węzeł w Windows). Domyślnie `core`, bo taki moduł łatwiej wdrożyć.
+- `network` to lista adresów, z którymi moduł się łączy, np. `["api.example.org"]`.
+- `undo` wskazuje narzędzie tego samego modułu. Po udanym działaniu moduł zwraca w metadanych wyniku (`projectv/undo`) argumenty potrzebne do cofnięcia. Trafiają one do dziennika cofania, a model ich nie widzi. Moduł, który zmienia wiele rzeczy naraz, zapisuje dane do cofnięcia przed każdą zmianą, więc po awarii w połowie da się odwrócić to, co już zrobił.
+- Para `files_plan_cleanup` i `files_apply_plan` to wzorzec dla większych zmian. Pierwsze narzędzie tylko liczy i zwraca identyfikator planu, drugie wykonuje dokładnie ten plan. Model nie przepisuje listy 84 plików, więc nie może się w niej pomylić.
+
+### Dodanie modułu
+
+Podgląd: [modul.svg](diagramy/modul.svg)
+
+```plantuml
+@startuml modul
+skinparam shadowing false
+title Dodanie nowego modułu
+start
+:Wpis w docs/plan.md:\ncel, narzędzia, kryteria;
+if (użytkownik zaakceptował?) then (nie)
+  :Poprawa planu albo odłożenie;
+  stop
+else (tak)
+endif
+:Gałąź modul/<nazwa> z main;
+:Szkielet z szablonu:\nkontrakt, kod, testy, dokument;
+:Kod, testy i dokumentacja;
+:Wspólne testy kontraktu;
+:Próba na komputerze docelowym;
+:Pull request: jeden moduł;
+:Przegląd i scalenie przez użytkownika;
+:Rejestr sam wykrywa moduł\npo ponownym uruchomieniu;
+stop
+@enduml
+```
+
+Jeśli nowy moduł wymaga zmiany w rdzeniu, to znak, że kontraktowi czegoś brakuje. Taką zmianę planujemy i scalamy wcześniej, na osobnej gałęzi `core/<temat>`.
+
+### Wspólne testy kontraktu
+
+Każdy moduł przechodzi ten sam zestaw: poprawny `module.json`, zgodność listy narzędzi z kodem, nazwy i opisy, poziomy ryzyka, działające `undo`, start bez innych modułów, brak otwartych portów oraz obecność testów i dokumentacji.
+
+Cudze moduły na razie nie są dopuszczone. Zwykły proces ma uprawnienia użytkownika, więc najpierw potrzebna byłaby izolacja procesu.
+
+## 5. Dane
+
+Baza SQLite leży w nazwanym wolumenie Dockera, czyli poza repozytorium i poza OneDrive. Do przenosin na inne urządzenie służy kopia wolumenu. Węzeł trzyma w `%LOCALAPPDATA%\ProjectV` tylko swoją konfigurację i token.
+
+| Tabela | Najważniejsze pola |
+|---|---|
+| `message` | rozmowa, autor, treść, czas |
+| `action` | identyfikator korelacji, źródło, narzędzie, argumenty, poziom, decyzja, wynik |
+| `undo_entry` | działanie, którego dotyczy, narzędzie i argumenty cofnięcia, grupa, stan: dostępne, cofnięte, nieaktualne |
+| `grant` | zadanie, zakres, kiedy nadano, czy odwołano |
+| `memory` | treść, skąd pochodzi, kiedy zapisano |
+| `schedule` | termin lub reguła, działanie, ostatnie wykonanie |
+| `routine` | nazwa, frazy wywołujące, lista kroków |
+
+### Dwa dzienniki
+
+Ustalone: do dziennika trafia wszystko, a działania odwracalne mają osobny dziennik. Działanie nieodwracalne ma więc tylko wpis w `action`, a odwracalne także w `undo_entry`. Propozycja działania:
+
+- „Cofnij” odwraca ostatnie dostępne działanie, a „cofnij tryb pracy” całą grupę, od ostatniego kroku.
+- Cofnięcie to też działanie, więc ma własny wpis w dzienniku.
+- Przed cofnięciem moduł sprawdza, czy stan się nie zmienił. Jeśli plik w międzyczasie przeniesiono, V mówi o tym i niczego nie nadpisuje.
+
+### Przechowywanie
+
+Nagrań głosu nie zapisujemy. Rozmowy usuwamy po 30 dniach, a okres można zmienić. Pamięć zapisuje się tylko na polecenie albo po potwierdzeniu.
+
+## 6. Wdrożenie
+
+Podgląd: [wdrozenie.svg](diagramy/wdrozenie.svg)
+
+```plantuml
+@startuml wdrozenie
+!pragma layout smetana
+skinparam shadowing false
+title Wdrożenie docelowe
+node "Komputer z Windows" as PC {
+  node "Sesja użytkownika" as S {
+    [Węzeł V: okno, głos] as N
+    [Moduły pulpitu] as DM
+  }
+  node "Docker Desktop" as D {
+    [Kontener rdzenia\n+ moduły core] as V
+    database "Wolumen z danymi" as DB
+    [Kontener Ollama\n(opcjonalny)] as OC
+  }
+  [Ollama w Windows\n(obecnie)] as OL
+}
+node "Urządzenie stale włączone\n(etap 5)" as HAB {
+  [Home Assistant] as HA
+}
+N --> DM : MCP / stdio
+N --> V : 127.0.0.1, token
+V --> DB
+V --> OL : HTTP
+V ..> OC : albo
+V --> HA : MCP / HTTP
+@enduml
+```
+
+**Nowe urządzenie** wymaga dwóch kroków: `docker compose up -d` dla rdzenia i uruchomienia węzła. Dwa warianty modelu:
+
+| Wariant | Kiedy |
+|---|---|
+| Ollama zainstalowana w Windows | obecny komputer, bo już tam działa |
+| Ollama jako dodatkowy kontener w tym samym `docker-compose.yml` | nowe urządzenie. Na Windowsie karta w kontenerze [wymaga NVIDII i WSL 2](https://docs.docker.com/desktop/features/gpu/) |
+
+Obu naraz nie uruchamiamy, bo zajmują ten sam port i kartę.
+
+**Cena Dockera.** Docker Desktop musi działać w tle i zajmuje pamięć RAM, a do V dochodzi połączenie między rdzeniem i węzłem. W zamian rdzeń uruchamia się wszędzie tak samo i zadziała też na Linuksie lub domowym serwerze. Gdy rdzeń nie działa, węzeł mówi o tym wprost.
+
+## 7. Technologie
+
+| Obszar | Wybór | Uzasadnienie i status |
+|---|---|---|
+| Język | C# / .NET 10 | język dotychczasowego kodu |
+| Agent | Microsoft Agent Framework | ma [wbudowane potwierdzanie narzędzi](https://learn.microsoft.com/en-us/agent-framework/agents/tools/tool-approval), użyty w etapie 1 |
+| Moduły | MCP, oficjalne SDK dla C# | użyte w etapie 1 |
+| Model | przez Ollamę, na start Qwen3.5 9B | patrz [wybór modelu](#wybór-modelu) |
+| Wdrożenie | Docker Compose i osobny węzeł | rdzeń w kontenerze, pulpit poza nim |
+| Dane | SQLite | jeden plik, bez serwera |
+| Okno i zasobnik | WPF | dojrzałe i natywne dla Windows; do potwierdzenia w etapie 2 |
+| Mowa na tekst | Parakeet TDT 0.6B v3 lub Whisper large-v3 | patrz niżej |
+| Tekst na mowę | Piper | [cztery polskie głosy](https://huggingface.co/rhasspy/piper-voices/tree/7fb40b320b8e58e32cd7a345137cced4610b0c46/pl/pl_PL); wybór na słuch |
+| Uruchamianie mowy | sherpa-onnx | [pakiet dla .NET](https://www.nuget.org/packages/org.k2fsa.sherpa.onnx), więc może obejdzie się bez Pythona; do sprawdzenia w etapie 4 |
+| Słowo wybudzające | openWakeWord przez NanoWakeWord | [działa offline w .NET i przyjmuje własne modele](https://www.nuget.org/packages/NanoWakeWord). Polskie słowo trzeba wytrenować, jakość nieznana |
+| Discord | lokalne RPC Discorda | [pozwala dołączyć do kanału głosowego](https://docs.discord.com/developers/topics/rpc). Aplikacja bez zatwierdzenia działa tylko dla kont z listy testerów, więc trzeba założyć własną aplikację i dodać do niej swoje konto |
+| Dom | Home Assistant, serwer MCP | [adres „Device control” sięga tylko do urządzeń udostępnionych asystentom i nie wymaga konta administratora](https://www.home-assistant.io/integrations/mcp%5Fserver/). Nasz klient musi obsłużyć logowanie OAuth |
+
+### Wybór modelu
+
+Qwen nie jest rodziną tylko do programowania. Do kodu służą osobne modele z dopiskiem „Coder”, a zwykły Qwen3.5 to model ogólny. Dla V liczą się trzy rzeczy: trafny wybór narzędzia, rozumienie polskiego i rozmiar, który zostawi miejsce na kontekst.
+
+| Model | Rozmiar w Ollamie | Za | Przeciw |
+|---|---|---|---|
+| **Qwen3.5 9B** | ok. 6,6 GB | [66,1 w BFCL v4 i 79,1 w TAU2, testach używania narzędzi](https://huggingface.co/unsloth/Qwen3.5-9B-GGUF) (wyniki producenta); rozumie obraz; już jest na komputerze | jakość polskiego niesprawdzona |
+| **Bielik 11B v3.1** | [6,7 GB](https://ollama.com/SpeakLeash/bielik-11b-v3.1-instruct) | polski model, obsługuje narzędzia, Apache 2.0 | nie znaleziono wyników dla narzędzi; kontekst 32 tys. tokenów; karta modelu nie wspomina o obrazie; [osobny regulamin fundacji](https://ekspertodsztucznejinteligencji.pl/blog/bielik-3-1-polski-model-agentowy-dla-firm) trzeba sprawdzić przed wyborem |
+| **Gemma 4 12B** | [8 GB](https://ollama.com/library/gemma4:12b) | obsługuje narzędzia, obraz i dźwięk; Apache 2.0 | nie znaleziono wyników dla narzędzi w tej wielkości |
+| gpt-oss 20B | [14 GB](https://ollama.com/library/gpt-oss) | dobry w narzędziach | zajmuje prawie całą kartę, tylko tekst |
+
+Zaczynamy od Qwen3.5 9B, a w zadaniu 1.7 porównujemy pierwsze trzy na tych samych polskich poleceniach. Nazwa modelu jest w konfiguracji, więc zmiana nie wymaga zmian w kodzie.
+
+### Rozpoznawanie polskiej mowy
+
+W [porównaniu autorów Parakeeta](https://arxiv.org/pdf/2509.14128) żaden model nie wygrywa wszędzie. Odsetek błędnych słów po polsku:
+
+| Zbiór | Parakeet v3 | Whisper large-v3 |
+|---|---|---|
+| FLEURS | 7,31% | **4,74%** |
+| MLS | **7,28%** | 8,88% |
+
+Parakeet jest mniejszy, więc zacząłbym od niego na procesorze, a rozstrzygnął próbą na własnym głosie i mikrofonie.
+
+### Pamięć karty
+
+Model 9B zajmuje według wcześniejszych ustaleń około 6,6 GB, do tego dochodzi kontekst rozmowy. Na karcie 16 GB powinno więc zostać miejsce, ale rzeczywiste zużycie trzeba zmierzyć.
+
+## 8. Testy i jakość
+
+- **Testy jednostkowe i kontraktowe** nie wymagają modelu i działają przy każdej zmianie.
+- **Zestaw poleceń po polsku:** na początek około 50 zdań, z odmianą, potocznym językiem i prośbami, których V ma odmówić. Każde ma oczekiwane narzędzie i argumenty.
+- **Zmiana modelu lub instrukcji** wymaga ponownego przejścia zestawu. Wybieramy po wynikach, a nie po rankingach.
+- **Czas reakcji (cele do sprawdzenia):** szybka ścieżka poniżej 0,3 s, polecenie z jednym narzędziem poniżej 3 s, gdy model jest już w pamięci karty.
+
+## 9. Struktura repozytorium
+
+**Propozycja.** Jedno repozytorium, a w nim każdy moduł w swoim katalogu.
+
+```text
+Project-V/
+├── README.md                     krótki opis i uruchomienie
+├── ProjectV.sln                  wszystkie projekty dla Visual Studio
+├── Directory.Build.props         wspólne ustawienia kompilacji
+├── Directory.Packages.props      wersje bibliotek w jednym miejscu
+├── docker-compose.yml            rdzeń i opcjonalna Ollama
+├── .env.example                  wzór ustawień, bez haseł
+├── .claude/skills/               zasady pracy dla Claude Code
+├── .github/workflows/            testy przy każdym pull requeście
+├── docs/                         dokumentacja i decyzje
+├── src/
+│   ├── ProjectV.Core/            rdzeń, działa w Dockerze
+│   │   ├── Chat/                 rozmowa i model
+│   │   ├── Guard/                poziomy ryzyka i zgody
+│   │   ├── Journal/              dziennik działań i dziennik cofania
+│   │   ├── Modules/              rejestr modułów i węzłów
+│   │   ├── Storage/              baza SQLite
+│   │   └── Dockerfile
+│   ├── ProjectV.Node/            węzeł, program w Windows
+│   ├── ProjectV.ModuleHost/      uruchamianie modułów, wspólne dla rdzenia i węzła
+│   ├── ProjectV.ModuleSdk/       jedyna biblioteka, której potrzebuje moduł
+│   └── ProjectV.Contracts/       format module.json i wiadomości między rdzeniem a węzłem
+├── modules/
+│   ├── _template/                wzór nowego modułu
+│   ├── apps/
+│   │   ├── module.json           kontrakt
+│   │   ├── src/                  kod
+│   │   └── tests/                testy modułu
+│   └── system/
+├── tests/
+│   ├── ProjectV.Core.Tests/
+│   ├── ProjectV.Node.Tests/
+│   ├── ProjectV.ContractTests/   wspólne testy, które przechodzi każdy moduł
+│   └── commands/                 polskie polecenia do sprawdzania modelu
+└── scripts/
+    ├── new-module.ps1            tworzy szkielet modułu
+    └── dev.ps1                   uruchamia rdzeń i węzeł do pracy
+```
+
+### Kto od kogo zależy
+
+Podgląd: [zaleznosci.svg](diagramy/zaleznosci.svg)
+
+```plantuml
+@startuml zaleznosci
+!pragma layout smetana
+skinparam componentStyle rectangle
+skinparam shadowing false
+title Zależności między projektami
+[modules/*] as MOD
+[ModuleSdk] as SDK
+[Core] as CORE
+[Node] as NODE
+[ModuleHost] as HOST
+[Contracts] as CON
+MOD --> SDK
+SDK --> CON
+CORE --> HOST
+NODE --> HOST
+HOST --> CON
+@enduml
+```
+
+Moduł widzi tylko `ModuleSdk`. Rdzeń i węzeł nie mają odwołania do żadnego modułu, a moduły do siebie nawzajem. Pilnuje tego test w `ProjectV.ContractTests`, więc złamanie zasady zatrzyma pull request.
+
+### Zasady
+
+- **Gdzie szukać:** to, co V potrafi, jest w `modules/`, a to, jak działa, w `src/`.
+- **Nowy moduł:** `scripts/new-module.ps1 <nazwa>` tworzy katalog modułu i dokument w `docs/umiejetnosci/`, a projekty dopisuje do `ProjectV.sln`. To jedyny wspólny plik, który zmienia gałąź modułu.
+- **Nazwy:** kod i nazwy plików z kodem po angielsku, dokumentacja po polsku. Katalog modułu, pole `name` i początek nazw narzędzi są takie same, np. `apps` i `apps_open`.
+- **Prywatne ustawienia:** `.env` i `*.local.json` są w `.gitignore`. Baza i dzienniki leżą w wolumenie Dockera, poza repozytorium.
+
+### Zmiany względem obecnego kodu
+
+`src/ProjectV` zmienia nazwę na `src/ProjectV.Core`. Otwieranie programów z prototypu trafia do `modules/apps`. Zrobi to zadanie 1.1 i kolejne z [planu](plan.md).

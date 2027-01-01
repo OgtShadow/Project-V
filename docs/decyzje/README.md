@@ -1,0 +1,21 @@
+# Rejestr decyzji
+
+Są tu tylko decyzje potwierdzone przez użytkownika. Propozycje leżą w [pytaniach](../pytania.md).
+
+| Nr | Decyzja | Stan |
+|---|---|---|
+| [0001](0001-asystent-lokalny.md) | Asystent działa lokalnie, najpierw komputer, potem dom | przyjęta |
+| [0002](0002-projekt-oddzielny.md) | Projekt jest oddzielny od pozostałych | przyjęta |
+| [0003](0003-praca-przez-claude-code.md) | Kod powstaje przez Claude Code na docelowym komputerze | przyjęta |
+| [0004](0004-plan-i-dokumentacja.md) | Najpierw plan całości, ustalenia zawsze w dokumentacji | przyjęta |
+| [0005](0005-system-modulow.md) | Podstawą jest prosty system niezależnych modułów | przyjęta |
+| [0006](0006-dane-i-polaczenia.md) | Dane nie wychodzą bez powodu, a połączeń przychodzących nie tworzymy bez potrzeby | przyjęta |
+| [0007](0007-dwa-dzienniki.md) | Wszystko trafia do dziennika, a działania odwracalne mają osobny | przyjęta |
+| [0008](0008-galaz-dokumentacja-testy.md) | Każdy moduł ma własną gałąź, dokumentację i testy | przyjęta |
+| [0009](0009-tylko-zaplanowana-praca.md) | Nie wykonujemy pracy, która nie była zaplanowana | przyjęta |
+| [0010](0010-podstawy-bez-modelu.md) | Podstawowe funkcje działają bez modelu | przyjęta |
+| [0011](0011-zakres-bez-telefonu.md) | Zakres obejmuje wszystkie proponowane umiejętności poza telefonem | przyjęta |
+| [0012](0012-stale-zgody.md) | Zgoda na działania nieodwracalne to uprawnienie, które można nadać na stałe | przyjęta |
+| [0013](0013-siec-bez-pytania.md) | Z sieci korzystamy z umiarem, ale bez pytania za każdym razem | przyjęta |
+| [0014](0014-docker.md) | Co się da, działa w Dockerze | przyjęta |
+| [0015](0015-architektura-i-plan-etapu-1.md) | Architektura i plan etapu 1 przyjęte | przyjęta |
