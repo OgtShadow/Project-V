@@ -2,12 +2,6 @@
 
 Żadna pozycja z tego pliku nie jest decyzją. Po zgodzie użytkownika istotne trafiają do [rejestru decyzji](decyzje/README.md).
 
-## Do decyzji teraz
-
-| Nr | Pytanie | Rekomendacja |
-|---|---|---|
-| P11 | Czy [struktura repozytorium](architektura.md#9-struktura-repozytorium) pasuje i można zacząć zadanie 1.1? | tak |
-
 ## Propozycje, na których opiera się plan
 
 | Nr | Propozycja | Rozważana alternatywa |

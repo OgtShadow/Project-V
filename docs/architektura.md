@@ -1,6 +1,6 @@
 # Architektura Project V
 
-Architektura etapu 1 jest przyjęta ([decyzja 0015](decyzje/0015-architektura-i-plan-etapu-1.md)). **Propozycją** pozostają rozwiązania dla dalszych etapów, struktura repozytorium z rozdziału 9 i miejsca oznaczone tym słowem. Źródłem diagramów są bloki PlantUML w tym pliku. GitHub ich nie rysuje, dlatego w `diagramy/` leżą wygenerowane z nich podglądy SVG (`plantuml -tsvg -o diagramy architektura.md`).
+Architektura etapu 1 jest przyjęta ([decyzja 0015](decyzje/0015-architektura-i-plan-etapu-1.md)). **Propozycją** pozostają rozwiązania dla dalszych etapów i miejsca oznaczone tym słowem. Źródłem diagramów są bloki PlantUML w tym pliku. GitHub ich nie rysuje, dlatego w `diagramy/` leżą wygenerowane z nich podglądy SVG (`plantuml -tsvg -o diagramy architektura.md`).
 
 ## 1. Komponenty
 
@@ -415,7 +415,7 @@ Model 9B zajmuje według wcześniejszych ustaleń około 6,6 GB, do tego dochodz
 
 ## 9. Struktura repozytorium
 
-**Propozycja.** Jedno repozytorium, a w nim każdy moduł w swoim katalogu.
+Przyjęta ([decyzja 0016](decyzje/0016-struktura-repozytorium.md)). Jedno repozytorium, a w nim każdy moduł w swoim katalogu.
 
 ```text
 Project-V/
@@ -488,7 +488,8 @@ Moduł widzi tylko `ModuleSdk`. Rdzeń i węzeł nie mają odwołania do żadneg
 - **Gdzie szukać:** to, co V potrafi, jest w `modules/`, a to, jak działa, w `src/`.
 - **Nowy moduł:** `scripts/new-module.ps1 <nazwa>` tworzy katalog modułu i dokument w `docs/umiejetnosci/`, a projekty dopisuje do `ProjectV.sln`. To jedyny wspólny plik, który zmienia gałąź modułu.
 - **Nazwy:** kod i nazwy plików z kodem po angielsku, dokumentacja po polsku. Katalog modułu, pole `name` i początek nazw narzędzi są takie same, np. `apps` i `apps_open`.
-- **Prywatne ustawienia:** `.env` i `*.local.json` są w `.gitignore`. Baza i dzienniki leżą w wolumenie Dockera, poza repozytorium.
+- **Katalog `.claude/`** zawiera tylko skille i ustawienia Claude Code. Kopie robocze projektu leżą poza nim.
+- **`.gitignore`** obejmuje wyniki kompilacji, `.env`, `*.local.json`, lokalne bazy i dzienniki. Sprawdzamy go w każdym zadaniu. Baza i dzienniki leżą w wolumenie Dockera, poza repozytorium.
 
 ### Zmiany względem obecnego kodu
 
