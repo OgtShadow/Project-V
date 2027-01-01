@@ -262,9 +262,13 @@ public sealed class ChatService : IDisposable
         if (_messages.Remembered().Tokens > _settings.Context * SummarizeAbove)
             _tidying = Task.Run(SummarizeQuietlyAsync, CancellationToken.None);
 
+        // Together, so that the next message cannot begin in between and get the end of this one.
         lock (_lock)
+        {
             exchange.Answered = true;
-        _task.End(complete, reply);
+            _task.End(complete, reply);
+        }
+
         exchange.Replies.Writer.TryWrite(reply);
         exchange.Replies.Writer.Complete();
 
