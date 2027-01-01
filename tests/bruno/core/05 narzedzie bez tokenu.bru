@@ -1,0 +1,19 @@
+meta {
+  name: narzedzie bez tokenu
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{coreUrl}}/tools/sample_echo
+  body: json
+  auth: none
+}
+
+body:json {
+  { "text": "a" }
+}
+
+assert {
+  res.status: eq 401
+}

@@ -1,0 +1,79 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using ProjectV.Contracts;
+using ProjectV.Core.Api;
+using ProjectV.Core.Guard;
+using ProjectV.Core.Journal;
+using ProjectV.Core.Modules;
+using ProjectV.Core.Storage;
+using ProjectV.ModuleHost;
+
+namespace ProjectV.Core;
+
+/// <param name="DataFolder">Folder of the database.</param>
+/// <param name="Url">Address to listen on. Null leaves it to ASP.NET, as in the container.</param>
+public sealed record CoreSettings(string Token, string DataFolder, Uri OllamaUrl, string? Url)
+{
+    public static CoreSettings FromEnvironment()
+    {
+        static string? Get(string name) => Environment.GetEnvironmentVariable(name) is { Length: > 0 } value ? value : null;
+        var inContainer = Get("DOTNET_RUNNING_IN_CONTAINER") == "true";
+        return new CoreSettings(
+            Get("PROJECTV_TOKEN") ?? "",
+            Get("PROJECTV_DATA") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ProjectV"),
+            new Uri(Get("OLLAMA_BASE_URL") ?? "http://localhost:11434"),
+            inContainer ? null : NodeProtocol.DefaultCoreUrl);
+    }
+}
+
+public static class CoreApp
+{
+    private const long MaxMessage = 4 * 1024 * 1024;
+
+    /// <param name="modules">Modules that run in the core. The caller disposes them.</param>
+    public static WebApplication Build(CoreSettings settings, ModuleRegistry modules)
+    {
+        if (settings.Token.Length < Token.MinimumLength)
+            throw new InvalidOperationException($"PROJECTV_TOKEN musi mieć co najmniej {Token.MinimumLength} znaki. Tworzy go scripts/dev.ps1.");
+
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning);
+        builder.WebHost.ConfigureKestrel(k => k.Limits.MaxRequestBodySize = MaxMessage);
+        if (settings.Url is not null)
+            builder.WebHost.UseUrls(settings.Url);
+
+        builder.Services.ConfigureHttpJsonOptions(o =>
+            o.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false)));
+        builder.Services.AddSignalR(o =>
+        {
+            o.MaximumReceiveMessageSize = MaxMessage;
+            o.KeepAliveInterval = TimeSpan.FromSeconds(5);
+            o.ClientTimeoutInterval = TimeSpan.FromSeconds(15);
+        });
+
+        builder.Services
+            .AddSingleton(settings)
+            .AddSingleton(_ => modules)
+            .AddSingleton(TimeProvider.System)
+            .AddSingleton(new Database(Path.Combine(settings.DataFolder, "projectv.db")))
+            .AddSingleton<ActionJournal>()
+            .AddSingleton<UndoJournal>()
+            .AddSingleton<GrantStore>()
+            .AddSingleton<NodeRegistry>()
+            .AddSingleton<IToolSource, AllTools>()
+            .AddSingleton<UserQuestions>()
+            .AddSingleton<IApprover>(s => s.GetRequiredService<UserQuestions>())
+            .AddSingleton<ActionGuard>()
+            .AddSingleton<WaitingActions>()
+            .AddSingleton<ModelCheck>();
+
+        var app = builder.Build();
+        app.Services.GetRequiredService<ActionJournal>().CloseInterrupted();
+        app.Services.GetRequiredService<UndoJournal>().ReopenInterrupted();
+
+        app.UseToken(settings.Token);
+        app.MapApi();
+        app.MapHub<NodeHub>(NodeProtocol.Path);
+        return app;
+    }
+}

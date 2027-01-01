@@ -28,14 +28,16 @@ public sealed class ActionGuard(
 
     private readonly TimeSpan _answerTimeout = answerTimeout ?? TimeSpan.FromMinutes(5);
 
-    public async Task<ActionOutcome> RunAsync(ActionRequest request, CancellationToken cancellationToken = default)
+    /// <param name="onWaiting">Called when the user has been asked and the action waits for the answer.</param>
+    public async Task<ActionOutcome> RunAsync(
+        ActionRequest request, Action<ActionEntry>? onWaiting = null, CancellationToken cancellationToken = default)
     {
         var tool = tools.Find(request.Tool);
         var action = Record(request, tool);
         if (tool is null)
             return Finish(action, ActionState.Failed, $"Nie ma narzędzia „{request.Tool}”.");
 
-        var decision = await DecideAsync(action, tool, request.Arguments, cancellationToken);
+        var decision = await DecideAsync(action, tool, request.Arguments, onWaiting, cancellationToken);
         return decision switch
         {
             ActionDecision.Declined => Finish(action, ActionState.Declined, "Użytkownik odmówił.", decision),
@@ -93,7 +95,8 @@ public sealed class ActionGuard(
             JsonSerializer.Serialize(request.Arguments, Json), tool?.Risk ?? ToolManifest.HighestRisk);
 
     private async Task<ActionDecision> DecideAsync(
-        ActionEntry action, ToolManifest tool, IReadOnlyDictionary<string, object?> arguments, CancellationToken cancellationToken)
+        ActionEntry action, ToolManifest tool, IReadOnlyDictionary<string, object?> arguments,
+        Action<ActionEntry>? onWaiting, CancellationToken cancellationToken)
     {
         if (tool.Risk < ToolManifest.HighestRisk)
             return ActionDecision.NotNeeded;
@@ -107,7 +110,9 @@ public sealed class ActionGuard(
         Answer answer;
         try
         {
-            answer = await approver.AskAsync(action, waiting.Token).WaitAsync(waiting.Token);
+            var asking = approver.AskAsync(action, waiting.Token);
+            onWaiting?.Invoke(action);
+            answer = await asking.WaitAsync(waiting.Token);
         }
         catch (OperationCanceledException) when (waiting.IsCancellationRequested)
         {

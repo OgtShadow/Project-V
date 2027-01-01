@@ -1,0 +1,19 @@
+meta {
+  name: narzedzie, bledne dane
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{coreUrl}}/tools/sample_echo
+  body: json
+  auth: inherit
+}
+
+body:json {
+  [1, 2]
+}
+
+assert {
+  res.status: eq 400
+}

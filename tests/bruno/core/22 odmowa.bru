@@ -1,0 +1,20 @@
+meta {
+  name: odmowa
+  type: http
+  seq: 22
+}
+
+post {
+  url: {{coreUrl}}/actions/{{actionId}}/decision
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "answer": "no" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.state: eq declined
+}

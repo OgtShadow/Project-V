@@ -1,0 +1,19 @@
+meta {
+  name: decyzja bledna
+  type: http
+  seq: 20
+}
+
+post {
+  url: {{coreUrl}}/actions/{{actionId}}/decision
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "answer": "maybe" }
+}
+
+assert {
+  res.status: eq 400
+}

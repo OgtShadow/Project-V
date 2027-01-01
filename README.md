@@ -25,14 +25,24 @@ rozumienia intencji uzytkownika i wykonywania praktycznych zadan na komputerze i
 
 ## Aktualny status
 
-Etap 1, zadania 1.1 i 1.2. Rdzen znajduje moduly, sprawdza ich `module.json`, uruchamia kazdy jako osobny proces
-i pomija uszkodzone z podaniem powodu. Gotowe sa tez straznik, stale zgody, dziennik dzialan i dziennik cofania,
-ale rozmowa uzyje ich dopiero od zadania 1.4. Rozmowa z modelem i otwieranie Spotify dzialaja na razie po staremu,
-zmienia je kolejne zadania.
+Etap 1, zadania 1.1-1.3. Dziala system modulow, straznik ze stalymi zgodami, dwa dzienniki, rdzen w Dockerze
+i wezel w Windows. Rozmowa z modelem dojdzie w zadaniu 1.4, a otwieranie programow w 1.5. Do tego czasu stara rozmowa
+ze Spotify dziala po poleceniu `dotnet run --project src/ProjectV.Core -- chat`.
+
+## Uruchomienie
+
+Potrzebne: Docker Desktop, .NET SDK 10 i Ollama.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/dev.ps1
+```
+
+Skrypt tworzy `.env` z losowym tokenem, uruchamia rdzen w Dockerze i wezel w tym oknie. `Ctrl+C` zatrzymuje wezel,
+a `docker compose down` rdzen. Dziennik i zgody zostaja w wolumenie Dockera. Port 5780 jest dostepny tylko z tego komputera.
 
 ## Struktura
 
-- `src/` - jak dziala system: rdzen, uruchamianie modulow, biblioteka dla modulow i kontrakt.
+- `src/` - jak dziala system: rdzen, wezel, uruchamianie modulow, biblioteka dla modulow i kontrakt.
 - `modules/` - co system potrafi: kazdy modul w swoim katalogu.
 - `tests/` - testy rdzenia, wspolne testy kontraktu modulow, modul probny i kolekcja Bruno.
 
@@ -42,14 +52,10 @@ zmienia je kolejne zadania.
 dotnet test
 ```
 
-Testy nie wymagaja modelu ani Dockera. Kolekcje `tests/bruno` otwiera sie w aplikacji Bruno, ze srodowiskiem `local`.
+Testy nie wymagaja modelu ani Dockera.
 
-Rdzen szuka modulow w katalogu `modules` obok programu. Inny katalog wskazuje zmienna `PROJECTV_MODULES`, np. na modul probny:
-
-```powershell
-$env:PROJECTV_MODULES = "artifacts/sample-modules"
-dotnet run --project src/ProjectV.Core
-```
+Endpointy sprawdza kolekcja `tests/bruno`. Uruchom `scripts/dev.ps1 -Sample`, czyli wezel z modulem probnym, a potem otworz
+kolekcje w aplikacji Bruno, wybierz srodowisko `local` i uruchom folder `core`. Zapytania dzialaja w podanej kolejnosci.
 
 ## Roadmap
 

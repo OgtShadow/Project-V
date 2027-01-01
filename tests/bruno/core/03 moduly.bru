@@ -1,0 +1,17 @@
+meta {
+  name: moduly
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{coreUrl}}/modules
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body.modules[0].name: eq sample
+  res.body.modules[0].available: eq true
+}

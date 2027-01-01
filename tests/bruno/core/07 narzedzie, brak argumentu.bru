@@ -1,0 +1,20 @@
+meta {
+  name: narzedzie, brak argumentu
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{coreUrl}}/tools/sample_echo
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 200
+  res.body.state: eq failed
+}

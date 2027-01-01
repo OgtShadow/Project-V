@@ -1,0 +1,21 @@
+meta {
+  name: narzedzie
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{coreUrl}}/tools/sample_echo
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "text": "zażółć" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.state: eq done
+  res.body.text: eq zażółć
+}

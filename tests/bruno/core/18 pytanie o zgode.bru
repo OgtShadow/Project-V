@@ -1,0 +1,24 @@
+meta {
+  name: pytanie o zgode
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{coreUrl}}/tools/sample_clear
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "reason": "bruno" }
+}
+
+assert {
+  res.status: eq 202
+  res.body.state: eq waiting
+}
+
+script:post-response {
+  bru.setVar("actionId", res.body.actionId);
+}

@@ -17,6 +17,7 @@ public class DependencyTests
     [InlineData("ProjectV.ModuleSdk", "ProjectV.Contracts")]
     [InlineData("ProjectV.ModuleHost", "ProjectV.Contracts")]
     [InlineData("ProjectV.Core", "ProjectV.ModuleHost")]
+    [InlineData("ProjectV.Node", "ProjectV.ModuleHost")]
     public void Source_projects_reference_only_what_the_architecture_allows(string project, string allowed)
     {
         var references = References(Path.Combine(Repository.Root, "src", project, project + ".csproj"));

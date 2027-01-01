@@ -1,0 +1,20 @@
+meta {
+  name: zgoda na raz
+  type: http
+  seq: 26
+}
+
+post {
+  url: {{coreUrl}}/actions/{{actionId}}/decision
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "answer": "once" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.state: eq done
+}

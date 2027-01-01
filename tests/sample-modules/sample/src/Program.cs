@@ -42,6 +42,13 @@ public static class SampleTools
         return ToolResult.Undoable($"Stored {value}.", new { previous, current = value });
     }
 
+    [McpServerTool(Name = "sample_clear"), Description("Removes the stored value. Cannot be undone.")]
+    public static string Clear(string reason)
+    {
+        File.Delete(ValueFile);
+        return $"Cleared: {reason}.";
+    }
+
     [McpServerTool(Name = "sample_restore"), Description("Restores the previous value, unless it has changed since.")]
     public static CallToolResult Restore(string previous, string current)
     {

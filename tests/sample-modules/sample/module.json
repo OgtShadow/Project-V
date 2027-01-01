@@ -2,6 +2,7 @@
   "name": "sample",
   "version": "1.0.0",
   "description": "Moduł próbny do testów systemu modułów",
+  "runsOn": "desktop",
   "command": "ProjectV.Modules.Sample",
   "timeoutSeconds": 2,
   "tools": {
@@ -11,6 +12,7 @@
     "sample_crash": { "risk": 2 },
     "sample_read": { "risk": 0 },
     "sample_set": { "risk": 1, "undo": "sample_restore" },
-    "sample_restore": { "risk": 1 }
+    "sample_restore": { "risk": 1 },
+    "sample_clear": { "risk": 2, "scope": ["reason"] }
   }
 }

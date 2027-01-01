@@ -1,0 +1,16 @@
+meta {
+  name: dziennik cofania
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{coreUrl}}/undo
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body[0].tool: eq sample_restore
+}

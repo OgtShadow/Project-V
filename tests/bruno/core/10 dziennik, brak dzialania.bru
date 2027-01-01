@@ -1,0 +1,15 @@
+meta {
+  name: dziennik, brak dzialania
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{coreUrl}}/actions/missing
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 404
+}

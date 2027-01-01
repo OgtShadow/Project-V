@@ -1,0 +1,108 @@
+using System.Text.Json;
+using ModelContextProtocol.Protocol;
+using ProjectV.Contracts;
+using ProjectV.Core.Guard;
+using ProjectV.Core.Journal;
+using ProjectV.Core.Modules;
+using ProjectV.ModuleHost;
+
+namespace ProjectV.Core.Api;
+
+public sealed record Decision(Answer? Answer);
+
+public static class Endpoints
+{
+    public static void MapApi(this IEndpointRouteBuilder app)
+    {
+        app.MapGet(Token.PublicPath, async (NodeRegistry nodes, ModelCheck model) =>
+            new { Status = "ok", Model = await model.IsReadyAsync(), Node = nodes.Online });
+
+        app.MapGet("/modules", (ModuleRegistry local, NodeRegistry nodes) => new
+        {
+            Node = nodes.Info is { } node ? new { node.Name, nodes.Online } : null,
+            Modules = local.Modules.Select(m => Describe(m.Manifest, m.Tools, available: true))
+                .Concat((nodes.Info?.Modules ?? []).Select(m => Describe(m.Manifest, m.Tools.Select(ReadTool), nodes.Online))),
+            Failures = local.Failures.Select(f => new NodeModuleFailure(f.Module, f.Reason)).Concat(nodes.Info?.Failures ?? []),
+        });
+
+        app.MapPost("/tools/{name}", async (string name, Dictionary<string, JsonElement> arguments, IToolSource tools, WaitingActions actions) =>
+        {
+            var known = tools.Find(name) is not null;
+            var outcome = await actions.RunAsync(new(name, arguments.ToDictionary(a => a.Key, a => (object?)a.Value), "api"));
+            return Results.Json(outcome, statusCode:
+                !known ? StatusCodes.Status404NotFound
+                : outcome.State == ActionState.Waiting ? StatusCodes.Status202Accepted
+                : StatusCodes.Status200OK);
+        });
+
+        app.MapPost("/actions/{id}/decision", async (string id, Decision decision, WaitingActions actions, ActionJournal journal) =>
+        {
+            if (decision.Answer is not { } answer)
+                return Results.BadRequest(new { Error = "answer: once, always albo no" });
+            if (journal.Find(id) is null)
+                return Results.NotFound();
+            return await actions.AnswerAsync(id, answer) is { } outcome
+                ? Results.Ok(outcome)
+                : Results.Conflict(new { Error = "To działanie nie czeka na odpowiedź." });
+        });
+
+        app.MapGet("/actions", (ActionJournal journal, int? count) => journal.Latest(Math.Clamp(count ?? 50, 1, 500)));
+        app.MapGet("/actions/{id}", (string id, ActionJournal journal) => OrNotFound(journal.Find(id)));
+
+        app.MapGet("/undo", (UndoJournal undo) => undo.Available());
+        app.MapPost("/undo/{id}", async (string id, ActionGuard guard, UndoJournal undo, IHostApplicationLifetime lifetime) =>
+        {
+            if (undo.Find(id) is null)
+                return Results.NotFound();
+            return await guard.UndoAsync(id, lifetime.ApplicationStopping) is { } outcome
+                ? Results.Ok(outcome)
+                : Results.Conflict(new { Error = "Tego działania nie da się już cofnąć." });
+        });
+
+        app.MapGet("/grants", (GrantStore grants) => grants.Active());
+        app.MapDelete("/grants/{id}", (string id, GrantStore grants) => grants.Revoke(id) ? Results.NoContent() : Results.NotFound());
+    }
+
+    private static IResult OrNotFound(object? value) => value is null ? Results.NotFound() : Results.Ok(value);
+
+    private static Tool ReadTool(JsonElement tool) => tool.Deserialize<Tool>(ModelContextProtocol.McpJsonUtilities.DefaultOptions)!;
+
+    private static object Describe(ModuleManifest module, IEnumerable<Tool> tools, bool available) => new
+    {
+        module.Name,
+        module.Version,
+        module.Description,
+        module.RunsOn,
+        Available = available,
+        Tools = tools.Select(t => new
+        {
+            t.Name,
+            t.Description,
+            module.Tools[t.Name].Risk,
+            module.Tools[t.Name].Undo,
+            module.Tools[t.Name].Scope,
+            t.InputSchema,
+        }),
+    };
+}
+
+/// <summary>Tells if Ollama answers. Short, because /health waits for it.</summary>
+public sealed class ModelCheck(CoreSettings settings) : IDisposable
+{
+    private readonly HttpClient _http = new() { BaseAddress = settings.OllamaUrl, Timeout = TimeSpan.FromSeconds(1) };
+
+    public async Task<bool> IsReadyAsync()
+    {
+        try
+        {
+            using var response = await _http.GetAsync("/");
+            return response.IsSuccessStatusCode;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
+        {
+            return false;
+        }
+    }
+
+    public void Dispose() => _http.Dispose();
+}
