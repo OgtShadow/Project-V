@@ -1,0 +1,156 @@
+using Microsoft.Web.WebView2.Core;
+using ProjectV.Client;
+
+namespace ProjectV.Desktop;
+
+/// <summary>Connects the conversation with the bar, the notification, the window and the icon in the tray.</summary>
+internal sealed class DesktopApp : ApplicationContext
+{
+    private readonly Assistant _assistant;
+    private readonly QuickBar _bar = new();
+    private readonly NoticeWindow _notice = new();
+    private readonly ChatWindow _window = new();
+    private readonly NotifyIcon _tray = new() { Text = "V" };
+    private readonly System.Windows.Forms.Timer _slow = new() { Interval = 700 }; // a quick answer needs no "working" before it
+    private AssistantView _shown;
+
+    public event Action<Exception>? Failed;
+
+    public DesktopApp(Assistant assistant)
+    {
+        _assistant = assistant;
+        _shown = assistant.View;
+
+        foreach (var window in new WebWindow[] { _bar, _notice, _window })
+        {
+            window.Command += assistant.Send;
+            window.Answered += (action, answer) =>
+            {
+                _notice.Dismiss();
+                _ = assistant.AnswerAsync(action, answer);
+            };
+            window.WindowWanted += OpenWindow;
+        }
+
+        _slow.Tick += (_, _) =>
+        {
+            _slow.Stop();
+            if (_shown.Status == AssistantStatus.Working && !WindowInUse)
+                _notice.ShowWorking();
+        };
+
+        _tray.Icon = TrayImage.Draw(_shown.Status);
+        _tray.MouseClick += (_, e) =>
+        {
+            if (e.Button == MouseButtons.Left)
+                _bar.Open();
+        };
+        var menu = _tray.ContextMenuStrip = new ContextMenuStrip();
+        menu.Items.Add("Napisz do V", null, (_, _) => _bar.Open());
+        menu.Items.Add("Otwórz okno", null, (_, _) => OpenWindow());
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add("Zakończ", null, (_, _) => Quit());
+    }
+
+    private bool WindowInUse => _window.Visible && Form.ActiveForm == _window;
+
+    public async void Start()
+    {
+        try
+        {
+            var data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ProjectV", "web");
+            var browser = await CoreWebView2Environment.CreateAsync(null, data);
+            browser.BrowserProcessExited += (_, e) =>
+            {
+                if (e.BrowserProcessExitKind == CoreWebView2BrowserProcessExitKind.Failed)
+                    Failed?.Invoke(new InvalidOperationException("przeglądarka, która je rysuje, przestała działać. Uruchom V ponownie."));
+            };
+            await Task.WhenAll(_bar.LoadAsync(browser), _notice.LoadAsync(browser), _window.LoadAsync(browser));
+
+            var ui = SynchronizationContext.Current!;
+            _assistant.Changed += view => ui.Post(_ => Show(view), null);
+            _assistant.Start();
+            _tray.Visible = true;
+            if (!_bar.RegisterShortcut())
+                _notice.ShowAnswer("Skrót Win + Alt + V jest zajęty przez inny program. Pasek otwiera ikona V przy zegarze.");
+        }
+        catch (Exception ex)
+        {
+            Failed?.Invoke(ex);
+        }
+    }
+
+    private void Show(AssistantView view)
+    {
+        var before = _shown;
+        _shown = view;
+        if (view.Status != before.Status)
+            ShowStatus(view.Status);
+
+        _window.Draw(view);
+
+        _slow.Stop();
+        if (view.Status == AssistantStatus.Working)
+            _slow.Start();
+
+        // A question that was answered in the window or has expired must not stay in the corner.
+        if (before.Question is not null && view.Question is null)
+            _notice.Dismiss();
+        if (WindowInUse)
+            return;
+        if (view.Question is { } question)
+        {
+            if (question.ActionId != before.Question?.ActionId)
+                _notice.ShowQuestion(question);
+        }
+        else if (view.Lines.Count > before.Lines.Count && !view.Lines[^1].FromUser)
+        {
+            _notice.ShowAnswer(view.Lines[^1].Text);
+        }
+    }
+
+    private void ShowStatus(AssistantStatus status)
+    {
+        var old = _tray.Icon;
+        _tray.Icon = TrayImage.Draw(status);
+        old?.Dispose();
+        _tray.Text = status switch
+        {
+            AssistantStatus.Ready => "V: gotowy",
+            AssistantStatus.Working => "V: pracuje",
+            AssistantStatus.Asking => "V: czeka na Twoją odpowiedź",
+            AssistantStatus.NoModel => "V: brak modelu",
+            _ => "V: brak połączenia z rdzeniem",
+        };
+    }
+
+    private void OpenWindow()
+    {
+        _bar.Dismiss();
+        _notice.Dismiss();
+        _window.Open();
+    }
+
+    private void Quit()
+    {
+        if (_assistant.Waiting > 0 && MessageBox.Show(
+            $"V nie zaczął jeszcze wszystkich poleceń (czeka: {_assistant.Waiting}). Po zamknięciu programu przepadną. Zakończyć?",
+            "V", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
+            return;
+        ExitThread();
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _tray.Visible = false; // otherwise the icon stays until the mouse goes over it
+            _tray.Dispose();
+            _slow.Dispose();
+            _bar.Dispose();
+            _notice.Dispose();
+            _window.Dispose();
+        }
+        base.Dispose(disposing);
+    }
+}

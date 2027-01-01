@@ -1,0 +1,14 @@
+#notice { border-radius: var(--radius-lg); max-height: 100vh; }
+
+#notice .open {
+  display: flex;
+  gap: var(--space-3);
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  align-items: flex-start;
+}
+#notice .answer { flex: 1; min-height: 0; max-height: 50vh; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+#notice .buttons { justify-content: flex-end; }

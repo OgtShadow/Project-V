@@ -1,0 +1,46 @@
+import { send, receive, element, logo, consent } from './elements.js';
+
+const notice = document.getElementById('notice');
+let timer;
+
+// An answer leaves by itself, later when there is more to read. A question stays until it is answered or expires.
+function leaveAfter(text) {
+  clearTimeout(timer);
+  if (text !== undefined) timer = setTimeout(() => send('hide'), 6000 + 60 * text.length);
+}
+
+function show(...content) {
+  notice.replaceChildren(...content);
+  requestAnimationFrame(() => send('size', { height: Math.ceil(notice.getBoundingClientRect().height) }));
+}
+
+const opening = (...content) => element('button', { class: 'open', title: 'Otwórz okno V', onclick: () => send('window') }, logo(22), ...content);
+
+let shown = '';
+receive({
+  working() {
+    leaveAfter();
+    show(opening(element('span', { class: 'muted' }, 'Pracuję nad tym…')));
+  },
+  answer({ text }) {
+    shown = text;
+    leaveAfter(text);
+    show(
+      opening(element('span', { class: 'answer' }, text)),
+      element('div', { class: 'buttons' }, element('button', { class: 'button', onclick: () => send('hide') }, 'Zamknij')));
+  },
+  question({ question }) {
+    leaveAfter();
+    // A click beside the buttons opens the window, where there is more space.
+    const card = consent(question);
+    card.addEventListener('click', event => event.target.closest('.button') || send('window'));
+    show(card);
+  },
+  hidden() { leaveAfter(); },
+});
+
+// Nobody loses an answer that is being read.
+notice.addEventListener('mouseenter', () => clearTimeout(timer));
+notice.addEventListener('mouseleave', () => notice.querySelector('.answer') && leaveAfter(shown));
+
+document.fonts.ready.finally(() => send('ready'));

@@ -1,0 +1,80 @@
+/* Elements shared by all pages, in the order of docs/styl.md, part 4. */
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { margin: 0; height: 100%; }
+
+body {
+  overflow: hidden;
+  background: transparent;
+  color: var(--color-text);
+  font: var(--weight-regular) var(--text-md)/1.45 var(--font-ui);
+  cursor: default;
+}
+
+button, input { font: inherit; color: inherit; }
+
+:focus-visible { outline: 2px solid var(--color-text); outline-offset: 2px; }
+
+[hidden] { display: none !important; }
+
+.button {
+  min-height: var(--size-control);
+  min-width: var(--size-control);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
+  transition: background var(--motion-fast);
+}
+.button:hover { background: linear-gradient(var(--color-hover), var(--color-hover)), var(--color-surface); }
+
+.button-main { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-on-accent); }
+.button-main:hover { background: linear-gradient(var(--color-hover), var(--color-hover)), var(--color-accent); }
+
+.button-icon { display: grid; place-items: center; width: var(--size-control); padding: 0; }
+
+.buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+.muted { color: var(--color-text-muted); font-size: var(--text-sm); }
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+/* What V wants to do, in the question about consent. */
+.details {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--text-sm);
+}
+.details dt { color: var(--color-text-muted); }
+.details dd { margin: 0; overflow-wrap: anywhere; }
+
+.warning {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-attention-soft);
+  color: var(--color-attention);
+  font-size: var(--text-sm);
+}
+
+.logo { flex: none; display: block; }
+.logo .left { fill: var(--color-accent); }
+.logo .right { fill: var(--color-text); }
+
+/* The star that pulses when V asks. */
+.ask-star { flex: none; fill: var(--color-accent); filter: drop-shadow(0 0 var(--space-1) var(--color-accent)); animation: pulse var(--motion-pulse) ease-in-out infinite alternate; }
+@keyframes pulse { from { opacity: .55; scale: .8; } to { opacity: 1; scale: 1; } }
+
+.consent { display: flex; flex-direction: column; gap: var(--space-3); }
+.consent-title { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }

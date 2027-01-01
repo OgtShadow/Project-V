@@ -30,7 +30,7 @@ public sealed record CoreSettings(string Token, string DataFolder, Uri OllamaUrl
             int.TryParse(Get("OLLAMA_CONTEXT") ?? "32768", out var context) && context > 0
                 ? context
                 : throw new InvalidOperationException("OLLAMA_CONTEXT must be a whole number above zero, e.g. 32768."),
-            inContainer ? null : NodeProtocol.DefaultCoreUrl);
+            inContainer ? null : Get("PROJECTV_CORE_URL") ?? NodeProtocol.DefaultCoreUrl);
     }
 }
 

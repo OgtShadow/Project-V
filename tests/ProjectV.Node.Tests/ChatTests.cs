@@ -8,8 +8,10 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using ProjectV.Client;
 using ProjectV.Contracts;
 using ProjectV.Core;
+using ProjectV.Core.Guard;
 using ProjectV.Core.Journal;
 using ProjectV.ModuleHost;
 using ProjectV.Node;
@@ -103,6 +105,77 @@ public sealed class ChatTests : IAsyncLifetime
         Assert.Contains("sample_echo", _requests.First()["tools"]!.AsArray().Select(t => t!["function"]!["name"]!.ToString()));
         Assert.False((bool)_requests.First()["think"]!);
         Assert.Equal(32768, (int)_requests.First()["options"]!["num_ctx"]!);
+    }
+
+    /// <summary>The same conversation through the client of the window.</summary>
+    private async Task<AssistantView> UntilAsync(Assistant assistant, Func<AssistantView, bool> condition)
+    {
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        while (!condition(assistant.View))
+            await Task.Delay(10, limit.Token);
+        return assistant.View;
+    }
+
+    private static IEnumerable<string> Lines(AssistantView view) => view.Lines.Select(l => (l.FromUser ? "> " : "") + l.Text);
+
+    [Fact]
+    public async Task Window_keeps_one_conversation_and_runs_commands_in_order()
+    {
+        ModelSays("Jeden.");
+        ModelSays("Dwa.");
+        using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
+        using var assistant = new Assistant(chat);
+        assistant.Send("pierwsze");
+        assistant.Send(" ");
+        assistant.Send("drugie");
+        Assert.Equal(2, assistant.Waiting);
+
+        assistant.Start();
+        var view = await UntilAsync(assistant, v => v.Lines.Count == 4);
+
+        Assert.Equal(["> pierwsze", "> drugie", "Jeden.", "Dwa."], Lines(view));
+        Assert.Equal(AssistantStatus.Ready, view.Status);
+        Assert.Equal(0, assistant.Waiting);
+        Assert.Contains("pierwsze", _requests.Last()["messages"]!.AsArray().Select(m => m!["content"]!.ToString()));
+    }
+
+    [Fact]
+    public async Task Window_asks_for_consent_and_an_old_button_answers_nothing()
+    {
+        ModelCalls("sample_clear", new() { ["text"] = "żart" });
+        ModelSays("Zrobione.");
+        using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
+        using var assistant = new Assistant(chat);
+        assistant.Start();
+        assistant.Send("wyczyść");
+
+        var question = (await UntilAsync(assistant, v => v.Question is not null)).Question!;
+        Assert.Equal(AssistantStatus.Asking, assistant.View.Status);
+        Assert.Equal("sample_clear", question.Tool);
+        await assistant.AnswerAsync(question.ActionId, ConsentAnswer.Once);
+        var view = await UntilAsync(assistant, v => v.Status == AssistantStatus.Ready);
+        Assert.Null(view.Question);
+        Assert.Equal("Zrobione.", view.Lines[^1].Text);
+
+        await assistant.AnswerAsync(question.ActionId, ConsentAnswer.Always);
+        Assert.Equal("To pytanie już wygasło.", assistant.View.Lines[^1].Text);
+        Assert.Empty(_core.Services.GetRequiredService<GrantStore>().Active());
+    }
+
+    [Fact]
+    public async Task Window_knows_when_the_core_goes_away()
+    {
+        using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
+        using var assistant = new Assistant(chat);
+        assistant.Start();
+        await UntilAsync(assistant, v => v.Status == AssistantStatus.NoModel); // the scripted Ollama has no start page
+
+        await _core.StopAsync();
+        assistant.Send("jesteś?");
+        var view = await UntilAsync(assistant, v => v.Lines.Count == 2);
+
+        Assert.Equal(AssistantStatus.NoCore, view.Status);
+        Assert.Contains("Nie mam połączenia z rdzeniem", view.Lines[^1].Text);
     }
 
     [Fact]

@@ -1,0 +1,59 @@
+// What all pages have in common: the connection with the program that shows them and a few shared elements.
+const webview = window.chrome.webview;
+
+export const send = (kind, data = {}) => webview.postMessage({ kind, ...data });
+
+/** Calls the handler named like the message. */
+export function receive(handlers) {
+  webview.addEventListener('message', ({ data }) => handlers[data.kind]?.(data));
+}
+
+export const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+/** Text always goes in as text, never as HTML, because the model or a file could have written it. */
+export function element(tag, attributes = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [name, value] of Object.entries(attributes)) {
+    if (name.startsWith('on')) node.addEventListener(name.slice(2), value);
+    else if (value !== false && value !== undefined) node.setAttribute(name, value === true ? '' : value);
+  }
+  node.append(...children);
+  return node;
+}
+
+export function drawing(className, size, viewBox, ...paths) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  for (const [name, value] of Object.entries({ class: className, width: size, height: size, viewBox, 'aria-hidden': true }))
+    svg.setAttribute(name, value);
+  for (const [name, shape] of paths) {
+    const path = document.createElementNS(svg.namespaceURI, 'path');
+    path.setAttribute('class', name);
+    path.setAttribute('d', shape);
+    svg.append(path);
+  }
+  return svg;
+}
+
+export const logo = size => drawing('logo', size, '0 0 26 26', ['left', 'M1 3H8L13 16V24Z'], ['right', 'M25 3H18L13 16V24Z']);
+
+const askStar = () => drawing('ask-star', 22, '0 0 44 44', ['', 'M22 2C23 16 28 21 42 22C28 23 23 28 22 42C21 28 16 23 2 22C16 21 21 16 22 2Z']);
+
+/** The question about consent, the same in the notification and in the window. */
+export function consent(question) {
+  const answer = value => () => send('answer', { actionId: question.actionId, answer: value });
+  const list = values => element('dl', { class: 'details' },
+    ...Object.entries(values).flatMap(([name, value]) => [
+      element('dt', {}, name),
+      element('dd', {}, typeof value === 'string' ? value : JSON.stringify(value)),
+    ]));
+
+  return element('section', { class: 'consent', 'aria-label': 'Pytanie o zgodę' },
+    element('div', { class: 'consent-title' }, element('strong', {}, 'V pyta o zgodę'), askStar()),
+    element('span', {}, question.tool),
+    list(question.arguments),
+    element('span', { class: 'warning' }, 'Tego może się nie dać cofnąć. Bez odpowiedzi pytanie wygaśnie po 5 minutach.'),
+    element('div', { class: 'buttons' },
+      element('button', { class: 'button button-main', onclick: answer('once') }, 'Tak, tym razem'),
+      element('button', { class: 'button', onclick: answer('always'), title: `Zawsze dla: ${JSON.stringify(question.always)}` }, 'Zawsze'),
+      element('button', { class: 'button', onclick: answer('no') }, 'Nie')));
+}

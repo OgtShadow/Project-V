@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+<title>V</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="elements.css">
+<link rel="stylesheet" href="window.css">
+<main id="chat" aria-label="Rozmowa z V">
+  <div id="lines" role="log" tabindex="0" aria-label="Wiadomości"></div>
+  <form id="form">
+    <input id="text" placeholder="Napisz do V" aria-label="Wiadomość do V" autocomplete="off">
+    <button class="button button-main button-icon" aria-label="Wyślij" title="Wyślij"></button>
+  </form>
+  <span id="status" class="muted" role="status"></span>
+</main>
+<script type="module" src="window.js"></script>
+</html>

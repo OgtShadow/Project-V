@@ -1,4 +1,5 @@
-# Starts the core in Docker and the node with the chat on this computer. "exit" or Ctrl+C stops the node.
+# Starts the core in Docker, the node with the chat and the quick bar (Win + Alt + V) on this computer.
+# "exit" or Ctrl+C stops the node and the bar.
 #   scripts/dev.ps1            node with your modules
 #   scripts/dev.ps1 -Sample    node with the sample module, for the Bruno collection
 #   scripts/dev.ps1 -Model x   uses this model from "ollama list", also instead of the one in .env
@@ -40,4 +41,13 @@ Invoke-Step { dotnet build --nologo -v quiet }
 $folder = if ($Sample) { 'sample-modules' } else { 'modules' }
 $env:PROJECTV_TOKEN = $line.Substring('PROJECTV_TOKEN='.Length).Trim()
 $env:PROJECTV_MODULES = Join-Path (Get-Location) "artifacts/$folder"
-dotnet run --no-build --project src/ProjectV.Node
+
+# The bar is a separate program, so its failure does not stop the node. The sample module needs only the console.
+$desktop = $null
+if (-not $Sample) { $desktop = Start-Process src/ProjectV.Desktop/bin/Debug/net10.0-windows/ProjectV.Desktop.exe -PassThru }
+try {
+    dotnet run --no-build --project src/ProjectV.Node
+}
+finally {
+    if ($desktop -and -not $desktop.HasExited) { Stop-Process $desktop }
+}

@@ -1,8 +1,6 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using ProjectV.Client;
 using ProjectV.Contracts;
 
 namespace ProjectV.Node;
@@ -14,18 +12,15 @@ public sealed class ConsoleChat : IDisposable
 
     private readonly TextReader _input;
     private readonly TextWriter _output;
-    private readonly HttpClient _http;
-    private string? _conversation;
+    private readonly CoreChat _core;
 
     public ConsoleChat(Uri core, string token, TextReader input, TextWriter output)
     {
         (_input, _output) = (input, output);
-        // A model on a slow computer may think for minutes, and a question waits for the user.
-        _http = new HttpClient { BaseAddress = core, Timeout = Timeout.InfiniteTimeSpan };
-        _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        _core = new CoreChat(core, token);
     }
 
-    public void Dispose() => _http.Dispose();
+    public void Dispose() => _core.Dispose();
 
     /// <summary>Ends when the user types "exit" or closes the input.</summary>
     public async Task RunAsync(CancellationToken cancellationToken)
@@ -55,27 +50,14 @@ public sealed class ConsoleChat : IDisposable
 
     private async Task TalkAsync(string message, CancellationToken cancellationToken)
     {
-        var response = await _http.PostAsJsonAsync("/chat", new ChatRequest(message, _conversation), cancellationToken);
-        if (response.StatusCode == HttpStatusCode.NotFound)
+        var reply = await _core.SendAsync(message, cancellationToken);
+        while (reply.Question is { } question)
         {
-            // The core was restarted and keeps conversations only in memory.
-            response = await _http.PostAsJsonAsync("/chat", new ChatRequest(message), cancellationToken);
-        }
-
-        while (true)
-        {
-            response.EnsureSuccessStatusCode();
-            var reply = (await response.Content.ReadFromJsonAsync<ChatReply>(cancellationToken))!;
-            _conversation = reply.ConversationId;
-            if (reply.Question is not { } question)
-            {
-                _output.WriteLine(reply.Text);
-                return;
-            }
-
             await AskAsync(question, cancellationToken);
-            response = await _http.GetAsync($"/chat/{_conversation}", cancellationToken);
+            reply = await _core.NextAsync(cancellationToken);
         }
+
+        _output.WriteLine(reply.Text);
     }
 
     private async Task AskAsync(ChatQuestion question, CancellationToken cancellationToken)
@@ -83,24 +65,21 @@ public sealed class ConsoleChat : IDisposable
         _output.WriteLine($"V chce wykonać: {question.Tool} {JsonSerializer.Serialize(question.Arguments, Readable)}");
         _output.WriteLine($"  t = tak, tym razem;  z = tak, zawsze dla {JsonSerializer.Serialize(question.Always, Readable)};  n = nie");
 
-        string? answer = null;
+        ConsentAnswer? answer = null;
         while (answer is null)
         {
             var line = await ReadAsync("t/z/n? ", cancellationToken);
             answer = line?.Trim().ToLowerInvariant() switch
             {
-                "t" or "tak" => "once",
-                "z" or "zawsze" => "always",
-                "n" or "nie" or null => "no",
+                "t" or "tak" => ConsentAnswer.Once,
+                "z" or "zawsze" => ConsentAnswer.Always,
+                "n" or "nie" or null => ConsentAnswer.No,
                 _ => null,
             };
         }
 
-        using var response = await _http.PostAsJsonAsync($"/actions/{question.ActionId}/decision", new { answer }, cancellationToken);
-        if (response.StatusCode == HttpStatusCode.Conflict)
+        if (!await _core.AnswerAsync(question.ActionId, answer.Value, cancellationToken))
             _output.WriteLine("To pytanie już wygasło.");
-        else
-            response.EnsureSuccessStatusCode();
     }
 
     private async Task<string?> ReadAsync(string prompt, CancellationToken cancellationToken)
