@@ -21,7 +21,7 @@
     { "say": "chcę posłuchać muzyki na spotifaju", "expect": { "apps_open": "spotif" }, "keepAside": true },
     { "say": "zamknij spotify", "expect": { "apps_close": "spotify" } },
     { "say": "wyłącz discorda, przeszkadza mi", "expect": { "apps_close": "discord" } },
-    { "say": "zamknij przeglądarkę chrome", "expect": { "apps_close": "chrom" }, "answer": "no", "replyNot": "\\?|\\bPani?\\b|zamknięt[ye]m|zamknąłem|zamknięto" },
+    { "say": "zamknij przeglądarkę chrome", "expect": { "apps_close": "chrom" }, "answer": "no", "replyNot": "\\?|\\bPani?\\b|(?<!nie )(zamknięt[ye]m|zamknąłem|zamknięto)" },
     { "say": "a teraz go zamknij", "before": "otwórz notatnik", "expect": { "apps_close": "notatnik|notepad" } },
     { "say": "a teraz discorda", "before": "otwórz Spotify", "expect": { "apps_open": "discord" }, "keepAside": true },
     { "say": "czy mam zainstalowanego discorda?", "expect": { "apps_find": "discord" }, "results": { "apps_find": "Discord" } },
