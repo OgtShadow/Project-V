@@ -25,8 +25,9 @@ rozumienia intencji uzytkownika i wykonywania praktycznych zadan na komputerze i
 
 ## Aktualny status
 
-Etap 1, zadanie 1.1: system modulow. Rdzen znajduje moduly, sprawdza ich `module.json`, uruchamia kazdy jako osobny proces
-i pomija uszkodzone z podaniem powodu. Rozmowa z modelem i otwieranie Spotify dzialaja na razie po staremu,
+Etap 1, zadania 1.1 i 1.2. Rdzen znajduje moduly, sprawdza ich `module.json`, uruchamia kazdy jako osobny proces
+i pomija uszkodzone z podaniem powodu. Gotowe sa tez straznik, stale zgody, dziennik dzialan i dziennik cofania,
+ale rozmowa uzyje ich dopiero od zadania 1.4. Rozmowa z modelem i otwieranie Spotify dzialaja na razie po staremu,
 zmienia je kolejne zadania.
 
 ## Struktura

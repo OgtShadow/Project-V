@@ -1,0 +1,109 @@
+using Microsoft.Data.Sqlite;
+
+namespace ProjectV.Core.Storage;
+
+/// <summary>SQLite file with the journal, the undo journal and the grants.</summary>
+public sealed class Database
+{
+    /// <summary>Each entry upgrades the schema by one version. Never edit an entry that was released, add a new one.</summary>
+    private static readonly string[] Migrations =
+    [
+        """
+        CREATE TABLE action (
+            id          TEXT PRIMARY KEY,
+            group_id    TEXT NOT NULL,
+            source      TEXT NOT NULL,
+            tool        TEXT NOT NULL,
+            arguments   TEXT NOT NULL,
+            risk        INTEGER NOT NULL,
+            state       TEXT NOT NULL,
+            decision    TEXT,
+            result      TEXT,
+            created_at  TEXT NOT NULL,
+            finished_at TEXT
+        );
+        CREATE INDEX action_created ON action (created_at);
+
+        CREATE TABLE undo_entry (
+            number    INTEGER PRIMARY KEY AUTOINCREMENT,
+            action_id TEXT NOT NULL UNIQUE REFERENCES action (id),
+            group_id  TEXT NOT NULL,
+            tool      TEXT NOT NULL,
+            arguments TEXT NOT NULL,
+            state     TEXT NOT NULL
+        );
+
+        CREATE TABLE "grant" (
+            id         TEXT PRIMARY KEY,
+            tool       TEXT NOT NULL,
+            scope      TEXT NOT NULL,
+            granted_at TEXT NOT NULL,
+            revoked_at TEXT
+        );
+        """,
+    ];
+
+    private readonly string _connectionString;
+
+    public Database(string path)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
+        _connectionString = new SqliteConnectionStringBuilder { DataSource = path, ForeignKeys = true }.ToString();
+        Migrate();
+    }
+
+    public int Execute(string sql, params (string Name, object? Value)[] parameters)
+    {
+        using var connection = Open();
+        using var command = Command(connection, sql, parameters);
+        return command.ExecuteNonQuery();
+    }
+
+    public List<T> Query<T>(string sql, Func<SqliteDataReader, T> read, params (string Name, object? Value)[] parameters)
+    {
+        using var connection = Open();
+        using var command = Command(connection, sql, parameters);
+        using var reader = command.ExecuteReader();
+        var rows = new List<T>();
+        while (reader.Read())
+            rows.Add(read(reader));
+        return rows;
+    }
+
+    private SqliteConnection Open()
+    {
+        var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+        return connection;
+    }
+
+    private static SqliteCommand Command(SqliteConnection connection, string sql, (string Name, object? Value)[] parameters)
+    {
+        var command = connection.CreateCommand();
+        command.CommandText = sql;
+        foreach (var (name, value) in parameters)
+            command.Parameters.AddWithValue(name, value ?? DBNull.Value);
+        return command;
+    }
+
+    private void Migrate()
+    {
+        using var connection = Open();
+        using (var wal = Command(connection, "PRAGMA journal_mode = WAL", []))
+            wal.ExecuteNonQuery();
+
+        using var version = Command(connection, "PRAGMA user_version", []);
+        var current = Convert.ToInt32(version.ExecuteScalar());
+        if (current > Migrations.Length)
+            throw new InvalidOperationException("Baza pochodzi z nowszej wersji Project V.");
+
+        for (var next = current; next < Migrations.Length; next++)
+        {
+            using var transaction = connection.BeginTransaction();
+            using var command = Command(connection, $"{Migrations[next]} PRAGMA user_version = {next + 1};", []);
+            command.Transaction = transaction;
+            command.ExecuteNonQuery();
+            transaction.Commit();
+        }
+    }
+}

@@ -8,6 +8,9 @@
     "sample_echo": { "risk": 0 },
     "sample_environment": { "risk": 0 },
     "sample_wait": { "risk": 0 },
-    "sample_crash": { "risk": 2 }
+    "sample_crash": { "risk": 2 },
+    "sample_read": { "risk": 0 },
+    "sample_set": { "risk": 1, "undo": "sample_restore" },
+    "sample_restore": { "risk": 1 }
   }
 }

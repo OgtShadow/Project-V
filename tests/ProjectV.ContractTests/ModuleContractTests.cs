@@ -28,6 +28,20 @@ public class ModuleContractTests
         Assert.Equal(manifest.Tools.Keys.Order(), process.Tools.Select(t => t.Name).Order());
     }
 
+    [Theory]
+    [MemberData(nameof(Modules))]
+    public async Task Limits_grants_only_by_arguments_that_exist(string module)
+    {
+        var (folder, manifest) = Load(module);
+        await using var process = await ModuleProcess.StartAsync(folder, manifest, default);
+
+        foreach (var tool in process.Tools)
+        {
+            var arguments = tool.InputSchema.TryGetProperty("properties", out var p) ? p.EnumerateObject().Select(a => a.Name) : [];
+            Assert.Empty((manifest.Tools[tool.Name].Scope ?? []).Except(arguments));
+        }
+    }
+
     [LinuxTheory]
     [MemberData(nameof(Modules))]
     public async Task Opens_no_ports(string module)

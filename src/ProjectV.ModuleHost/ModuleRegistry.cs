@@ -3,10 +3,17 @@ using ProjectV.Contracts;
 
 namespace ProjectV.ModuleHost;
 
+/// <summary>Tools that can be called by name, no matter where their modules run.</summary>
+public interface IToolSource
+{
+    ToolManifest? Find(string tool);
+    Task<CallToolResult> CallAsync(string tool, IReadOnlyDictionary<string, object?> arguments, CancellationToken cancellationToken = default);
+}
+
 public sealed record ModuleFailure(string Module, string Reason);
 
 /// <summary>Finds modules on disk, starts them and routes calls by tool name. A broken module never stops the others.</summary>
-public sealed class ModuleRegistry : IAsyncDisposable
+public sealed class ModuleRegistry : IToolSource, IAsyncDisposable
 {
     private readonly Dictionary<string, ModuleProcess> _byTool;
 
@@ -40,6 +47,9 @@ public sealed class ModuleRegistry : IAsyncDisposable
 
         return registry;
     }
+
+    public ToolManifest? Find(string tool) =>
+        _byTool.TryGetValue(tool, out var module) ? module.Manifest.Tools[tool] : null;
 
     /// <exception cref="ModuleException">No such tool, or its module failed.</exception>
     public Task<CallToolResult> CallAsync(string tool, IReadOnlyDictionary<string, object?> arguments, CancellationToken cancellationToken = default) =>
