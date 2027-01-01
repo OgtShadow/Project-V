@@ -1,0 +1,19 @@
+meta {
+  name: rozmowa bez tokenu
+  type: http
+  seq: 38
+}
+
+post {
+  url: {{coreUrl}}/chat
+  body: json
+  auth: none
+}
+
+body:json {
+  { "message": "cofnij" }
+}
+
+assert {
+  res.status: eq 401
+}

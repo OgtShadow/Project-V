@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using ProjectV.Contracts;
 using ProjectV.Core.Api;
+using ProjectV.Core.Chat;
 using ProjectV.Core.Guard;
 using ProjectV.Core.Journal;
 using ProjectV.Core.Modules;
@@ -11,8 +12,9 @@ using ProjectV.ModuleHost;
 namespace ProjectV.Core;
 
 /// <param name="DataFolder">Folder of the database.</param>
+/// <param name="Think">Lets the model reason before it answers, which is slower.</param>
 /// <param name="Url">Address to listen on. Null leaves it to ASP.NET, as in the container.</param>
-public sealed record CoreSettings(string Token, string DataFolder, Uri OllamaUrl, string? Url)
+public sealed record CoreSettings(string Token, string DataFolder, Uri OllamaUrl, string Model, bool Think, string? Url)
 {
     public static CoreSettings FromEnvironment()
     {
@@ -22,6 +24,8 @@ public sealed record CoreSettings(string Token, string DataFolder, Uri OllamaUrl
             Get("PROJECTV_TOKEN") ?? "",
             Get("PROJECTV_DATA") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ProjectV"),
             new Uri(Get("OLLAMA_BASE_URL") ?? "http://localhost:11434"),
+            Get("OLLAMA_MODEL") ?? "qwen3.5:9b",
+            Get("OLLAMA_THINK") == "true",
             inContainer ? null : NodeProtocol.DefaultCoreUrl);
     }
 }
@@ -60,12 +64,15 @@ public static class CoreApp
             .AddSingleton<UndoJournal>()
             .AddSingleton<GrantStore>()
             .AddSingleton<NodeRegistry>()
-            .AddSingleton<IToolSource, AllTools>()
+            .AddSingleton<AllTools>()
+            .AddSingleton<IToolSource>(s => s.GetRequiredService<AllTools>())
             .AddSingleton<UserQuestions>()
             .AddSingleton<IApprover>(s => s.GetRequiredService<UserQuestions>())
             .AddSingleton<ActionGuard>()
             .AddSingleton<WaitingActions>()
-            .AddSingleton<ModelCheck>();
+            .AddSingleton<ModelCheck>()
+            .AddSingleton<BasicCommands>()
+            .AddSingleton<ChatService>();
 
         var app = builder.Build();
         app.Services.GetRequiredService<ActionJournal>().CloseInterrupted();

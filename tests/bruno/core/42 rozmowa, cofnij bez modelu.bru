@@ -1,0 +1,24 @@
+meta {
+  name: rozmowa, cofnij bez modelu
+  type: http
+  seq: 42
+}
+
+post {
+  url: {{coreUrl}}/chat
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "message": "cofnij" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.text: contains sample_set
+}
+
+script:post-response {
+  bru.setVar("conversationId", res.body.conversationId);
+}

@@ -18,16 +18,16 @@ rozumienia intencji uzytkownika i wykonywania praktycznych zadan na komputerze i
 
 - .NET - core projektu i logika aplikacji.
 - Ollama - lokalny model AI.
-- Microsoft Semantic Kernel - rozpoznawanie intencji i orkiestracja promptow.
-- System.Diagnostics.Process - uruchamianie programow i komend systemowych.
-- InputSimulator - symulowanie interakcji klawiatura/mysz.
-- XUnit - Testy
+- Microsoft Agent Framework - rozmowa i wybor narzedzi.
+- MCP - moduly jako osobne procesy.
+- SQLite - dzienniki i zgody.
+- Docker - rdzen.
+- xUnit i Bruno - testy.
 
 ## Aktualny status
 
-Etap 1, zadania 1.1-1.3. Dziala system modulow, straznik ze stalymi zgodami, dwa dzienniki, rdzen w Dockerze
-i wezel w Windows. Rozmowa z modelem dojdzie w zadaniu 1.4, a otwieranie programow w 1.5. Do tego czasu stara rozmowa
-ze Spotify dziala po poleceniu `dotnet run --project src/ProjectV.Core -- chat`.
+Etap 1, zadania 1.1-1.4. Dziala rozmowa w konsoli z lokalnym modelem, ktory wybiera narzedzia z modulow, oraz zgody,
+dwa dzienniki i cofanie. Rdzen dziala w Dockerze, a wezel w Windows. Otwieranie programow dojdzie w zadaniu 1.5.
 
 ## Uruchomienie
 
@@ -37,8 +37,11 @@ Potrzebne: Docker Desktop, .NET SDK 10 i Ollama.
 powershell -ExecutionPolicy Bypass -File scripts/dev.ps1
 ```
 
-Skrypt tworzy `.env` z losowym tokenem, uruchamia rdzen w Dockerze i wezel w tym oknie. `Ctrl+C` zatrzymuje wezel,
+Skrypt tworzy `.env` z losowym tokenem, uruchamia rdzen w Dockerze i rozmowe z V w tym oknie. `exit` konczy rozmowe,
 a `docker compose down` rdzen. Dziennik i zgody zostaja w wolumenie Dockera. Port 5780 jest dostepny tylko z tego komputera.
+
+Bez modelu dzialaja polecenia: `cofnij`, `cofnij wszystko` (cale ostatnie polecenie), `pokaz zgody` i `odwolaj zgode 1`.
+Model ustawia `OLLAMA_MODEL` w pliku `.env`.
 
 ## Struktura
 
@@ -56,6 +59,7 @@ Testy nie wymagaja modelu ani Dockera.
 
 Endpointy sprawdza kolekcja `tests/bruno`. Uruchom `scripts/dev.ps1 -Sample`, czyli wezel z modulem probnym, a potem otworz
 kolekcje w aplikacji Bruno, wybierz srodowisko `local` i uruchom folder `core`. Zapytania dzialaja w podanej kolejnosci.
+Folder `ollama` wymaga dzialajacego modelu.
 
 ## Roadmap
 
@@ -64,41 +68,6 @@ kolekcje w aplikacji Bruno, wybierz srodowisko `local` i uruchom folder `core`. 
 3. Dodanie odpowiedzi glosowych (text-to-speech).
 4. Integracja rozpoznawania mowy (speech-to-text).
 5. System pluginow/akcji do latwego rozszerzania funkcji.
-
-## Docker
-
-### Build obrazu
-
-```bash
-docker build -t project-v:dev .
-```
-
-### Uruchomienie kontenera
-
-```bash
-docker run --rm --name project-v project-v:dev
-```
-
-### Uruchomienie przez Docker Compose (app + Ollama)
-
-```bash
-docker compose up --build
-```
-
-Compose uruchamia dwie uslugi:
-- `project-v` - aplikacja .NET.
-- `ollama` - lokalny serwer modelu na porcie `11434`.
-
-Aby zatrzymac:
-
-```bash
-docker compose down
-```
-
-### Uwaga dot. Ollama
-
-Jesli Ollama dziala lokalnie na hoście, kontener zwykle powinien laczyc sie przez
-`host.docker.internal` (np. `http://host.docker.internal:11434`).
 
 ## Co dopisac w przyszlosci
 

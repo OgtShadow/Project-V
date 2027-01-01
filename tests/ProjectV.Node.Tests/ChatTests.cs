@@ -1,0 +1,172 @@
+using System.Collections.Concurrent;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.Logging;
+using ProjectV.Contracts;
+using ProjectV.Core;
+using ProjectV.ModuleHost;
+using ProjectV.Node;
+
+namespace ProjectV.Tests;
+
+/// <summary>The console talks to a real core. Only the answers of the model are scripted, over the HTTP interface of Ollama.</summary>
+public sealed class ChatTests : IAsyncLifetime
+{
+    private const string Token = "0123456789abcdef0123456789abcdef";
+
+    private readonly string _folder = Directory.CreateTempSubdirectory("projectv-chat-").FullName;
+    private readonly ConcurrentQueue<JsonObject> _script = new();
+    private readonly ConcurrentQueue<JsonNode> _requests = new();
+    private WebApplication _ollama = null!;
+    private WebApplication _core = null!;
+    private ModuleRegistry _modules = null!;
+
+    public async Task InitializeAsync()
+    {
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.Logging.ClearProviders();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        _ollama = builder.Build();
+        _ollama.MapPost("/api/chat", async (HttpContext context) =>
+        {
+            _requests.Enqueue((await JsonNode.ParseAsync(context.Request.Body))!);
+            return _script.TryDequeue(out var message)
+                ? Results.Text(new JsonObject { ["model"] = "m", ["message"] = message, ["done"] = true }.ToJsonString() + "\n", "application/x-ndjson")
+                : Results.Json(new { error = "model 'm' not found" }, statusCode: 404);
+        });
+        await _ollama.StartAsync();
+
+        var sample = Path.Combine(_folder, "modules", "sample");
+        Repository.CopySampleModule(sample);
+        var manifest = Path.Combine(sample, ModuleManifest.FileName);
+        File.WriteAllText(manifest, File.ReadAllText(manifest).Replace("\"desktop\"", "\"core\""));
+        _modules = await ModuleRegistry.LoadAsync(Path.Combine(_folder, "modules"), RunsOn.Core);
+
+        _core = CoreApp.Build(new(Token, Path.Combine(_folder, "data"), new Uri(_ollama.Urls.First()), "m", false, "http://127.0.0.1:0"), _modules);
+        await _core.StartAsync();
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _core.StopAsync();
+        await _core.DisposeAsync();
+        await _modules.DisposeAsync();
+        await _ollama.DisposeAsync();
+        SqliteConnection.ClearAllPools();
+        Directory.Delete(_folder, recursive: true);
+    }
+
+    private void ModelSays(string text) => _script.Enqueue(new JsonObject { ["role"] = "assistant", ["content"] = text });
+
+    private void ModelCalls(string tool, JsonObject arguments) => _script.Enqueue(new JsonObject
+    {
+        ["role"] = "assistant",
+        ["content"] = "",
+        ["tool_calls"] = new JsonArray(new JsonObject { ["function"] = new JsonObject { ["name"] = tool, ["arguments"] = arguments } }),
+    });
+
+    /// <summary>What the console shows after the user types these lines.</summary>
+    private async Task<string> TypeAsync(params string[] lines)
+    {
+        var output = new StringWriter();
+        using var chat = new ConsoleChat(new Uri(_core.Urls.First()), Token, new StringReader(string.Join('\n', lines)), output);
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        await chat.RunAsync(limit.Token);
+        Assert.False(limit.IsCancellationRequested, output.ToString());
+        return output.ToString();
+    }
+
+    /// <summary>The result of the last tool, as the model got it.</summary>
+    private string LastToolResult() =>
+        _requests.Last()["messages"]!.AsArray().Last(m => (string?)m!["role"] == "tool")!["content"]!.ToString();
+
+    [Fact]
+    public async Task Model_uses_a_tool_and_remembers_the_conversation()
+    {
+        ModelCalls("sample_echo", new() { ["text"] = "zażółć" });
+        ModelSays("Gotowe.");
+        ModelSays("Pamiętam.");
+
+        var output = await TypeAsync("powtórz zażółć", "co było?");
+
+        Assert.Contains("Gotowe.", output);
+        Assert.Contains("Pamiętam.", output);
+        Assert.Contains("zażółć", LastToolResult());
+        Assert.Contains("powtórz zażółć", _requests.Last()["messages"]!.AsArray().Select(m => m!["content"]!.ToString()));
+        Assert.Contains("sample_echo", _requests.First()["tools"]!.AsArray().Select(t => t!["function"]!["name"]!.ToString()));
+        Assert.False((bool)_requests.First()["think"]!);
+    }
+
+    [Theory]
+    [InlineData("t", "Cleared: żart.")]
+    [InlineData("n", "Not done")]
+    public async Task User_decides_about_an_irreversible_action(string answer, string result)
+    {
+        ModelCalls("sample_clear", new() { ["reason"] = "żart" });
+        ModelSays("Koniec.");
+
+        var output = await TypeAsync("wyczyść", "co?", answer);
+
+        Assert.Contains("""V chce wykonać: sample_clear {"reason":"żart"}""", output);
+        Assert.Contains("Koniec.", output);
+        Assert.Contains(result, LastToolResult());
+    }
+
+    [Fact]
+    public async Task Standing_grant_is_used_listed_and_revoked()
+    {
+        for (var i = 0; i < 3; i++)
+        {
+            ModelCalls("sample_clear", new() { ["reason"] = "ż" });
+            ModelSays("Koniec.");
+        }
+
+        var output = await TypeAsync("wyczyść", "z", "wyczyść", "pokaż zgody", "odwołaj zgodę 1", "Pokaż zgody.", "wyczyść", "n");
+
+        Assert.Equal(2, output.Split("V chce wykonać").Length - 1);
+        Assert.Contains("""1. sample_clear {"reason":"ż"}""", output);
+        Assert.Contains("""Odwołana zgoda: sample_clear {"reason":"ż"}""", output);
+        Assert.Contains("Nie ma stałych zgód.", output);
+    }
+
+    [Fact]
+    public async Task Without_the_model_V_says_so_and_undo_still_works()
+    {
+        ModelCalls("sample_set", new() { ["value"] = "a" });
+        ModelCalls("sample_set", new() { ["value"] = "b" });
+        ModelSays("Ustawione.");
+        Assert.Contains("Ustawione.", await TypeAsync("ustaw a, potem b"));
+
+        Assert.Contains("nie może użyć modelu m", await TypeAsync("cześć"));
+        await _ollama.StopAsync();
+        var output = await TypeAsync("cześć", "cofnij", "cofnij wszystko", "cofnij");
+
+        Assert.Contains("Model nie odpowiada", output);
+        Assert.Contains("""Cofnięte: sample_set {"value":"b"}""", output);
+        Assert.Contains("""Cofnięte: sample_set {"value":"a"}""", output);
+        Assert.Contains("Nie ma nic do cofnięcia.", output);
+    }
+
+    [Fact]
+    public async Task Busy_conversation_refuses_the_next_message()
+    {
+        ModelCalls("sample_clear", new() { ["reason"] = "a" });
+        ModelSays("Koniec.");
+        using var http = new HttpClient { BaseAddress = new Uri(_core.Urls.First()) };
+        http.DefaultRequestHeaders.Authorization = new("Bearer", Token);
+
+        var asked = await http.PostAsJsonAsync("/chat", new ChatRequest("wyczyść"));
+        Assert.Equal(202, (int)asked.StatusCode);
+        var reply = (await asked.Content.ReadFromJsonAsync<ChatReply>())!;
+        Assert.Equal(409, (int)(await http.PostAsJsonAsync("/chat", new ChatRequest("i co?", reply.ConversationId))).StatusCode);
+
+        await http.PostAsJsonAsync($"/actions/{reply.Question!.ActionId}/decision", new { answer = "no" });
+        Assert.Equal("Koniec.", (await http.GetFromJsonAsync<ChatReply>($"/chat/{reply.ConversationId}"))!.Text);
+        Assert.Equal(204, (int)(await http.GetAsync($"/chat/{reply.ConversationId}")).StatusCode);
+    }
+}

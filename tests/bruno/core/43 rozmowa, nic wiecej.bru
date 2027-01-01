@@ -1,0 +1,15 @@
+meta {
+  name: rozmowa, nic wiecej
+  type: http
+  seq: 43
+}
+
+get {
+  url: {{coreUrl}}/chat/{{conversationId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 204
+}

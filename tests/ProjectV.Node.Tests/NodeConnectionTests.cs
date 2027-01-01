@@ -46,6 +46,7 @@ public sealed class NodeConnectionTests : IAsyncLifetime
     {
         _stop.Cancel();
         await _node;
+        await _core.StopAsync();
         await _core.DisposeAsync();
         await _nodeModules.DisposeAsync();
         await _coreModules.DisposeAsync();
@@ -55,7 +56,7 @@ public sealed class NodeConnectionTests : IAsyncLifetime
 
     private async Task StartCoreAsync()
     {
-        _core = CoreApp.Build(new(Token, Path.Combine(_folder, "data"), new Uri("http://127.0.0.1:9"), _url), _coreModules);
+        _core = CoreApp.Build(new(Token, Path.Combine(_folder, "data"), new Uri("http://127.0.0.1:9"), "none", false, _url), _coreModules);
         await _core.StartAsync();
     }
 
@@ -109,6 +110,7 @@ public sealed class NodeConnectionTests : IAsyncLifetime
     [Fact]
     public async Task Node_comes_back_after_the_core_restarts()
     {
+        await _core.StopAsync();
         await _core.DisposeAsync();
         await StartCoreAsync();
         await WaitForNodeAsync();

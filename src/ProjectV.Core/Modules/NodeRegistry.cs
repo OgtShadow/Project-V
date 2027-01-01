@@ -22,6 +22,10 @@ public sealed class NodeRegistry(IHubContext<NodeHub> hub, ModuleRegistry local,
 
     public NodeInfo? Info => _node?.Info;
     public bool Online => _node?.Online == true;
+    public IEnumerable<Tool> Tools => (Info?.Modules ?? []).SelectMany(ReadTools);
+
+    public static IEnumerable<Tool> ReadTools(NodeModule module) =>
+        module.Tools.Select(t => t.Deserialize<Tool>(McpJsonUtilities.DefaultOptions)!);
 
     /// <summary>A new connection replaces the old one, which may only look alive after a network failure.</summary>
     public void Register(string connectionId, NodeInfo info)
@@ -138,6 +142,9 @@ public sealed class NodeHub(NodeRegistry nodes) : Hub
 public sealed class AllTools(ModuleRegistry local, NodeRegistry nodes) : IToolSource
 {
     public ToolManifest? Find(string tool) => local.Find(tool) ?? nodes.Find(tool);
+
+    /// <summary>Descriptions of the tools that can be used now.</summary>
+    public IEnumerable<Tool> List() => local.Modules.SelectMany(m => m.Tools).Concat(nodes.Online ? nodes.Tools : []);
 
     public Task<CallToolResult> CallAsync(string tool, IReadOnlyDictionary<string, object?> arguments, CancellationToken cancellationToken = default) =>
         local.Find(tool) is null ? nodes.CallAsync(tool, arguments, cancellationToken) : local.CallAsync(tool, arguments, cancellationToken);

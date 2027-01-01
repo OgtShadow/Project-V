@@ -1,15 +1,17 @@
-name: project-v
+# Not "project-v": older containers of this project use that name.
+name: projectv
 
 services:
   core:
     build:
       context: .
       dockerfile: src/ProjectV.Core/Dockerfile
-    container_name: project-v
     restart: unless-stopped
     environment:
       PROJECTV_TOKEN: ${PROJECTV_TOKEN:?Brak tokenu. Uruchom scripts/dev.ps1 albo skopiuj .env.example do .env}
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-}
+      OLLAMA_THINK: ${OLLAMA_THINK:-}
     # Only this computer can connect.
     ports:
       - "127.0.0.1:5780:8080"
@@ -21,7 +23,6 @@ services:
   # For a computer without Ollama: docker compose --profile ollama up -d, with OLLAMA_BASE_URL=http://ollama:11434 in .env.
   ollama:
     image: ollama/ollama:latest
-    container_name: ollama
     profiles: [ollama]
     ports:
       - "127.0.0.1:11434:11434"
