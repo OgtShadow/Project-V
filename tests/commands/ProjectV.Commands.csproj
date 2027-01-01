@@ -13,7 +13,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\ProjectV.Core\ProjectV.Core.csproj" />
     <ProjectReference Include="..\sample-modules\*\src\*.csproj" ReferenceOutputAssembly="false" />
-    <ProjectReference Include="..\..\modules\*\src\*.csproj" Exclude="..\..\modules\_*\src\*.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\modules\*\src\*.csproj" Exclude="..\..\modules\_*\src\*.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
   </ItemGroup>
 
 </Project>

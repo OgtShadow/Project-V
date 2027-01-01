@@ -42,6 +42,8 @@ Dokładny kontrakt, czyli układ folderów, plik `module.json`, nazwy narzędzi,
 - Nieudane cofnięcie też musi być widoczne w dzienniku.
 - Własne dane zapisuj tylko przez `ModuleData`. Ten folder przeżywa restart i aktualizację, a folder programu nie.
 - Moduł z rdzenia może odezwać się sam przez `INotices`, np. z przypomnieniem. Rdzeń przechowa to do zamknięcia przez użytkownika. Przycisk pod powiadomieniem wywołuje tylko narzędzie tego samego modułu.
+- Moduł, który potrzebuje funkcji Windows z przestrzeni `Windows.*`, ustawia w swoim projekcie i w projekcie testów `net10.0-windows10.0.19041.0` oraz `EnableWindowsTargeting`. Buduje się wtedy wszędzie, a wzorem jest `modules/media`.
+- `undo` musi wskazywać inne narzędzie. Gdy brakuje naturalnej pary, dodaj `<moduł>_restore` z opisem „Used only by undo”.
 - Model nie zna bieżącej daty. Narzędzie, które jej potrzebuje, przyjmuje słowa takie jak `tomorrow` albo liczbę minut i samo liczy termin.
 
 ## Testy modułu

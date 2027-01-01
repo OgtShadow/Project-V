@@ -1,0 +1,16 @@
+meta {
+  name: cofnij glosnosc
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{coreUrl}}/undo/{{volumeAction}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body.state: eq done
+}

@@ -1,0 +1,18 @@
+{
+  "name": "media",
+  "version": "1.0.0",
+  "description": "Muzyka w Spotify: odtwarzanie, zmiana utworu i głośność",
+  "runsOn": "desktop",
+  "command": "ProjectV.Modules.Media",
+  "timeoutSeconds": 30,
+  "network": [],
+  "tools": {
+    "media_status": { "risk": 0 },
+    "media_play": { "risk": 1, "undo": "media_pause" },
+    "media_pause": { "risk": 1, "undo": "media_play" },
+    "media_next": { "risk": 1, "undo": "media_restore" },
+    "media_previous": { "risk": 1, "undo": "media_restore" },
+    "media_restore": { "risk": 1, "undo": "media_volume" },
+    "media_volume": { "risk": 1, "undo": "media_restore" }
+  }
+}

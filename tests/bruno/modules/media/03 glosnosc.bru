@@ -1,0 +1,24 @@
+meta {
+  name: glosnosc
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{coreUrl}}/tools/media_volume
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "change": -5 }
+}
+
+assert {
+  res.status: eq 200
+  res.body.state: eq done
+}
+
+script:post-response {
+  bru.setVar("volumeAction", res.body.actionId);
+}

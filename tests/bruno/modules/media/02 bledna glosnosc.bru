@@ -1,0 +1,20 @@
+meta {
+  name: bledna glosnosc
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{coreUrl}}/tools/media_volume
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "percent": 150 }
+}
+
+assert {
+  res.status: eq 200
+  res.body.state: eq failed
+}
