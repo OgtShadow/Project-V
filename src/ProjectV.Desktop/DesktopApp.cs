@@ -12,6 +12,9 @@ internal sealed class DesktopApp : ApplicationContext
     private readonly ChatWindow _window;
     private readonly NotifyIcon _tray = new() { Text = "V" };
     private readonly System.Windows.Forms.Timer _slow = new() { Interval = 700 }; // a quick answer needs no "working" before it
+    private readonly System.Windows.Forms.Timer _screen = new() { Interval = 2000 };
+    private readonly List<ChatLine> _held = []; // answers from the time of a game
+    private bool _quiet; // a game or a film takes the whole screen: only questions are shown, because they expire
     private AssistantView _shown;
     private string? _corner; // notice shown now
     private bool _working; // the corner tells what V does now
@@ -45,12 +48,14 @@ internal sealed class DesktopApp : ApplicationContext
         _slow.Tick += (_, _) =>
         {
             _slow.Stop();
-            if (_shown.Status == AssistantStatus.Working && !WindowInUse)
+            if (_shown.Status == AssistantStatus.Working && !WindowInUse && !FullScreen.InUse)
             {
                 _working = true;
                 _notice.ShowWorking(_shown.Task, _shown.Queue);
             }
         };
+
+        _screen.Tick += (_, _) => CheckScreen();
 
         _tray.Icon = TrayImage.Draw(_shown.Status);
         _tray.MouseClick += (_, e) =>
@@ -83,6 +88,7 @@ internal sealed class DesktopApp : ApplicationContext
             var ui = SynchronizationContext.Current!;
             _assistant.Changed += view => ui.Post(_ => Show(view), null);
             _assistant.Start();
+            _screen.Start();
             _tray.Visible = true;
             if (!_bar.RegisterShortcut())
                 _notice.ShowAnswer("Skrót Win + Alt + V jest zajęty przez inny program. Pasek otwiera ikona V przy zegarze.");
@@ -129,7 +135,11 @@ internal sealed class DesktopApp : ApplicationContext
             else if (view.Answer is { } answer && answer != before.Answer)
             {
                 _working = false; // V may still do something else, but this is what the user waits for
-                _notice.ShowAnswer(answer.Text, answer.Group);
+                // Asked now and not by the timer, because a game may have just started.
+                if (FullScreen.InUse)
+                    _held.Add(answer);
+                else
+                    _notice.ShowAnswer(answer.Text, answer.Group);
             }
         }
 
@@ -141,10 +151,28 @@ internal sealed class DesktopApp : ApplicationContext
         ShowNotices();
     }
 
+    private void CheckScreen()
+    {
+        var quiet = FullScreen.InUse;
+        if (quiet != _quiet)
+            _window.SetQuiet(_quiet = quiet);
+        if (quiet || _notice.Visible || _shown.Status == AssistantStatus.Asking)
+            return;
+        if (_held.Count > 0)
+        {
+            _notice.ShowAnswer(string.Join("\n\n", _held.Select(a => a.Text)), _held.Count == 1 ? _held[0].Group : null);
+            _held.Clear();
+        }
+        else
+        {
+            ShowNotices();
+        }
+    }
+
     /// <summary>Notices wait until the corner is free, because an answer and a question are about what the user does now.</summary>
     private void ShowNotices()
     {
-        if (_notice.Visible || _shown.Status is AssistantStatus.Working or AssistantStatus.Asking || _shown.Notices.Count == 0)
+        if (_notice.Visible || _shown.Status is AssistantStatus.Working or AssistantStatus.Asking || _shown.Notices.Count == 0 || FullScreen.InUse)
             return;
         _corner = _shown.Notices[0].Id;
         _notice.ShowNotice(_shown.Notices[0]);
@@ -169,6 +197,7 @@ internal sealed class DesktopApp : ApplicationContext
     {
         _bar.Dismiss();
         _notice.Dismiss();
+        _held.Clear(); // the conversation has them
         _window.Open(draft);
     }
 
@@ -179,6 +208,7 @@ internal sealed class DesktopApp : ApplicationContext
             _tray.Visible = false; // otherwise the icon stays until the mouse goes over it
             _tray.Dispose();
             _slow.Dispose();
+            _screen.Dispose();
             _bar.Dispose();
             _notice.Dispose();
             _window.Dispose();

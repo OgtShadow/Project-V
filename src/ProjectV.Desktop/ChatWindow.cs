@@ -36,6 +36,9 @@ internal sealed class ChatWindow : WebWindow
         Send(new { kind = "view", view });
     }
 
+    /// <summary>During a game the background stands still.</summary>
+    public void SetQuiet(bool quiet) => Send(new { kind = "quiet", quiet });
+
     protected override void OnReady()
     {
         if (_view is not null)
@@ -60,6 +63,8 @@ internal sealed class ChatWindow : WebWindow
         "limit" => await _assistant.AskAsync(HttpMethod.Put, "/chat/storage", new { limit = details.GetProperty("limit").GetInt64() }),
         "card" => await _assistant.AskAsync(HttpMethod.Get, "/card"),
         "release" => await _assistant.AskAsync(HttpMethod.Post, "/card/release"),
+        "helpPrograms" => HelpPrograms.Known,
+        "startProgram" => HelpPrograms.Start(details.GetProperty("problem").GetString()!),
         "disk" => new DriveInfo(Path.GetPathRoot(Environment.SystemDirectory)!) is var disk ? new { name = disk.Name.TrimEnd('\\'), free = disk.AvailableFreeSpace } : null,
         _ => await base.AskedAsync(what, details),
     };

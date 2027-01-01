@@ -1,4 +1,5 @@
 import { send, receive, ask, element, drawing, redraw, logo, askStar, consent } from './elements.js';
+import { sky } from './sky.js';
 import { refreshSection, showWaiting } from './sections.js';
 import { typing, plain } from './typing.js';
 
@@ -9,8 +10,8 @@ const states = {
   ready: 'V jest gotowy.',
   working: 'V pracuje…',
   asking: 'V czeka na Twoją odpowiedź.',
-  noModel: 'Model nie odpowiada. Działają tylko komendy. Listę otwiera „/”.',
-  noCore: 'Nie mam połączenia z rdzeniem. Próbuję połączyć się ponownie.',
+  noModel: 'Brak modelu.',
+  noCore: 'Brak połączenia z rdzeniem.',
 };
 const day = new Intl.DateTimeFormat('pl', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const time = new Intl.DateTimeFormat('pl', { hour: '2-digit', minute: '2-digit' });
@@ -81,6 +82,8 @@ receive({
     view = message.view;
     status.textContent = states[view.status];
     showContext(view.context);
+    sky({ working: view.status === 'working' });
+    if (view.status !== before.status) showTrouble();
 
     const atEnd = isAtEnd();
     if (view.task?.number !== before.task?.number) showSteps(view.task);
@@ -106,6 +109,7 @@ receive({
     }
     if (before.status === 'noCore' && view.status !== 'noCore') loadCommands();
   },
+  quiet({ quiet }) { sky({ quiet }); },
   show({ draft }) {
     if (draft) {
       text.value = [text.value.trim(), draft].filter(Boolean).join(' ');
@@ -186,6 +190,37 @@ function showQueue({ paused, commands: waiting }) {
     i > 0 && button('Przesuń wyżej', 'up', number, i - 1),
     button('Usuń z kolejki', 'remove', number, null))));
 }
+
+// ---- When something that V needs does not answer
+
+const troubles = {
+  noModel: ['Ollama nie odpowiada, więc nie mam teraz modelu. Działają komendy, ich listę otwiera „/”, a przypomnienia przyjdą normalnie.', 'Uruchom Ollamę'],
+  noCore: ['Nie mam połączenia z rdzeniem. Sprawdź, czy Docker Desktop działa. Połączę się sam, gdy tylko rdzeń wróci.', 'Uruchom Docker Desktop'],
+};
+const trouble = document.getElementById('trouble'), troubleHelp = document.getElementById('troubleHelp');
+let waitingForTrouble = 0;
+function showTrouble() {
+  clearTimeout(waitingForTrouble);
+  trouble.hidden = true;
+  const problem = view.status;
+  if (!troubles[problem]) return;
+  // Not for a short break, e.g. when V has just started.
+  waitingForTrouble = setTimeout(async () => {
+    const known = await ask('helpPrograms') ?? [];
+    if (view.status !== problem) return;
+    const [text, help] = troubles[problem];
+    document.getElementById('troubleText').textContent = text;
+    troubleHelp.hidden = !known.includes(problem);
+    troubleHelp.disabled = false;
+    troubleHelp.textContent = help;
+    troubleHelp.onclick = async () => {
+      troubleHelp.disabled = true;
+      troubleHelp.textContent = await ask('startProgram', { problem }) ? 'Uruchamiam…' : 'Nie udało się uruchomić';
+    };
+    trouble.hidden = false;
+  }, 3000);
+}
+showTrouble();
 
 // ---- Under the conversation
 

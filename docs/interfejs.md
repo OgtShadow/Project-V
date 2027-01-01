@@ -130,7 +130,7 @@ Pasek i okno można schować w każdym stanie, a praca trwa dalej.
 - **Strzałka w górę** przywołuje poprzednie polecenia, a strzałka w dół wraca do szkicu.
 - **Podpowiadanie końcówki:** od dwóch liter pasek pokazuje na szaro dalszy ciąg, a `Tab` go dopisuje. Podpowiedzi pochodzą z historii, rutyn i komend, bez modelu.
 
-**Cisza w grze.** Ustalone: w pełnym ekranie odpowiedzi i podpowiedzi czekają do wyjścia z gry. Przechodzą tylko pytania o zgodę, bo wygasają po 5 minutach.
+**Cisza w grze.** Ustalone: w pełnym ekranie odpowiedzi i podpowiedzi czekają do wyjścia z gry. Przechodzą tylko pytania o zgodę, bo wygasają po 5 minutach. Pełny ekran rozpoznaje Windows, więc cisza obejmuje też film i prezentację. Przypomnienia również czekają. Po wyjściu z gry wszystkie odpowiedzi przychodzą w jednym powiadomieniu.
 
 **Komendy.** Znak `/` otwiera listę, którą zawężają kolejne litery. Na początek: `/cofnij`, `/streść`, `/nowy`, `/kolejka`, `/karta`, `/szukaj`, `/zgody`, `/dziennik`. Komendy działają bez modelu, poza `/streść`. Moduł mógłby zgłaszać własne komendy w `module.json`, co warto rozważyć przy pierwszym module, który tego potrzebuje.
 
@@ -142,9 +142,9 @@ Pasek i okno można schować w każdym stanie, a praca trwa dalej.
 
 **Stała zgoda.** V działa od razu, ale zawsze pokazuje wynik. Zgodę odwołuje się w Ustawieniach, w części „Zgody”.
 
-**Brak modelu.** Pokazują to ikona i podpis pod polem wiadomości. Polecenie, które wymaga modelu, dostaje odpowiedź z przyciskiem „Załaduj model”.
+**Brak modelu.** Pokazują to ikona i podpis pod polem wiadomości. Gdy trwa dłużej niż 3 sekundy, nad polem pojawia się karta z wyjaśnieniem i przyciskiem „Uruchom Ollamę”. Zastępuje on „Załaduj model”, bo działająca Ollama sama wczytuje model przy poleceniu.
 
-**Brak rdzenia.** V mówi, że nie ma połączenia, i próbuje je odzyskać. Przycisk „Uruchom rdzeń” wymaga, aby węzeł umiał uruchomić kontener. To nowe zadanie do zaplanowania.
+**Brak rdzenia.** Taka sama karta mówi, że nie ma połączenia, a okno samo wraca, gdy rdzeń znów odpowiada. **Propozycja:** przycisk uruchamia Docker Desktop, a kontener rdzenia wstaje wtedy sam. Nie pomoże to, gdy ktoś zatrzymał sam kontener. Oba przyciski widać tylko wtedy, gdy program jest zainstalowany w zwykłym miejscu.
 
 **Podpowiedzi.** Najwyżej jedna naraz, nigdy w trakcie gry ani pełnego ekranu. „Nie teraz” ucisza ten sam temat na tydzień.
 
