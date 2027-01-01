@@ -4,6 +4,8 @@ Każdy skill to osobny folder z plikiem `SKILL.md`. Claude Code wczytuje je sam 
 
 | Skill | Kiedy używać |
 |---|---|
+| [project-v-praca](project-v-praca/SKILL.md) | na początku każdego zadania: najpierw plan, potem osobna gałąź, testy i dokumentacja |
+| [project-v-modul](project-v-modul/SKILL.md) | przy tworzeniu, zmianie i przeglądzie modułu asystenta |
 | [project-v-dokumentacja](project-v-dokumentacja/SKILL.md) | po każdym ustaleniu i przed nowym etapem prac |
 
 ## Nowy skill
