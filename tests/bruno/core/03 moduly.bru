@@ -12,6 +12,11 @@ get {
 
 assert {
   res.status: eq 200
-  res.body.modules[0].name: eq sample
-  res.body.modules[0].available: eq true
+}
+
+tests {
+  test("is the sample module among the others", function() {
+    const sample = res.getBody().modules.find(m => m.name === "sample");
+    expect(sample.available).to.equal(true);
+  });
 }
