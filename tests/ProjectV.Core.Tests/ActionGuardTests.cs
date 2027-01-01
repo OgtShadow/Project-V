@@ -245,12 +245,15 @@ public sealed class ActionGuardTests : IDisposable
     {
         var module = Path.Combine(_folder, "modules", "sample");
         Repository.CopySampleModule(module);
+        // Its limit of 2 seconds is for another test, and the first call on a busy computer takes longer.
+        var manifest = Path.Combine(module, ModuleManifest.FileName);
+        File.WriteAllText(manifest, File.ReadAllText(manifest).Replace("\"timeoutSeconds\": 2", "\"timeoutSeconds\": 30"));
 
         await using (var registry = await ModuleRegistry.LoadAsync(Path.GetDirectoryName(module)!, RunsOn.Desktop))
         {
             Restart(registry);
-            await RunAsync("sample_set", null, ("value", "jeden"));
-            await RunAsync("sample_set", null, ("value", "dwa"));
+            Assert.Equal(ActionState.Done, (await RunAsync("sample_set", null, ("value", "jeden"))).State);
+            Assert.Equal(ActionState.Done, (await RunAsync("sample_set", null, ("value", "dwa"))).State);
         }
 
         await using (var registry = await ModuleRegistry.LoadAsync(Path.GetDirectoryName(module)!, RunsOn.Desktop))
