@@ -70,7 +70,7 @@ Każdy moduł jest osobnym procesem z jawnym kontraktem w protokole MCP. Ten sam
 | Komponent | Odpowiedzialność |
 |---|---|
 | **Węzeł V** | łączy komputer z rdzeniem i uruchamia moduły pulpitu |
-| **Klienci** | konsola, okno czatu z ikoną w zasobniku, głos. Część węzła, tylko wejście i wyjście |
+| **Klienci** | konsola, szybki pasek i okno z ikoną w zasobniku, głos. Część węzła, tylko wejście i wyjście |
 | **Orkiestrator** | prowadzi rozmowę, wybiera ścieżkę, wywołuje narzędzia |
 | **Szybka ścieżka** | rozpoznaje częste polecenia i rutyny bez modelu |
 | **Strażnik i zgody** | sprawdza poziom ryzyka i stałe zgody, w razie potrzeby pyta |
@@ -313,7 +313,7 @@ Baza SQLite leży w nazwanym wolumenie Dockera `core_data`, czyli poza repozytor
 | `schedule` | termin lub reguła, działanie, ostatnie wykonanie |
 | `routine` | nazwa, frazy wywołujące, lista kroków |
 
-W etapie 1 rozmowy są tylko w pamięci rdzenia, najwyżej 20, i znikają po jego restarcie. Zapis i lista rozmów dochodzą z oknem czatu w etapie 2.
+W etapie 1 rozmowy są tylko w pamięci rdzenia, najwyżej 20, i znikają po jego restarcie. Zapis jednej ciągłej rozmowy dochodzi z interfejsem w etapie 2 ([0023](decyzje/0023-szybki-pasek-i-kafelki.md)).
 
 ### Dwa dzienniki
 
@@ -327,7 +327,7 @@ Ustalone: do dziennika trafia wszystko, a działania odwracalne mają osobny dzi
 
 ### Przechowywanie
 
-Nagrań głosu nie zapisujemy. **Propozycja:** rozmowy usuwamy po 30 dniach, a okres można zmienić (pytanie P13 w [pytaniach](pytania.md)). Pamięć zapisuje się tylko na polecenie albo po potwierdzeniu.
+Nagrań głosu nie zapisujemy. Jak długo trzymać historię rozmowy, jest otwarte (P13 w [pytaniach](pytania.md)). Pamięć zapisuje się tylko na polecenie albo po potwierdzeniu.
 
 ## 6. Wdrożenie
 
@@ -383,7 +383,7 @@ Obu naraz nie uruchamiamy, bo zajmują ten sam port i kartę.
 | Model | przez Ollamę, na start Qwen3.5 9B | patrz [wybór modelu](#wybór-modelu) |
 | Wdrożenie | Docker Compose i osobny węzeł | rdzeń w kontenerze, pulpit poza nim |
 | Dane | SQLite | jeden plik, bez serwera |
-| Okno czatu i ikona w zasobniku | WPF (**Propozycja**) | dojrzałe i natywne dla Windows; zależy od odpowiedzi na U5 w [interfejsie](interfejs.md) |
+| Szybki pasek, okno i ikona w zasobniku | technologia webowa ([0024](decyzje/0024-interfejs-webowy.md)); **Propozycja:** lekki program w Windows z WebView2 i jeden wspólny interfejs webowy | łatwiejsza integracja z innymi urządzeniami; program dla Windows odpowiada za skrót, zasobnik i powiadomienia |
 | Mowa na tekst | Parakeet TDT 0.6B v3 lub Whisper large-v3 | patrz niżej |
 | Tekst na mowę | Piper | [cztery polskie głosy](https://huggingface.co/rhasspy/piper-voices/tree/7fb40b320b8e58e32cd7a345137cced4610b0c46/pl/pl_PL); wybór na słuch |
 | Uruchamianie mowy | sherpa-onnx | [pakiet dla .NET](https://www.nuget.org/packages/org.k2fsa.sherpa.onnx), więc może obejdzie się bez Pythona; do sprawdzenia w etapie 4 |
@@ -398,11 +398,11 @@ Qwen nie jest rodziną tylko do programowania. Do kodu służą osobne modele z 
 | Model | Rozmiar w Ollamie | Za | Przeciw |
 |---|---|---|---|
 | **Qwen3.5 9B** | ok. 6,6 GB | [66,1 w BFCL v4 i 79,1 w TAU2, testach używania narzędzi](https://huggingface.co/unsloth/Qwen3.5-9B-GGUF) (wyniki producenta); rozumie obraz; już jest na komputerze | jakość polskiego niesprawdzona |
-| **Bielik 11B v3.1** | [6,7 GB](https://ollama.com/SpeakLeash/bielik-11b-v3.1-instruct) | polski model, obsługuje narzędzia, Apache 2.0 | nie znaleziono wyników dla narzędzi; kontekst 32 tys. tokenów; karta modelu nie wspomina o obrazie; [osobny regulamin fundacji](https://ekspertodsztucznejinteligencji.pl/blog/bielik-3-1-polski-model-agentowy-dla-firm) trzeba sprawdzić przed wyborem |
+| **Bielik 11B v3.1** | [6,7 GB](https://ollama.com/SpeakLeash/bielik-11b-v3.1-instruct) | polski model, obsługuje narzędzia, Apache 2.0 | nie znaleziono wyników dla narzędzi; kontekst 32 tys. tokenów; karta modelu nie wspomina o obrazie; [regulamin Bielika](https://www.bielik.ai/regulamin) zabrania używać modelu do „przetwarzania jakichkolwiek danych osobowych” i nie podaje wyjątku dla użycia lokalnego (sprawdzono 2027-01-01) |
 | **Gemma 4 12B** | [8 GB](https://ollama.com/library/gemma4:12b) | obsługuje narzędzia, obraz i dźwięk; Apache 2.0 | nie znaleziono wyników dla narzędzi w tej wielkości |
 | gpt-oss 20B | [14 GB](https://ollama.com/library/gpt-oss) | dobry w narzędziach | zajmuje prawie całą kartę, tylko tekst |
 
-Zaczynamy od Qwen3.5 9B, a w zadaniu 1.7 porównujemy pierwsze trzy na tych samych polskich poleceniach. Model ustawia się w `.env`: `OLLAMA_MODEL` (domyślnie `qwen3.5:9b`) i `OLLAMA_THINK` (domyślnie wyłączone), więc zmiana nie wymaga zmian w kodzie. Gdy w Ollamie jest tylko jeden model, wybiera go `dev.ps1`.
+Zaczynamy od Qwen3.5 9B, a w zadaniu 1.7 porównujemy pierwsze trzy na tych samych polskich poleceniach. **Propozycja:** pominąć Bielika, bo V ma pracować na przypomnieniach, plikach i pamięci użytkownika (M1 w [pytaniach](pytania.md)). Model ustawia się w `.env`: `OLLAMA_MODEL` (domyślnie `qwen3.5:9b`) i `OLLAMA_THINK` (domyślnie wyłączone), więc zmiana nie wymaga zmian w kodzie. Gdy w Ollamie jest tylko jeden model, wybiera go `dev.ps1`.
 
 ### Rozpoznawanie polskiej mowy
 
@@ -463,7 +463,9 @@ Stałe połączenie węzła z rdzeniem sprawdzają testy w kodzie, a nie Bruno.
 **Propozycja, etap 2.** Potrzebuje ich [interfejs](interfejs.md), a etapu 1 nie wstrzymują.
 
 - **Wiadomości od rdzenia:** postęp, pytanie o zgodę, przypomnienie i zmiana stanu idą istniejącym połączeniem węzła z rdzeniem. Nowy port nie jest potrzebny.
-- **Rozmowy:** lista rozmów, otwarcie starszej, nowa i usunięcie. Dziennik, zgody i cofanie są wspólne dla wszystkich rozmów, więc usunięcie rozmowy nie usuwa wpisów z dziennika.
+- **Historia:** wczytywanie starszych wiadomości i wyszukiwanie w nich. Usunięcie wiadomości nie usuwa wpisów z dziennika.
+- **Kontekst:** ile go zajęto i kiedy powstało streszczenie. Czekające pytania i kroki w toku trzyma rdzeń, więc streszczenie ich nie gubi.
+- **Zadanie z wielu kroków:** lista kroków, postęp i zatrzymanie po bieżącym kroku.
 - **Kształt wyniku:** moduł może oznaczyć wynik jako tekst, listę, plan do zatwierdzenia albo listę kroków. Oznaczenie trafia do metadanych wyniku (`projectv/view`), tak jak dane do cofnięcia. Brak lub nieznana wartość oznacza tekst, więc moduły z etapu 1 działają bez zmian.
 
 ## 9. Struktura repozytorium
@@ -495,7 +497,7 @@ Project-V/
 │   ├── ProjectV.ModuleSdk/       jedyna biblioteka, której potrzebuje moduł
 │   └── ProjectV.Contracts/       format module.json i wiadomości między rdzeniem a węzłem
 ├── modules/
-│   ├── _template/                wzór nowego modułu
+│   ├── _template/                wzór nowego modułu, jego dokumentu i zapytania Bruno
 │   ├── apps/
 │   │   ├── module.json           kontrakt
 │   │   ├── src/                  kod
@@ -545,7 +547,7 @@ Moduł widzi tylko `ModuleSdk`. Rdzeń i węzeł nie mają odwołania do żadneg
 ### Zasady
 
 - **Gdzie szukać:** to, co V potrafi, jest w `modules/`, a to, jak działa, w `src/`.
-- **Nowy moduł:** `scripts/new-module.ps1 <nazwa>` tworzy katalog modułu, dokument w `docs/umiejetnosci/` i zapytania w `tests/bruno/modules/`, a projekty dopisuje do `ProjectV.sln`. To jedyny wspólny plik, który zmienia gałąź modułu.
+- **Nowy moduł:** `scripts/new-module.ps1` przyjmuje nazwę, opis i `-RunsOn`. Istniejący dokument modułu zostawia bez zmian, bo zwykle powstaje on wcześniej, przy planowaniu. Skrypt tworzy katalog modułu, dokument w `docs/umiejetnosci/` i zapytania w `tests/bruno/modules/`, a projekty dopisuje do `ProjectV.sln`. To jedyny wspólny plik, który zmienia gałąź modułu.
 - **Praca na co dzień:** `scripts/dev.ps1` uruchamia rdzeń i węzeł, a z opcją `-Sample` także moduł próbny.
 - **Nazwy:** kod i nazwy plików z kodem po angielsku, dokumentacja po polsku. Katalog modułu, pole `name` i początek nazw narzędzi są takie same, np. `apps` i `apps_open`.
 - **Katalog `.claude/`** zawiera tylko skille i ustawienia Claude Code. Kopie robocze projektu leżą poza nim.

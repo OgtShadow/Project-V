@@ -8,9 +8,9 @@
 
 | Umiejętność | Moduł | Etap | Stan |
 |---|---|---|---|
-| System modułów | rdzeń | 1 | w toku: 1.1–1.4 czekają na scalenie |
+| System modułów | rdzeń | 1 | 1.1 na `main`, 1.2–1.4 czekają na scalenie |
 | Programy | `apps` | 1 | w toku, zadanie 1.5 |
-| System | `system` | 1, odczyt; 3, reszta | zaplanowane |
+| System | `system` | 1, odczyt; 3, reszta | odczyt czeka na scalenie |
 | Pliki | `files` | 2 | do zaplanowania |
 | Przypomnienia | `reminders` | 2 | do zaplanowania |
 | Muzyka i dźwięk | `media` | 2 | do zaplanowania |
@@ -46,21 +46,36 @@ Fundament: rdzeń w Dockerze, węzeł w Windows, rozmowa w konsoli, stałe zgody
 | 1.6 | Szablon modułu i moduł `system`, tylko odczyt: dysk, pamięć, karta | `core/module-template`, `modul/system` | moduł `system` działa, a jego gałąź nie zmienia ani jednego pliku rdzenia |
 | 1.7 | Porównanie modeli i próba całości na Windowsie, 30 poleceń po polsku | `core/stage-1-check` | wyniki trzech modeli z [architektury](architektura.md#wybór-modelu) zapisane, model wybrany |
 
-**Do zestawu w zadaniu 1.7.** Próba z prawdziwym modelem pokazała dwa błędy, które zestaw ma wychwytywać:
+**Do zestawu w zadaniu 1.7.** Próby z prawdziwym modelem pokazały trzy błędy, które zestaw ma wychwytywać:
 
-- „Jaka wartość jest teraz zapisana?”: w 2 z 11 prób model zapowiedział sprawdzenie, ale nie użył narzędzia.
-- Po odmowie usunięcia model jeszcze raz poprosił o zgodę własnymi słowami.
+| Błąd | Po poprawce instrukcji |
+|---|---|
+| model zapowiada sprawdzenie, ale nie używa narzędzia (2 z 11 prób) | 10 z 10 prób poprawnych |
+| po odmowie jeszcze raz prosi o zgodę własnymi słowami | 5 z 5 prób poprawnych |
+| zwraca się „Pan”, choć nie zna płci użytkownika | do sprawdzenia w 1.7 |
 
-Instrukcja dla modelu jest już poprawiona, a skutek nie jest jeszcze zmierzony. Jedna próba na polecenie nie wystarczy, więc w 1.7 każde powtarzamy co najmniej 5 razy.
+Zestaw ma 30 poleceń, a 5 z nich jest odłożonych i nie służy do poprawiania instrukcji. Każde polecenie powtarzamy co najmniej 5 razy dla każdego modelu.
 
 **Sprawdzian etapu:** zadanie 1.6. Jeśli dodanie drugiego modułu wymaga zmiany w rdzeniu, fundament nie jest gotowy.
 
-**Stan:** plan przyjęty ([decyzja 0015](decyzje/0015-architektura-i-plan-etapu-1.md)). [Struktura repozytorium](architektura.md#9-struktura-repozytorium) też jest przyjęta. Użytkownik dał zgodę na start 2027-01-01. Zadanie 1.1 jest gotowe na gałęzi `core/module-system` i czeka na scalenie: na Windowsie przeszły 34 testy, a 2 testy portów działają tylko na Linuksie. Zadanie 1.2 jest gotowe na gałęzi `core/guard-journal` i czeka na scalenie po 1.1: na Windowsie przeszły 53 testy, a 2 testy portów działają tylko na Linuksie. Zadanie 1.3 jest gotowe na gałęzi `core/docker-node` i czeka na scalenie po 1.2: na Windowsie z Dockerem przeszły 62 testy i 37 zapytań Bruno, a węzeł wrócił około sekundy po restarcie rdzenia. Zadanie 1.4 jest gotowe na gałęzi `core/chat` i czeka na scalenie po 1.3: na Windowsie przeszło 68 testów i 46 zapytań Bruno, w tym 2 z prawdziwym modelem. Zadanie 1.5 jest napisane na gałęzi `modul/apps`, a próba na Windowsie trwa. Istnieje prototyp rozmowy i otwierania programów, który przechodzi 11 testów na Linuksie, ale nie był budowany na Windowsie ani sprawdzony z prawdziwym modelem. Posłuży jako materiał do zadań 1.1, 1.4 i 1.5.
+**Stan na 2027-01-01:** plan i struktura są przyjęte ([0015](decyzje/0015-architektura-i-plan-etapu-1.md), [0016](decyzje/0016-struktura-repozytorium.md)), a użytkownik dał zgodę na start.
+
+| Zadanie | Stan | Próba na docelowym komputerze |
+|---|---|---|
+| 1.1 | na `main` | 34 testy przeszły |
+| 1.2 | czeka na scalenie | 53 testy przeszły |
+| 1.3 | czeka na scalenie | 62 testy i 37 zapytań Bruno przeszły; węzeł wrócił około sekundy po restarcie rdzenia |
+| 1.4 | czeka na scalenie | 68 testów i 46 zapytań Bruno przeszło, w tym 2 z prawdziwym modelem |
+| 1.5 | w toku | działa z Notatnikiem i Kalkulatorem; poprawka dopasowania nazwy „notepad” czeka na ponowną próbę, a Spotify nie był jeszcze sprawdzony |
+| 1.6 | czeka na scalenie | trzy narzędzia podają prawdziwe wartości; moduł nie zmienił żadnego pliku rdzenia |
+| 1.7 | napisane, przed próbą | |
+
+Gałęzie powstawały jedna na drugiej, więc scalamy je w kolejności numerów. Dwa testy portów działają tylko na Linuksie.
 
 ## Etap 2. Codzienny pomocnik
-**Ustalone:** budowa okna czatu zaczyna się po całym etapie 1 ([0022](decyzje/0022-okno-po-etapie-1.md)).
+**Ustalone:** budowa interfejsu zaczyna się po całym etapie 1 ([0022](decyzje/0022-okno-po-etapie-1.md)).
 
-V działa w tle, ma okno czatu i ikonę w zasobniku ([0021](decyzje/0021-okno-czatu.md), [0020](decyzje/0020-ciemny-wyglad.md)). Szczegóły i proponowany podział na zadania opisuje [interfejs](interfejs.md). Dochodzą moduły plików, przypomnień i muzyki, szybka ścieżka bez modelu oraz rozszerzony zestaw testowych poleceń po polsku.
+V działa w tle. Otwiera się szybkim paskiem, a pełne okno ma kafelki i jeden ciągły czat ([0023](decyzje/0023-szybki-pasek-i-kafelki.md), [0024](decyzje/0024-interfejs-webowy.md), [0020](decyzje/0020-ciemny-wyglad.md)). Szczegóły i proponowany podział na zadania opisuje [interfejs](interfejs.md). Dochodzą moduły plików, przypomnień i muzyki, szybka ścieżka bez modelu oraz rozszerzony zestaw testowych poleceń po polsku.
 - **Gotowe, gdy:** porządkowanie folderu pokazuje plan przed zmianą, „cofnij” przywraca pliki, przypomnienie przeżywa restart komputera, a model trafia we właściwe narzędzie w co najmniej 90% poleceń testowych (próg do ustalenia po pierwszym pomiarze).
 
 ## Etap 3. Pamięć i inicjatywa

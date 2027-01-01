@@ -1,6 +1,17 @@
 # Interfejs
 
-**Stan:** projekt na etap 2, nic z tego pliku nie jest jeszcze zbudowane. **Ustalone** (2027-01-01): główne okno to typowe okno czatu, w układzie podobnym do aplikacji Claude i Ollama, a tło jest ciemne z bardzo lekkim fioletowym gradientem i astralnym akcentem ([0020](decyzje/0020-ciemny-wyglad.md)). Decyzja [0021](decyzje/0021-okno-czatu.md) zastąpiła wcześniejszy wybór panelu z boku ekranu. Pozostałe szczegóły to **Propozycja**, chyba że oznaczono inaczej.
+**Stan:** projekt na etap 2, nic z tego pliku nie jest jeszcze zbudowane. Budowa zaczyna się po całym etapie 1.
+
+**Ustalone** (2027-01-01, po dyskusji):
+
+- główny sposób pracy to **szybki pasek** otwierany skrótem klawiszowym;
+- pełne okno jest **kafelkowe**: po lewej działy i ekran „Dzisiaj”, po prawej, na większej części, **jeden ciągły czat**;
+- czat obsługuje **komendy** i **sam zarządza kontekstem**;
+- gdy V wykonuje kroki, czat dzieli się w poziomie i pojawia się **kafelek z krokami**;
+- tło jest ciemne, lekko fioletowe ([0020](decyzje/0020-ciemny-wyglad.md)), i **reaguje na to, co robi V**;
+- interfejs powstaje w **technologii webowej** wewnątrz programu dla Windows.
+
+Układ opisuje decyzja [0023](decyzje/0023-szybki-pasek-i-kafelki.md), która zastąpiła wcześniejsze okno z listą rozmów, a technologię decyzja [0024](decyzje/0024-interfejs-webowy.md). Pozostałe szczegóły to **Propozycja**, chyba że oznaczono inaczej.
 
 Do projektu powstała klikalna makieta. Jest prywatna i leży poza repozytorium.
 
@@ -14,25 +25,25 @@ Do projektu powstała klikalna makieta. Jest prywatna i leży poza repozytorium.
 | Moduły są niezależne ([0005](decyzje/0005-system-modulow.md)) | moduł nie ma własnych okien, więc nowy nie wymaga zmian w interfejsie |
 | Zgodę nadaje tylko użytkownik | przyciski zgody są w oknie V, a model ich nie naciśnie |
 
-## 2. Okno czatu
+## 2. Pasek i okno
 
-**Ustalone.** V ma zwykłe okno aplikacji, w którym najważniejsza jest rozmowa. Od tego układu zaczynamy dalsze zmiany.
+### Szybki pasek
 
-**Propozycja** szczegółów:
+Skrót `Win + Alt + V` (ustalony) otwiera pasek nad bieżącym programem. `Win + V` odpadł, bo [otwiera w Windowsie historię schowka](https://support.microsoft.com/en-us/help/4101165/accessories-keyboard-shortcuts). Skrót da się zmienić w ustawieniach, bo Microsoft [zastrzega skróty z klawiszem Windows dla systemu](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-registerhotkey) i przyszła wersja może go zająć. Piszesz zdanie, V odpowiada pod spodem, a `Esc` lub ponowny skrót chowa pasek. Pytanie o zgodę i kafelek z krokami mieszczą się w pasku, więc do zwykłej pracy okno nie jest potrzebne. Pasek i okno pokazują tę samą rozmowę.
 
-| Część | Co zawiera |
+### Okno
+
+| Kafelek | Co zawiera |
 |---|---|
-| **Pasek boczny**, zwijany | „Nowa rozmowa”, lista rozmów według dni, niżej działy: Dziennik, Przypomnienia, Rutyny, Zgody, Moduły, Ustawienia |
-| **Rozmowa** | wiadomości użytkownika po prawej, odpowiedzi V po lewej, pod nimi plany, listy kroków i przycisk „Cofnij” |
-| **Pole wiadomości** | na dole okna, a w nowej rozmowie na środku razem z przykładami poleceń. Obok nazwa modelu i „Zwolnij kartę” |
-| **Dział** | otwiera się w miejscu rozmowy |
-| **Ikona w zasobniku** | stan V; kliknięcie otwiera okno |
-| **Powiadomienie** | przypomnienie, podpowiedź, awaria, pytanie przy schowanym oknie |
+| **Działy**, lewa strona, ok. 1/3 szerokości | Dzisiaj, Dziennik, Rutyny, Zgody, Moduły, Ustawienia |
+| **Dzisiaj** | co czeka na odpowiedź, rutyny, stan komputera, przypomnienia, ostatnie działania z „Cofnij” |
+| **Czat**, prawa strona, ok. 2/3 | ciągła rozmowa podzielona na dni, wyszukiwanie, pole wiadomości, wskaźnik kontekstu |
+| **Kroki**, nad czatem | tylko podczas zadania: postęp, lista kroków, „Zatrzymaj”, a na końcu „Cofnij” |
 
-- Zamknięcie okna chowa je do zasobnika. Przypomnienia i rutyny działają dalej, a czekające pytanie nie znika.
-- Pytanie czekające w innej rozmowie oznacza kropka na liście.
-- Rozmowa dostaje tytuł z pierwszego polecenia. Jak długo V przechowuje rozmowy, to otwarte pytanie P13 w [pytaniach](pytania.md).
-- Dziennik, zgody i „cofnij” są wspólne dla wszystkich rozmów.
+- Ikona w zasobniku pokazuje stan V i otwiera pasek. Zamknięcie okna niczego nie przerywa.
+- Kafelek z krokami pojawia się od dwóch kroków wzwyż. „Otwórz Spotify” go nie potrzebuje.
+- Po zakończeniu kafelek zostaje do następnego polecenia albo do zamknięcia, żeby dało się go przeczytać i użyć „Cofnij”.
+- „Zatrzymaj” kończy po bieżącym kroku. To, co już zrobiono, można cofnąć.
 
 Podgląd: [interfejs.svg](diagramy/interfejs.svg)
 
@@ -41,31 +52,32 @@ Podgląd: [interfejs.svg](diagramy/interfejs.svg)
 !pragma layout smetana
 skinparam shadowing false
 hide empty description
-title Stany okna V
-state "Schowane w zasobniku" as H
-state "Nowa rozmowa" as I
-state "Praca" as W
+title Przebieg polecenia w interfejsie
+state "Schowany" as H
+state "Wpisywanie\n(pasek lub okno)" as I
+state "Praca\nkafelek z krokami" as W
 state "Pytanie o zgodę" as Q
-state "Wynik w rozmowie" as R
-state "Dział, np. Dziennik" as C
-[*] --> I
-H --> I : ikona lub skrót
-I --> H : zamknięcie okna
+state "Wynik" as R
+[*] --> H
+H --> I : skrót lub ikona
+I --> H : Esc lub skrót
 I --> W : polecenie
-W --> R : gotowe lub błąd
 W --> Q : działanie wymaga zgody
 Q --> W : tak, tym razem\nlub zawsze
 Q --> R : nie albo 5 minut\nbez odpowiedzi
-R --> W : następne polecenie\nlub „Cofnij”
-R --> I : „Nowa rozmowa”
-I --> C : wybór działu
-C --> I : „Nowa rozmowa”
+W --> R : gotowe, błąd\nlub „Zatrzymaj”
+R --> I : następne polecenie
+R --> W : „Cofnij”
 @enduml
 ```
 
-Okno można schować, a dział lub inną rozmowę otworzyć w każdym stanie. Diagram pokazuje to raz, żeby był czytelny.
+Pasek i okno można schować w każdym stanie, a praca trwa dalej.
 
 ## 3. Zachowanie
+
+**Komendy.** Znak `/` otwiera listę, którą zawężają kolejne litery. Na początek: `/cofnij`, `/streść`, `/nowy`, `/karta`, `/zgody`, `/dziennik`. Komendy działają bez modelu, poza `/streść`. Moduł mógłby zgłaszać własne komendy w `module.json`, co warto rozważyć przy pierwszym module, który tego potrzebuje.
+
+**Kontekst.** Model pamięta tylko ograniczoną część rozmowy. Wskaźnik pokazuje, ile jej zajęto. Przy około 80% V sam streszcza starszą część i zaznacza to w czacie. Pełne wiadomości zostają do wglądu i wyszukiwania. `/nowy` zaczyna temat od czystego kontekstu w tej samej rozmowie. Próg trzeba dobrać pomiarem, a streszczenie nie może gubić czekających pytań ani kroków w toku. Nie zależą więc od niego: trzyma je rdzeń, a nie model.
 
 **Pytanie o zgodę.** Pokazuje podgląd, np. „31 dokumentów do folderu Dokumenty”, a przyciski nazywają czynność: „Przenieś”, „Zawsze w tym folderze”, „Nie”. Ostrzeżenie w kolorze dostaje tylko to, czego nie da się cofnąć. `Enter` nigdy nie zatwierdza takiego działania, więc przypadkowe naciśnięcie nic nie zepsuje. Po 5 minutach pytanie wygasa jako odmowa.
 
@@ -73,7 +85,7 @@ Okno można schować, a dział lub inną rozmowę otworzyć w każdym stanie. Di
 
 **Stała zgoda.** V działa od razu, ale zawsze pokazuje wynik. Zgodę odwołuje się w dziale „Zgody”.
 
-**Brak modelu.** Ikona i pole wiadomości to pokazują. Polecenie, które wymaga modelu, dostaje odpowiedź z przyciskiem „Załaduj model”.
+**Brak modelu.** Ikona i nagłówek czatu to pokazują. Polecenie, które wymaga modelu, dostaje odpowiedź z przyciskiem „Załaduj model”.
 
 **Brak rdzenia.** V mówi, że nie ma połączenia, i próbuje je odzyskać. Przycisk „Uruchom rdzeń” wymaga, aby węzeł umiał uruchomić kontener. To nowe zadanie do zaplanowania.
 
@@ -90,16 +102,17 @@ Dzięki temu głos w etapie 4 użyje tych samych wyników, tylko je odczyta.
 ## 5. Wygląd
 
 - **Znak:** litera V z dwóch ramion. Stan ikony widać po kształcie, a nie tylko po kolorze: pełne ramiona to gotowość, pierścień to praca, kropka to pytanie, jedno puste ramię to brak modelu, dwa puste to brak rdzenia.
-- **Tło:** ustalone. Ciemne, z bardzo lekkim przejściem w fiolet i kilkoma ledwo widocznymi, nieruchomymi gwiazdami. Gradient biegnie od `#12101F` przez `#191430` do `#2A1D49`.
+- **Tło:** ustalone. Ciemne, z bardzo lekkim przejściem w fiolet i kilkoma ledwo widocznymi gwiazdami. Gradient biegnie od `#12101F` przez `#191430` do `#2A1D49`.
 - **Kolory:** jasny fiolet `#B3A9FF` dla głównej czynności i przycisku wysyłania, koralowy tylko dla tego, czego nie da się cofnąć, i dla czekającego pytania. Jasny wygląd zostaje jako opcja w ustawieniach.
-- **Technika:** własne kolory w WPF. Wbudowany [motyw Fluent](https://learn.microsoft.com/en-us/dotnet/desktop/wpf/whats-new/net90) może być podstawą kontrolek.
+- **Żywe tło:** ustalony pomysł, szczegóły do dopracowania. Gwiazdy stoją, gdy V czeka na polecenie, powoli płyną, gdy pracuje, a gdy pyta o zgodę, przy polu wiadomości rozbłyska jedna koralowa. Ruch zatrzymuje się, gdy okno jest niewidoczne albo działa gra, i wyłącza się, gdy Windows ma wyłączone animacje. Stan zawsze jest też opisany słowem.
+- **Technika:** ustalone, że webowa. Propozycja: lekki program w Windows z [WebView2](https://learn.microsoft.com/en-us/microsoft-edge/webview2/), który odpowiada za skrót, zasobnik, pasek i powiadomienia, a całą treść rysuje jeden wspólny interfejs webowy. Ten sam interfejs można później pokazać na innym urządzeniu. Wymaga to osobnej decyzji o dostępie z sieci domowej, bo dziś port działa tylko na `127.0.0.1`.
 - **Dostępność:** wszystko da się obsłużyć klawiaturą, a przyciski mają podpisy.
 
 ## 6. Czego wymaga od rdzenia
 
 Okno potrzebuje wiadomości wysyłanych przez rdzeń w chwili zdarzenia: postępu, pytania o zgodę, przypomnienia i zmiany stanu. Lista endpointów z [architektury](architektura.md) tego nie obejmuje. **Propozycja:** przesyłać je stałym połączeniem, które węzeł i tak utrzymuje z rdzeniem, więc bez nowego portu.
 
-Baza ma już pole rozmowy w tabeli `message`, ale okno potrzebuje też listy rozmów, otwierania starszej i zakładania nowej. Potrzebuje również odczytu i usuwania przypomnień oraz rutyn, a także włączania modułów.
+Dochodzą do tego: wczytywanie starszych wiadomości i wyszukiwanie w nich, streszczenia i zajętość kontekstu, postęp i zatrzymanie zadania z wielu kroków, a także przypomnienia, rutyny i włączanie modułów. Lista osobnych rozmów nie jest już potrzebna.
 
 ## 7. Podział na zadania etapu 2
 
@@ -107,16 +120,16 @@ Baza ma już pole rozmowy w tabeli `message`, ale okno potrzebuje też listy roz
 
 | Zadanie | Gotowe, gdy |
 |---|---|
-| Okno czatu i zasobnik | rozmowy można zakładać, otwierać i usuwać, zamknięcie okna niczego nie przerywa, a polecenie z etapu 1 działa jak w konsoli |
+| Próba techniczna | pasek z WebView2 otwiera się skrótem w mniej niż 0,3 s, także po dłuższej przerwie, a zużycie pamięci jest zmierzone |
+| Szybki pasek i zasobnik | polecenie z etapu 1 działa w pasku jak w konsoli, a schowanie paska niczego nie przerywa |
+| Okno z czatem | ciągła rozmowa, wyszukiwanie, komendy i streszczanie działają, a pasek i okno pokazują to samo |
+| Kafelek z krokami | postęp widać na żywo, a zadanie da się zatrzymać i cofnąć |
 | Pytanie o zgodę i cofanie | trzy odpowiedzi działają, schowanie okna nie gubi pytania, a „Cofnij” odwraca działanie |
-| Działy: dziennik, zgody, moduły, ustawienia | każdą zgodę da się odwołać, a nowy moduł pojawia się bez zmian w kodzie okna |
-| Powiadomienia i awarie | brak modelu i rdzenia mają własny komunikat, a okno samo wraca po odzyskaniu połączenia |
+| Działy: Dzisiaj, dziennik, zgody, moduły, ustawienia | każdą zgodę da się odwołać, a nowy moduł pojawia się bez zmian w kodzie okna |
+| Żywe tło, powiadomienia i awarie | brak modelu i rdzenia mają własny komunikat, a okno samo wraca po odzyskaniu połączenia |
 
 Przypomnienia dochodzą razem ze swoim modułem, a rutyny w etapie 3.
 
 ## 8. Otwarte pytania
 
-| Nr | Pytanie | Rekomendacja |
-|---|---|---|
-| U2 | Jaki skrót klawiszowy? | `Alt + Spacja`, z możliwością zmiany. Może go już używać inny program, np. [PowerToys Run](https://learn.microsoft.com/en-us/windows/powertoys/run), i wtedy V poprosi o wybór innego. W Windowsie ten skrót otwiera też menu okna (przenieś, minimalizuj), więc V zastąpi je we wszystkich programach |
-| U5 | Czy podobieństwo do aplikacji Claude i Ollama dotyczy tylko układu, czy też technologii? | układ. Jeśli okno ma powstać w technologii webowej, zmieni to propozycję WPF w [architekturze](architektura.md) |
+Dostęp z innych urządzeń (U6) i pozostałe pytania są w [pytaniach](pytania.md).

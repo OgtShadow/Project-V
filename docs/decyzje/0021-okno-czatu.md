@@ -1,7 +1,7 @@
 # 0021. Główne okno to typowe okno czatu
 
 - Data: 2027-01-01
-- Stan: przyjęta
+- Stan: zastąpiona przez [0023](0023-szybki-pasek-i-kafelki.md)
 
 ## Kontekst
 Zastępuje decyzję [0019](0019-panel-z-boku.md). Użytkownik woli widok zwykłej aplikacji niż panel przy krawędzi ekranu.

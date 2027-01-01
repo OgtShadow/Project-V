@@ -24,5 +24,7 @@ Są tu tylko decyzje potwierdzone przez użytkownika. Propozycje leżą w [pytan
 | [0018](0018-testy-endpointow-bruno.md) | Endpointy testujemy w Bruno | przyjęta |
 | [0019](0019-panel-z-boku.md) | Główne okno to stały panel z boku ekranu | zastąpiona przez [0021](0021-okno-czatu.md) |
 | [0020](0020-ciemny-wyglad.md) | Ciemne tło z bardzo lekkim fioletowym gradientem | przyjęta |
-| [0021](0021-okno-czatu.md) | Główne okno to typowe okno czatu | przyjęta |
+| [0021](0021-okno-czatu.md) | Główne okno to typowe okno czatu | zastąpiona przez [0023](0023-szybki-pasek-i-kafelki.md) |
 | [0022](0022-okno-po-etapie-1.md) | Okno czatu powstaje po całym etapie 1 | przyjęta |
+| [0023](0023-szybki-pasek-i-kafelki.md) | Szybki pasek i kafelkowe okno z jednym ciągłym czatem | przyjęta |
+| [0024](0024-interfejs-webowy.md) | Interfejs w technologii webowej | przyjęta |
