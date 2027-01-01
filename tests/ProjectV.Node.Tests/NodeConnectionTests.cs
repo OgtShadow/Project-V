@@ -51,7 +51,7 @@ public sealed class NodeConnectionTests : IAsyncLifetime
         await _nodeModules.DisposeAsync();
         await _coreModules.DisposeAsync();
         SqliteConnection.ClearAllPools();
-        Directory.Delete(_folder, recursive: true);
+        Repository.DeleteFolder(_folder);
     }
 
     private async Task StartCoreAsync()

@@ -133,7 +133,7 @@ internal sealed class Tester : IDisposable
     {
         _chat.Dispose();
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
-        Directory.Delete(_folder, recursive: true);
+        Repository.DeleteFolder(_folder);
     }
 
     public async Task<Try> RunAsync(Command command)

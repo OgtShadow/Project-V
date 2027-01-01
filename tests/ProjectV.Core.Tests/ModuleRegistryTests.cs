@@ -10,7 +10,7 @@ public sealed class ModuleRegistryTests : IDisposable
 {
     private readonly string _root = Directory.CreateTempSubdirectory("projectv modules ").FullName;
 
-    public void Dispose() => Directory.Delete(_root, recursive: true);
+    public void Dispose() => Repository.DeleteFolder(_root);
 
     private void AddSample(string folder = "sample", string from = "", string to = "")
     {

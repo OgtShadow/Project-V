@@ -60,7 +60,7 @@ public sealed class ChatTests : IAsyncLifetime
         await _modules.DisposeAsync();
         await _ollama.DisposeAsync();
         SqliteConnection.ClearAllPools();
-        Directory.Delete(_folder, recursive: true);
+        Repository.DeleteFolder(_folder);
     }
 
     private void ModelSays(string text) => _script.Enqueue(new JsonObject { ["role"] = "assistant", ["content"] = text });

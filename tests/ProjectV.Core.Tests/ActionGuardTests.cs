@@ -69,7 +69,7 @@ public sealed class ActionGuardTests : IDisposable
     public void Dispose()
     {
         SqliteConnection.ClearAllPools();
-        Directory.Delete(_folder, recursive: true);
+        Repository.DeleteFolder(_folder);
     }
 
     /// <summary>A new core on the same database file.</summary>
