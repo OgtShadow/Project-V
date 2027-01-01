@@ -19,7 +19,7 @@ public sealed class ModuleFunction(Tool tool, Func<string, IReadOnlyDictionary<s
         return outcome.State switch
         {
             ActionState.Done => outcome.Text,
-            ActionState.Declined => "Not done: the user did not agree. Do not try again.",
+            ActionState.Declined => "Not done: the user did not agree. Do not try again now. When the user asks for it again in a new message, call the tool again.",
             _ => $"Failed: {outcome.Text}",
         };
     }
