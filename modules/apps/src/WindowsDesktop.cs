@@ -95,11 +95,16 @@ public sealed class WindowsDesktop : IDesktop
     private static List<nint> WindowsOf(InstalledApp app)
     {
         RequireWindows();
-        return [.. TopWindows().Where(window => Belongs(app, OwnerOf(window)))];
+        return [.. TopWindows().Where(window => Belongs(app, window))];
     }
 
-    private static bool Belongs(InstalledApp app, int processId)
+    private static bool Belongs(InstalledApp app, nint window)
     {
+        // Store applications are shown in a window of another process, which carries their id also when it is minimized.
+        if (string.Equals(AppIdOf(window), app.Id, StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        GetWindowThreadProcessId(window, out var processId);
         if (AppIdOf(processId) is { } id)
             return id.Equals(app.Id, StringComparison.OrdinalIgnoreCase);
         if (PathOf(processId) is not { } path)
@@ -124,23 +129,20 @@ public sealed class WindowsDesktop : IDesktop
         return windows;
     }
 
-    /// <summary>Process of the window. Store applications are shown inside a window of ApplicationFrameHost.</summary>
-    private static int OwnerOf(nint window)
+    /// <summary>Null when the window has no id of its own, as in most classic programs.</summary>
+    private static string? AppIdOf(nint window)
     {
-        GetWindowThreadProcessId(window, out var owner);
-        if (Path.GetFileName(PathOf(owner)) is not { } file || !file.Equals("ApplicationFrameHost.exe", StringComparison.OrdinalIgnoreCase))
-            return owner;
+        const ushort text = 31; // VT_LPWSTR
+        var id = new PropertyKey(new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"), 5); // PKEY_AppUserModel_ID
+        var type = typeof(IPropertyStore).GUID;
+        if (SHGetPropertyStoreForWindow(window, ref type, out var store) != 0)
+            return null;
 
-        var inner = owner;
-        EnumChildWindows(window, (child, _) =>
-        {
-            GetWindowThreadProcessId(child, out var process);
-            if (process == owner)
-                return true;
-            inner = process;
-            return false;
-        }, 0);
-        return inner;
+        if (store.GetValue(ref id, out var value) != 0)
+            return null;
+        var result = value.Type == text ? Marshal.PtrToStringUni(value.Pointer) : null;
+        PropVariantClear(ref value);
+        return result;
     }
 
     private static string? AppIdOf(int processId) => Read(processId, 130, GetApplicationUserModelId);
@@ -168,13 +170,36 @@ public sealed class WindowsDesktop : IDesktop
         }
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private readonly record struct PropertyKey(Guid Group, uint Id);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct PropertyValue
+    {
+        public ushort Type;
+        public ushort Reserved1, Reserved2, Reserved3;
+        public nint Pointer;
+        public nint Rest;
+    }
+
+    [ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IPropertyStore
+    {
+        [PreserveSig] int GetCount(out uint count);
+        [PreserveSig] int GetAt(uint index, out PropertyKey key);
+        [PreserveSig] int GetValue(ref PropertyKey key, out PropertyValue value);
+    }
+
+    [DllImport("shell32.dll")]
+    private static extern int SHGetPropertyStoreForWindow(nint window, ref Guid type, out IPropertyStore store);
+
+    [DllImport("ole32.dll")]
+    private static extern int PropVariantClear(ref PropertyValue value);
+
     private delegate bool WindowCallback(nint window, nint parameter);
 
     [DllImport("user32.dll")]
     private static extern bool EnumWindows(WindowCallback callback, nint parameter);
-
-    [DllImport("user32.dll")]
-    private static extern bool EnumChildWindows(nint parent, WindowCallback callback, nint parameter);
 
     [DllImport("user32.dll")]
     private static extern bool IsWindowVisible(nint window);
