@@ -1,8 +1,10 @@
+using System.Globalization;
+using System.Text;
 using Microsoft.Data.Sqlite;
 
 namespace ProjectV.Core.Storage;
 
-/// <summary>SQLite file with the journal, the undo journal, the grants and the notices.</summary>
+/// <summary>SQLite file with the journal, the undo journal, the grants, the notices and the conversation.</summary>
 public sealed class Database
 {
     /// <summary>Each entry upgrades the schema by one version. Never edit an entry that was released, add a new one.</summary>
@@ -53,6 +55,18 @@ public sealed class Database
             seen_at  TEXT
         );
         """,
+        """
+        CREATE TABLE message (
+            number INTEGER PRIMARY KEY AUTOINCREMENT,
+            kind   TEXT NOT NULL,
+            text   TEXT NOT NULL,
+            at     TEXT NOT NULL,
+            turn   TEXT,    -- what the model remembers of this answer and its question, as JSON
+            tokens INTEGER, -- how many tokens the model read and wrote
+            covers INTEGER, -- last message that a summary replaces
+            size   INTEGER NOT NULL
+        );
+        """,
     ];
 
     private readonly string _connectionString;
@@ -86,7 +100,21 @@ public sealed class Database
     {
         var connection = new SqliteConnection(_connectionString);
         connection.Open();
+        connection.CreateFunction<string, string>("fold", Fold, isDeterministic: true);
         return connection;
+    }
+
+    /// <summary>For searching: "Żółć" and "zolc" are the same. In SQL it is fold(...).</summary>
+    public static string Fold(string text)
+    {
+        var folded = new StringBuilder(text.Length);
+        foreach (var letter in text.ToLowerInvariant().Normalize(NormalizationForm.FormD))
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(letter) != UnicodeCategory.NonSpacingMark)
+                folded.Append(letter == 'ł' ? 'l' : letter);
+        }
+
+        return folded.ToString();
     }
 
     private static SqliteCommand Command(SqliteConnection connection, string sql, (string Name, object? Value)[] parameters)

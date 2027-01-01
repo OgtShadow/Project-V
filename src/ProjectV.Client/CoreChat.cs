@@ -2,17 +2,23 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Serialization;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.SignalR.Client;
 using ProjectV.Contracts;
 
 namespace ProjectV.Client;
 
-/// <summary>One conversation with V over the HTTP interface of the core. Every client of the user is built on it.</summary>
+/// <summary>The conversation with V over the HTTP interface of the core. Every client of the user is built on it.</summary>
 public sealed class CoreChat : IDisposable
 {
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
+    };
+
     private readonly HttpClient _http;
     private readonly string _token;
-    private string? _conversation;
 
     public CoreChat(Uri core, string token)
     {
@@ -31,19 +37,54 @@ public sealed class CoreChat : IDisposable
     /// <returns>The answer or the first question. After a question ask for <see cref="NextAsync"/>.</returns>
     public async Task<ChatReply> SendAsync(string message, CancellationToken cancellationToken)
     {
-        var response = await _http.PostAsJsonAsync("/chat", new ChatRequest(message, _conversation), cancellationToken);
-        if (response.StatusCode == HttpStatusCode.NotFound)
+        while (true)
         {
-            // The core was restarted and keeps conversations only in memory.
-            response = await _http.PostAsJsonAsync("/chat", new ChatRequest(message), cancellationToken);
+            var response = await _http.PostAsJsonAsync("/chat", new ChatRequest(message), cancellationToken);
+            if (response.StatusCode != HttpStatusCode.Conflict)
+                return await ReadAsync(response, cancellationToken);
+            // Another program of the user, e.g. the console, talks to V now.
+            response.Dispose();
+            await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken);
         }
-
-        return await ReadAsync(response, cancellationToken);
     }
 
     /// <summary>Waits until the question is answered or expires, and returns what V says next.</summary>
     public async Task<ChatReply> NextAsync(CancellationToken cancellationToken) =>
-        await ReadAsync(await _http.GetAsync($"/chat/{_conversation}", cancellationToken), cancellationToken);
+        await ReadAsync(await _http.GetAsync("/chat", cancellationToken), cancellationToken);
+
+    /// <summary>Ends the answer of V. Does nothing when V is not busy.</summary>
+    public async Task StopAsync(CancellationToken cancellationToken)
+    {
+        using var response = await _http.PostAsync("/chat/stop", null, cancellationToken);
+        if (response.StatusCode != HttpStatusCode.Conflict)
+            response.EnsureSuccessStatusCode();
+    }
+
+    /// <summary>Earlier messages, oldest first.</summary>
+    /// <param name="before">Only messages with a lower number.</param>
+    /// <param name="search">Only messages with these words.</param>
+    public async Task<IReadOnlyList<Message>> MessagesAsync(long? before, string? search, CancellationToken cancellationToken) =>
+        (await _http.GetFromJsonAsync<List<Message>>($"/messages?before={before ?? long.MaxValue}&search={Uri.EscapeDataString(search ?? "")}", Json, cancellationToken))!;
+
+    /// <summary>What can still be undone, newest first.</summary>
+    public async Task<IReadOnlyList<DoneAction>> UndoableAsync(CancellationToken cancellationToken) =>
+        (await _http.GetFromJsonAsync<List<DoneAction>>("/undo", cancellationToken))!;
+
+    /// <returns>Null after success, otherwise the reason of the failure.</returns>
+    public async Task<string?> UndoAsync(string actionId, CancellationToken cancellationToken)
+    {
+        using var response = await _http.PostAsync($"/undo/{actionId}", null, cancellationToken);
+        if (response.StatusCode == HttpStatusCode.Conflict)
+            return "tego nie da się już cofnąć.";
+        response.EnsureSuccessStatusCode();
+        return Problem(await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken));
+    }
+
+    public async Task<ContextUse> ContextAsync(CancellationToken cancellationToken) =>
+        (await _http.GetFromJsonAsync<ContextUse>("/chat/context", cancellationToken))!;
+
+    public async Task<IReadOnlyList<ChatCommand>> CommandsAsync(CancellationToken cancellationToken) =>
+        (await _http.GetFromJsonAsync<List<ChatCommand>>("/chat/commands", cancellationToken))!;
 
     /// <returns>False when the question does not wait any more.</returns>
     public async Task<bool> AnswerAsync(string actionId, ConsentAnswer answer, CancellationToken cancellationToken)
@@ -71,14 +112,16 @@ public sealed class CoreChat : IDisposable
         }
     }
 
-    /// <summary>Listens to the core until the connection ends. Notices that were not closed yet come first, also old ones.</summary>
-    /// <param name="onNotice">The same notice may come twice.</param>
-    public async Task ListenAsync(Action<Notice> onNotice, CancellationToken cancellationToken)
+    /// <summary>Listens to the core until the connection ends. Messages and notices from before come first.</summary>
+    /// <param name="onNotice">Notices that were not closed yet. The same one may come twice.</param>
+    /// <param name="onMessage">The newest messages. The same one may come twice, and not always in order.</param>
+    public async Task ListenAsync(Action<Notice> onNotice, Action<Message> onMessage, CancellationToken cancellationToken)
     {
         await using var connection = new HubConnectionBuilder()
             .WithUrl(new Uri(_http.BaseAddress!, ClientProtocol.Path), o => o.AccessTokenProvider = () => Task.FromResult<string?>(_token))
             .WithServerTimeout(TimeSpan.FromSeconds(15))
             .WithKeepAliveInterval(TimeSpan.FromSeconds(5))
+            .AddJsonProtocol(o => o.PayloadSerializerOptions = Json)
             .Build();
         var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         connection.Closed += _ =>
@@ -87,11 +130,14 @@ public sealed class CoreChat : IDisposable
             return Task.CompletedTask;
         };
         connection.On(ClientProtocol.Notice, onNotice);
+        connection.On(ClientProtocol.Message, onMessage);
 
         await connection.StartAsync(cancellationToken);
         // After the start, so that nothing is lost between the two.
         foreach (var notice in (await _http.GetFromJsonAsync<List<Notice>>("/notices", cancellationToken))!)
             onNotice(notice);
+        foreach (var message in await MessagesAsync(null, null, cancellationToken))
+            onMessage(message);
         await closed.Task.WaitAsync(cancellationToken);
     }
 
@@ -109,21 +155,24 @@ public sealed class CoreChat : IDisposable
         if (response.StatusCode == HttpStatusCode.NotFound)
             return $"Nie ma narzędzia {tool}.";
         response.EnsureSuccessStatusCode();
-        var outcome = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
-        return outcome.GetProperty("state").GetString() == "done" ? null : outcome.GetProperty("text").GetString();
+        return Problem(await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken));
     }
+
+    private static string? Problem(JsonElement outcome) =>
+        outcome.GetProperty("state").GetString() == "done" ? null : outcome.GetProperty("text").GetString();
 
     private async Task<ChatReply> ReadAsync(HttpResponseMessage response, CancellationToken cancellationToken)
     {
         using (response)
         {
             response.EnsureSuccessStatusCode();
-            var reply = (await response.Content.ReadFromJsonAsync<ChatReply>(cancellationToken))!;
-            _conversation = reply.ConversationId;
-            return reply;
+            return (await response.Content.ReadFromJsonAsync<ChatReply>(cancellationToken))!;
         }
     }
 }
+
+/// <param name="Tool">Tool and arguments that reverse the action.</param>
+public sealed record DoneAction(string ActionId, string Tool, string Arguments);
 
 public enum ConsentAnswer { Once, Always, No }
 

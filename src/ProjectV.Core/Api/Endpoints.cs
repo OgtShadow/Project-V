@@ -48,33 +48,25 @@ public static class Endpoints
                 : Results.Conflict(new { Error = "To działanie nie czeka na odpowiedź." });
         });
 
-        // A reply with a question is 202: answer it with /actions/{id}/decision and then GET the next reply.
+        // A reply with a question is 202: answer it with /actions/{id}/decision and then GET /chat for the next reply.
         app.MapPost("/chat", async (ChatRequest request, ChatService chat, CancellationToken cancellationToken) =>
         {
             if (string.IsNullOrWhiteSpace(request.Message))
                 return Results.BadRequest(new { Error = "message nie może być puste" });
-            try
-            {
-                return await chat.SendAsync(request.Message, request.ConversationId, cancellationToken) is { } reply
-                    ? Reply(reply)
-                    : Results.Conflict(new { Error = "V odpowiada jeszcze na poprzednią wiadomość." });
-            }
-            catch (KeyNotFoundException)
-            {
-                return Results.NotFound();
-            }
+            return await chat.SendAsync(request.Message, cancellationToken) is { } reply
+                ? Reply(reply)
+                : Results.Conflict(new { Error = "V odpowiada jeszcze na poprzednią wiadomość." });
         });
-        app.MapGet("/chat/{id}", async (string id, ChatService chat, CancellationToken cancellationToken) =>
-        {
-            try
-            {
-                return await chat.NextAsync(id, cancellationToken) is { } reply ? Reply(reply) : Results.NoContent();
-            }
-            catch (KeyNotFoundException)
-            {
-                return Results.NotFound();
-            }
-        });
+        app.MapGet("/chat", async (ChatService chat, CancellationToken cancellationToken) =>
+            await chat.NextAsync(cancellationToken) is { } reply ? Reply(reply) : Results.NoContent());
+        app.MapPost("/chat/stop", async (ChatService chat) =>
+            await chat.StopAsync() ? Results.NoContent() : Results.Conflict(new { Error = "V teraz nic nie robi." }));
+        app.MapGet("/chat/context", (ChatService chat) => chat.ContextUse);
+        app.MapGet("/chat/commands", () => BasicCommands.All);
+
+        // Oldest first. Older ones come with before = the lowest number that the client has.
+        app.MapGet("/messages", (MessageStore messages, long? before, int? count, string? search) =>
+            messages.Latest(Math.Clamp(count ?? 50, 1, 200), before, search));
 
         app.MapGet("/actions", (ActionJournal journal, int? count) => journal.Latest(Math.Clamp(count ?? 50, 1, 500)));
         app.MapGet("/actions/{id}", (string id, ActionJournal journal) => OrNotFound(journal.Find(id)));

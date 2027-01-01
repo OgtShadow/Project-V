@@ -6,13 +6,28 @@
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="elements.css">
 <link rel="stylesheet" href="window.css">
-<main id="chat" aria-label="Rozmowa z V">
-  <div id="lines" role="log" tabindex="0" aria-label="Wiadomości"></div>
-  <form id="form">
-    <input id="text" placeholder="Napisz do V" aria-label="Wiadomość do V" autocomplete="off">
-    <button class="button button-main button-icon" aria-label="Wyślij" title="Wyślij"></button>
-  </form>
-  <span id="status" class="muted" role="status"></span>
-</main>
+<div id="tiles">
+  <aside id="side" aria-label="Dzisiaj">
+    <h1>Dzisiaj</h1>
+    <h2>Ostatnio zrobione</h2>
+    <ul id="recent"></ul>
+  </aside>
+  <div id="divider" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Szerokość lewej części" title="Przeciągnij, aby zmienić szerokość. Dwuklik ją przywraca."></div>
+  <main id="chat" aria-label="Rozmowa z V">
+    <div id="lines" role="log" tabindex="0" aria-label="Wiadomości"></div>
+    <div id="found" tabindex="0" role="region" aria-label="Wyniki wyszukiwania" hidden></div>
+    <div id="writing">
+      <ul id="commands" class="card" role="listbox" aria-label="Komendy" hidden></ul>
+      <form id="form">
+        <input id="text" placeholder="Napisz do V" aria-label="Wiadomość do V" autocomplete="off" role="combobox" aria-controls="commands" aria-expanded="false">
+        <button id="go" class="button button-main button-icon"></button>
+      </form>
+    </div>
+    <div id="foot">
+      <span id="status" class="muted" role="status"></span>
+      <span id="context" class="muted" title="Gdy pamięć się zapełnia, V sam streszcza starszą część rozmowy." hidden></span>
+    </div>
+  </main>
+</div>
 <script type="module" src="window.js"></script>
 </html>

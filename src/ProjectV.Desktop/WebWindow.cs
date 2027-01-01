@@ -22,6 +22,7 @@ internal abstract class WebWindow(string page, bool seeThrough) : Form
     public event Action<string>? Command;
     public event Action<string, ConsentAnswer>? Answered;
     public event Action? WindowWanted;
+    public event Action? StopWanted;
 
     /// <summary>The user closed a notice, with the number of the button or null.</summary>
     public event Action<string, int?>? NoticeClosed;
@@ -85,6 +86,17 @@ internal abstract class WebWindow(string page, bool seeThrough) : Form
     {
     }
 
+    /// <summary>The page needs some data.</summary>
+    protected virtual Task<object?> AskedAsync(string what, JsonElement details) => throw new NotSupportedException(what);
+
+    private async void Tell(JsonElement message)
+    {
+        // The exception of a page that asks for something unknown should be seen during work on it.
+        var value = await AskedAsync(message.GetProperty("what").GetString()!, message);
+        if (!IsDisposed)
+            Send(new { kind = "told", id = message.GetProperty("id").GetInt32(), value });
+    }
+
     protected void Send(object message) => _controller?.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(message, Json));
 
     protected void FocusPage() => _controller?.MoveFocus(CoreWebView2MoveFocusReason.Programmatic);
@@ -132,6 +144,12 @@ internal abstract class WebWindow(string page, bool seeThrough) : Form
                 break;
             case "notice":
                 NoticeClosed?.Invoke(Text("id"), message.GetProperty("action") is { ValueKind: JsonValueKind.Number } action ? action.GetInt32() : null);
+                break;
+            case "ask":
+                Tell(message);
+                break;
+            case "stop":
+                StopWanted?.Invoke();
                 break;
             case "window":
                 WindowWanted?.Invoke();

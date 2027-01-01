@@ -1,19 +1,22 @@
+using System.Text.Json;
 using ProjectV.Client;
 
 namespace ProjectV.Desktop;
 
-/// <summary>The window with the conversation. Closing only hides it. Tiles and history come in task 2.3.</summary>
+/// <summary>The window with the conversation. Closing only hides it.</summary>
 internal sealed class ChatWindow : WebWindow
 {
+    private readonly Assistant _assistant;
     private AssistantView? _view;
 
-    public ChatWindow() : base("window.html", seeThrough: false)
+    public ChatWindow(Assistant assistant) : base("window.html", seeThrough: false)
     {
+        _assistant = assistant;
         Text = "V";
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = Color.FromArgb(0x19, 0x14, 0x30); // until the page is drawn
         ClientSize = new Size(Scaled(900), Scaled(640));
-        MinimumSize = new Size(Scaled(480), Scaled(360));
+        MinimumSize = new Size(Scaled(640), Scaled(420));
     }
 
     public void Open()
@@ -37,6 +40,17 @@ internal sealed class ChatWindow : WebWindow
         if (_view is not null)
             Draw(_view);
     }
+
+    protected override async Task<object?> AskedAsync(string what, JsonElement details) => what switch
+    {
+        "earlier" => await _assistant.EarlierAsync(
+            details.TryGetProperty("before", out var before) ? before.GetInt64() : null,
+            details.TryGetProperty("search", out var search) ? search.GetString() : null),
+        "commands" => await _assistant.CommandsAsync(),
+        "recent" => await _assistant.RecentAsync(),
+        "undo" => await _assistant.UndoAsync(details.GetProperty("action").GetString()!),
+        _ => await base.AskedAsync(what, details),
+    };
 
     protected override void OnFormClosing(FormClosingEventArgs e)
     {

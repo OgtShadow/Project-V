@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.SignalR;
 using ProjectV.Contracts;
 using ProjectV.Core.Api;
 using ProjectV.Core.Chat;
@@ -58,7 +59,7 @@ public static class CoreApp
             o.MaximumReceiveMessageSize = MaxMessage;
             o.KeepAliveInterval = TimeSpan.FromSeconds(5);
             o.ClientTimeoutInterval = TimeSpan.FromSeconds(15);
-        });
+        }).AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
 
         builder.Services
             .AddSingleton(settings)
@@ -77,6 +78,8 @@ public static class CoreApp
             .AddSingleton<WaitingActions>()
             .AddSingleton<ModelCheck>()
             .AddSingleton<BasicCommands>()
+            .AddSingleton<MessageStore>()
+            .AddSingleton<GraphicsCard>()
             .AddSingleton<ChatService>()
             .AddSingleton<NoticeStore>()
             .AddHostedService<NoticeDelivery>();
@@ -84,6 +87,9 @@ public static class CoreApp
         var app = builder.Build();
         app.Services.GetRequiredService<ActionJournal>().CloseInterrupted();
         app.Services.GetRequiredService<UndoJournal>().ReopenInterrupted();
+
+        var clients = app.Services.GetRequiredService<IHubContext<ClientHub>>();
+        app.Services.GetRequiredService<MessageStore>().Added += message => _ = clients.Clients.All.SendAsync(ClientProtocol.Message, message);
 
         app.UseToken(settings.Token);
         app.MapApi();

@@ -8,6 +8,22 @@ export function receive(handlers) {
   webview.addEventListener('message', ({ data }) => handlers[data.kind]?.(data));
 }
 
+const asks = new Map();
+/** Asks the program for something and waits for the answer. Without the core the answer is empty, never an error. */
+export function ask(what, data = {}) {
+  return new Promise(resolve => {
+    const id = asks.size ? Math.max(...asks.keys()) + 1 : 1;
+    asks.set(id, resolve);
+    send('ask', { id, what, ...data });
+  });
+}
+receive({
+  told({ id, value }) {
+    asks.get(id)?.(value);
+    asks.delete(id);
+  },
+});
+
 export const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 /** Text always goes in as text, never as HTML, because the model or a file could have written it. */

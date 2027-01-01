@@ -5,24 +5,33 @@ namespace ProjectV.Client;
 
 public enum AssistantStatus { Ready, Working, Asking, NoModel, NoCore }
 
-/// <param name="FromUser">False for what V says.</param>
-public sealed record ChatLine(int Id, bool FromUser, string Text);
+/// <param name="Number">Null for what only this program knows, e.g. that there is no connection.</param>
+public sealed record ChatLine(long? Number, MessageKind Kind, string Text, DateTimeOffset At);
+
+/// <summary>Something that V did and can undo.</summary>
+public sealed record RecentAction(string Id, string Text);
 
 /// <summary>Everything that the quick bar, the notification and the window show. All of them get the same picture.</summary>
+/// <param name="Lines">The newest part of the conversation. Earlier messages come from <see cref="Assistant.EarlierAsync"/>.</param>
+/// <param name="Queued">Commands that V has not started yet.</param>
+/// <param name="Answer">The last thing V said since this program started.</param>
 /// <param name="Notices">What modules said by themselves and the user has not closed yet, oldest first.</param>
 /// <param name="Question">Set when the status is <see cref="AssistantStatus.Asking"/>.</param>
-public sealed record AssistantView(AssistantStatus Status, IReadOnlyList<ChatLine> Lines, ChatQuestion? Question, IReadOnlyList<Notice> Notices);
+public sealed record AssistantView(
+    AssistantStatus Status, IReadOnlyList<ChatLine> Lines, IReadOnlyList<string> Queued, ChatQuestion? Question,
+    ChatLine? Answer, IReadOnlyList<Notice> Notices, ContextUse? Context = null);
 
 /// <summary>Talks to the core for the windows of V. Works on also when all of them are hidden.</summary>
 public sealed class Assistant(CoreChat core) : IDisposable
 {
+    private const int MaxLines = 200;
     private static readonly TimeSpan CheckEvery = TimeSpan.FromSeconds(5);
 
     private readonly Channel<string> _commands = Channel.CreateUnbounded<string>();
     private readonly CancellationTokenSource _stop = new();
     private readonly HashSet<string> _known = [];
     private readonly object _lock = new();
-    private AssistantView _view = new(AssistantStatus.NoCore, [], null, []);
+    private AssistantView _view = new(AssistantStatus.NoCore, [], [], null, null, []);
 
     /// <summary>Comes from a background thread.</summary>
     public event Action<AssistantView>? Changed;
@@ -30,7 +39,7 @@ public sealed class Assistant(CoreChat core) : IDisposable
     public AssistantView View { get { lock (_lock) return _view; } }
 
     /// <summary>Commands that V has not started yet. They are kept only here, so they are lost when the program ends.</summary>
-    public int Waiting => _commands.Reader.Count;
+    public int Waiting => View.Queued.Count;
 
     public void Start()
     {
@@ -46,8 +55,82 @@ public sealed class Assistant(CoreChat core) : IDisposable
     {
         if (string.IsNullOrWhiteSpace(command))
             return;
-        Say(command.Trim(), fromUser: true);
+        Change(v => v with { Queued = [.. v.Queued, command.Trim()] });
         _commands.Writer.TryWrite(command.Trim());
+    }
+
+    /// <summary>Ends what V does now. Waiting commands go on.</summary>
+    public async Task StopAsync()
+    {
+        try
+        {
+            await core.StopAsync(_stop.Token);
+        }
+        catch (HttpRequestException)
+        {
+            Say(NoConnection, AssistantStatus.NoCore);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    /// <summary>Messages from before the given one, or those with the searched words. Empty when the core does not answer.</summary>
+    public async Task<IReadOnlyList<ChatLine>> EarlierAsync(long? before, string? search)
+    {
+        try
+        {
+            return [.. (await core.MessagesAsync(before, search, _stop.Token)).Select(Line)];
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
+        {
+            return [];
+        }
+    }
+
+    /// <summary>The newest actions that can be undone.</summary>
+    public async Task<IReadOnlyList<RecentAction>> RecentAsync()
+    {
+        try
+        {
+            return [.. (await core.UndoableAsync(_stop.Token)).Take(10).Select(a => new RecentAction(a.ActionId, $"{a.Tool} {a.Arguments}"))];
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
+        {
+            return [];
+        }
+    }
+
+    /// <returns>True when it is undone. Otherwise V says why not.</returns>
+    public async Task<object?> UndoAsync(string actionId)
+    {
+        try
+        {
+            if (await core.UndoAsync(actionId, _stop.Token) is not { } problem)
+                return true;
+            Say($"Nie udało się cofnąć: {problem}");
+        }
+        catch (HttpRequestException)
+        {
+            Say(NoConnection);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        return false;
+    }
+
+    /// <summary>Empty when the core does not answer.</summary>
+    public async Task<IReadOnlyList<ChatCommand>> CommandsAsync()
+    {
+        try
+        {
+            return await core.CommandsAsync(_stop.Token);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
+        {
+            return [];
+        }
     }
 
     /// <summary>The result of the action comes as the next line of V.</summary>
@@ -61,7 +144,7 @@ public sealed class Assistant(CoreChat core) : IDisposable
         }
         catch (HttpRequestException)
         {
-            Say(NoConnection, status: AssistantStatus.NoCore);
+            Say(NoConnection, AssistantStatus.NoCore);
         }
         catch (OperationCanceledException)
         {
@@ -110,11 +193,22 @@ public sealed class Assistant(CoreChat core) : IDisposable
                         Change(v => v with { Status = AssistantStatus.Working, Question = null });
                     }
 
-                    Say(reply.Text ?? "", status: reply.ModelAvailable ? AssistantStatus.Ready : AssistantStatus.NoModel);
+                    var context = await core.ContextAsync(_stop.Token);
+                    // The text itself comes with the messages of the conversation.
+                    Change(v => Started(v, command) with
+                    {
+                        Status = reply.ModelAvailable ? AssistantStatus.Ready : AssistantStatus.NoModel,
+                        Question = null,
+                        Answer = new ChatLine(null, MessageKind.V, reply.Text ?? "", DateTimeOffset.Now),
+                        Context = context,
+                    });
                 }
                 catch (Exception ex) when (ex is HttpRequestException or IOException)
                 {
-                    Say(NoConnection, status: AssistantStatus.NoCore);
+                    // The core may have taken it before it went away, and then it is already in the conversation.
+                    if (View.Queued.FirstOrDefault() == command)
+                        Change(v => Started(v, command) with { Lines = [.. v.Lines, new ChatLine(null, MessageKind.User, command, DateTimeOffset.Now)] });
+                    Say(NoConnection, AssistantStatus.NoCore);
                 }
             }
         }
@@ -132,11 +226,25 @@ public sealed class Assistant(CoreChat core) : IDisposable
             {
                 var health = await core.CheckAsync(_stop.Token);
                 var status = health is null ? AssistantStatus.NoCore : health.Model ? AssistantStatus.Ready : AssistantStatus.NoModel;
+                if (health is not null && View.Context is null)
+                    await CountAsync();
                 Change(v => v.Status is AssistantStatus.Working or AssistantStatus.Asking ? v : v with { Status = status });
                 await Task.Delay(CheckEvery, _stop.Token);
             }
         }
         catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private async Task CountAsync()
+    {
+        try
+        {
+            var context = await core.ContextAsync(_stop.Token);
+            Change(v => v with { Context = context });
+        }
+        catch (HttpRequestException)
         {
         }
     }
@@ -149,7 +257,7 @@ public sealed class Assistant(CoreChat core) : IDisposable
             {
                 try
                 {
-                    await core.ListenAsync(Add, _stop.Token);
+                    await core.ListenAsync(Add, AddMessage, _stop.Token);
                 }
                 catch (Exception) when (!_stop.IsCancellationRequested)
                 {
@@ -163,15 +271,46 @@ public sealed class Assistant(CoreChat core) : IDisposable
         {
         }
 
+        void AddMessage(Message message) => Change(v =>
+        {
+            if (v.Lines.Any(l => l.Number == message.Number))
+                return v;
+            var place = v.Lines.Count;
+            while (place > 0 && !(v.Lines[place - 1].Number < message.Number))
+                place--;
+            if (place == 0 && v.Lines.Count > 0 && v.Lines.All(l => l.Number is null))
+                place = v.Lines.Count;
+            List<ChatLine> lines = [.. v.Lines];
+            lines.Insert(place, Line(message));
+            return (message.Kind == MessageKind.User ? Started(v, message.Text) : v) with
+            {
+                Lines = [.. lines.TakeLast(MaxLines)],
+                // V has just forgotten a part, and the new size is known after the next answer.
+                Context = message.Kind is MessageKind.Summary or MessageKind.Topic ? null : v.Context,
+            };
+        });
+
         void Add(Notice notice) => Change(v => _known.Add(notice.Id) ? v with { Notices = [.. v.Notices, notice] } : v);
     }
 
-    private void Say(string text, bool fromUser = false, AssistantStatus? status = null) => Change(v => v with
+    private static ChatLine Line(Message message) => new(message.Number, message.Kind, message.Text, message.At);
+
+    /// <summary>The command is a part of the conversation now.</summary>
+    private static AssistantView Started(AssistantView view, string command) =>
+        view.Queued.FirstOrDefault() == command ? view with { Queued = [.. view.Queued.Skip(1)] } : view;
+
+    /// <summary>Something that only this program knows.</summary>
+    private void Say(string text, AssistantStatus? status = null)
     {
-        Lines = [.. v.Lines, new ChatLine(v.Lines.Count + 1, fromUser, text)],
-        Status = status ?? v.Status,
-        Question = status is null ? v.Question : null,
-    });
+        var line = new ChatLine(null, MessageKind.V, text, DateTimeOffset.Now);
+        Change(v => v with
+        {
+            Lines = [.. v.Lines, line],
+            Answer = line,
+            Status = status ?? v.Status,
+            Question = status is null ? v.Question : null,
+        });
+    }
 
     private void Change(Func<AssistantView, AssistantView> change)
     {

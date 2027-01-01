@@ -1,0 +1,16 @@
+meta {
+  name: pamiec rozmowy
+  type: http
+  seq: 51
+}
+
+get {
+  url: {{coreUrl}}/chat/context
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body.size: gt 0
+}

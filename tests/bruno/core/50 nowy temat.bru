@@ -1,7 +1,7 @@
 meta {
-  name: rozmowa, nieznana
+  name: nowy temat
   type: http
-  seq: 40
+  seq: 50
 }
 
 post {
@@ -11,9 +11,10 @@ post {
 }
 
 body:json {
-  { "message": "cofnij", "conversationId": "missing" }
+  { "message": "/nowy" }
 }
 
 assert {
-  res.status: eq 404
+  res.status: eq 200
+  res.body.text: contains nowy temat
 }

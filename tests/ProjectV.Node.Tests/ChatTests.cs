@@ -11,6 +11,7 @@ using Microsoft.Extensions.Logging;
 using ProjectV.Client;
 using ProjectV.Contracts;
 using ProjectV.Core;
+using ProjectV.Core.Chat;
 using ProjectV.Core.Guard;
 using ProjectV.Core.Journal;
 using ProjectV.Core.Notices;
@@ -40,8 +41,14 @@ public sealed class ChatTests : IAsyncLifetime
         _ollama.MapPost("/api/chat", async (HttpContext context) =>
         {
             _requests.Enqueue((await JsonNode.ParseAsync(context.Request.Body))!);
+            if (_script.TryPeek(out var next) && next["never"] is not null)
+                await Task.Delay(Timeout.Infinite, context.RequestAborted);
             return _script.TryDequeue(out var message)
-                ? Results.Text(new JsonObject { ["model"] = "m", ["message"] = message, ["done"] = true, ["done_reason"] = message["tooLong"] is null ? "stop" : "length" }.ToJsonString() + "\n", "application/x-ndjson")
+                ? Results.Text(new JsonObject
+                {
+                    ["model"] = "m", ["message"] = message, ["done"] = true, ["done_reason"] = message["tooLong"] is null ? "stop" : "length",
+                    ["prompt_eval_count"] = (int?)message["tokens"] ?? 100, ["eval_count"] = 10,
+                }.ToJsonString() + "\n", "application/x-ndjson")
                 : Results.Json(new { error = "model 'm' not found" }, statusCode: 404);
         });
         await _ollama.StartAsync();
@@ -52,6 +59,11 @@ public sealed class ChatTests : IAsyncLifetime
         File.WriteAllText(manifest, File.ReadAllText(manifest).Replace("\"desktop\"", "\"core\""));
         _modules = await ModuleRegistry.LoadAsync(Path.Combine(_folder, "modules"), RunsOn.Core);
 
+        await StartCoreAsync();
+    }
+
+    private async Task StartCoreAsync()
+    {
         _core = CoreApp.Build(new(Token, Path.Combine(_folder, "data"), new Uri(_ollama.Urls.First()), "m", false, 32768, "http://127.0.0.1:0"), _modules);
         await _core.StartAsync();
     }
@@ -66,7 +78,8 @@ public sealed class ChatTests : IAsyncLifetime
         Repository.DeleteFolder(_folder);
     }
 
-    private void ModelSays(string text) => _script.Enqueue(new JsonObject { ["role"] = "assistant", ["content"] = text });
+    /// <param name="tokens">How much of the context Ollama says it has read.</param>
+    private void ModelSays(string text, int tokens = 100) => _script.Enqueue(new JsonObject { ["role"] = "assistant", ["content"] = text, ["tokens"] = tokens });
 
     private void ModelCalls(string tool, JsonObject arguments) => _script.Enqueue(new JsonObject
     {
@@ -117,7 +130,7 @@ public sealed class ChatTests : IAsyncLifetime
         return assistant.View;
     }
 
-    private static IEnumerable<string> Lines(AssistantView view) => view.Lines.Select(l => (l.FromUser ? "> " : "") + l.Text);
+    private static IEnumerable<string> Lines(AssistantView view) => view.Lines.Select(l => (l.Kind == MessageKind.User ? "> " : "") + l.Text);
 
     [Fact]
     public async Task Window_keeps_one_conversation_and_runs_commands_in_order()
@@ -132,9 +145,9 @@ public sealed class ChatTests : IAsyncLifetime
         Assert.Equal(2, assistant.Waiting);
 
         assistant.Start();
-        var view = await UntilAsync(assistant, v => v.Lines.Count == 4);
+        var view = await UntilAsync(assistant, v => v.Lines.Count == 4 && v.Status == AssistantStatus.Ready);
 
-        Assert.Equal(["> pierwsze", "> drugie", "Jeden.", "Dwa."], Lines(view));
+        Assert.Equal(["> pierwsze", "Jeden.", "> drugie", "Dwa."], Lines(view));
         Assert.Equal(AssistantStatus.Ready, view.Status);
         Assert.Equal(0, assistant.Waiting);
         Assert.Contains("pierwsze", _requests.Last()["messages"]!.AsArray().Select(m => m!["content"]!.ToString()));
@@ -156,7 +169,7 @@ public sealed class ChatTests : IAsyncLifetime
         await assistant.AnswerAsync(question.ActionId, ConsentAnswer.Once);
         var view = await UntilAsync(assistant, v => v.Status == AssistantStatus.Ready);
         Assert.Null(view.Question);
-        Assert.Equal("Zrobione.", view.Lines[^1].Text);
+        Assert.Equal("Zrobione.", view.Answer!.Text);
 
         await assistant.AnswerAsync(question.ActionId, ConsentAnswer.Always);
         Assert.Equal("To pytanie już wygasło.", assistant.View.Lines[^1].Text);
@@ -300,10 +313,157 @@ public sealed class ChatTests : IAsyncLifetime
         var asked = await http.PostAsJsonAsync("/chat", new ChatRequest("wyczyść"));
         Assert.Equal(202, (int)asked.StatusCode);
         var reply = (await asked.Content.ReadFromJsonAsync<ChatReply>())!;
-        Assert.Equal(409, (int)(await http.PostAsJsonAsync("/chat", new ChatRequest("i co?", reply.ConversationId))).StatusCode);
+        Assert.Equal(409, (int)(await http.PostAsJsonAsync("/chat", new ChatRequest("i co?"))).StatusCode);
 
         await http.PostAsJsonAsync($"/actions/{reply.Question!.ActionId}/decision", new { answer = "no" });
-        Assert.Equal("Koniec.", (await http.GetFromJsonAsync<ChatReply>($"/chat/{reply.ConversationId}"))!.Text);
-        Assert.Equal(204, (int)(await http.GetAsync($"/chat/{reply.ConversationId}")).StatusCode);
+        Assert.Equal("Koniec.", (await http.GetFromJsonAsync<ChatReply>("/chat"))!.Text);
+        Assert.Equal(204, (int)(await http.GetAsync("/chat")).StatusCode);
+    }
+
+    /// <summary>What the model got with the last request, without the instructions.</summary>
+    private List<string> LastContext() =>
+        [.. _requests.Last()["messages"]!.AsArray().Where(m => (string?)m!["role"] != "system").Select(m => m!["content"]!.ToString())];
+
+    [Fact]
+    public async Task Conversation_and_memory_of_the_model_survive_a_restart()
+    {
+        ModelCalls("sample_echo", new() { ["text"] = "zażółć" });
+        ModelSays("Gotowe.");
+        await TypeAsync("powtórz zażółć");
+
+        await _core.StopAsync();
+        await _core.DisposeAsync();
+        await StartCoreAsync();
+        ModelSays("Pamiętam.");
+        using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
+        using var assistant = new Assistant(chat);
+        assistant.Start();
+        var view = await UntilAsync(assistant, v => v.Lines.Count == 2);
+        Assert.Equal(["> powtórz zażółć", "Gotowe."], Lines(view));
+        Assert.Null(view.Answer); // an old answer is not shown in the corner again
+
+        assistant.Send("co było?");
+        await UntilAsync(assistant, v => v.Lines.Count == 4);
+        var context = LastContext();
+        Assert.Contains("zażółć", LastToolResult());
+        Assert.Equal(["powtórz zażółć", "", context[2], "Gotowe.", "co było?"], context);
+    }
+
+    [Fact]
+    public async Task Full_memory_is_summarized_and_the_newest_turns_stay()
+    {
+        for (var i = 1; i <= 5; i++)
+            ModelSays($"odpowiedź {i}", tokens: i < 5 ? 100 : 27000);
+        ModelSays("Notatka: było pierwsze.");
+        ModelSays("odpowiedź 6");
+
+        await TypeAsync("pytanie 1", "pytanie 2", "pytanie 3", "pytanie 4", "pytanie 5", "pytanie 6");
+
+        var summary = _requests.ElementAt(5);
+        Assert.Null(summary["tools"]);
+        Assert.Contains("pytanie 1", summary["messages"]!.ToJsonString(ActionGuard.Json));
+        Assert.Equal(32768, (int)summary["options"]!["num_ctx"]!);
+        var context = LastContext();
+        Assert.Contains("Notatka: było pierwsze.", context[0]);
+        Assert.Equal(["OK.", "pytanie 4", "odpowiedź 4", "pytanie 5", "odpowiedź 5", "pytanie 6"], context[1..]);
+
+        using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
+        var messages = await chat.MessagesAsync(null, null, default);
+        Assert.Equal(13, messages.Count); // nothing disappears for the user
+        Assert.Single(messages, m => m.Kind == MessageKind.Summary);
+        Assert.Equal(110, (await chat.ContextAsync(default)).Used);
+    }
+
+    [Fact]
+    public async Task New_topic_and_summary_on_request_change_what_the_model_remembers()
+    {
+        ModelSays("raz");
+        ModelSays("dwa");
+        ModelSays("Notatka.");
+        ModelSays("trzy");
+
+        var output = await TypeAsync("/streść", "pierwsze", "/nowy", "drugie", "/stresc", "trzecie");
+
+        Assert.Contains("Nie ma jeszcze czego streszczać.", output);
+        Assert.Equal(["drugie"], _requests.ElementAt(1)["messages"]!.AsArray().Skip(1).Select(m => m!["content"]!.ToString()));
+        Assert.DoesNotContain("pierwsze", _requests.ElementAt(2)["messages"]!.ToJsonString(ActionGuard.Json));
+        Assert.Equal(["OK.", "trzecie"], LastContext()[1..]);
+    }
+
+    [Fact]
+    public async Task Commands_work_without_the_model()
+    {
+        await _ollama.StopAsync();
+
+        var output = await TypeAsync("Żółć gęślą", "/szukaj zolc GESL", "/szukaj nic takiego", "/szukaj", "/dziennik", "/zgody", "/karta", "/nieznana");
+
+        Assert.Contains("> Żółć gęślą", output);
+        Assert.Contains("Nie ma tego w rozmowie.", output);
+        Assert.Contains("Napisz, czego szukać", output);
+        Assert.Contains("Dziennik jest pusty.", output);
+        Assert.Contains("Nie ma stałych zgód.", output);
+        Assert.Contains("Ollama nie odpowiada", output);
+        Assert.Contains("Nie znam komendy /nieznana.", output);
+    }
+
+    [Fact]
+    public async Task User_stops_an_answer()
+    {
+        ModelCalls("sample_set", new() { ["value"] = "a" });
+        _script.Enqueue(new JsonObject { ["never"] = true });
+        using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
+        using var assistant = new Assistant(chat);
+        assistant.Start();
+        await assistant.StopAsync(); // nothing to stop is not a problem
+        assistant.Send("ustaw a");
+        while (_requests.Count < 2)
+            await Task.Delay(10);
+
+        await assistant.StopAsync();
+        var answer = (await UntilAsync(assistant, v => v.Answer is not null)).Answer!.Text;
+        Assert.Equal("""Przerwane. Przedtem zrobione: sample_set {"value":"a"}. Cofa to „/cofnij wszystko”.""", answer);
+
+        _script.Clear();
+        ModelSays("Dobrze.");
+        assistant.Send("co dalej?");
+        await UntilAsync(assistant, v => v.Answer!.Text == "Dobrze.");
+        Assert.Equal(["ustaw a", answer, "co dalej?"], LastContext());
+    }
+
+    [Fact]
+    public async Task Stopping_a_question_means_no()
+    {
+        ModelCalls("sample_clear", new() { ["reason"] = "a" });
+        using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
+        using var assistant = new Assistant(chat);
+        assistant.Start();
+        assistant.Send("wyczyść");
+        await UntilAsync(assistant, v => v.Question is not null);
+
+        await assistant.StopAsync();
+        var view = await UntilAsync(assistant, v => v.Answer is not null);
+
+        Assert.Equal("Przerwane.", view.Answer!.Text);
+        Assert.Null(view.Question);
+        Assert.Equal(ActionState.Declined, _core.Services.GetRequiredService<ActionJournal>().Latest(1)[0].State);
+        Assert.Single(_requests);
+    }
+
+    [Fact]
+    public async Task Oldest_messages_disappear_at_the_limit_and_earlier_ones_come_in_parts()
+    {
+        var store = _core.Services.GetRequiredService<MessageStore>();
+        for (var i = 1; i <= 100; i++)
+            store.Add(MessageKind.User, $"wiadomość {i:000}"); // 13 characters
+        using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
+        var newest = await chat.MessagesAsync(null, null, default);
+        Assert.Equal(("wiadomość 051", "wiadomość 100"), (newest[0].Text, newest[^1].Text));
+        Assert.Equal("wiadomość 050", (await chat.MessagesAsync(newest[0].Number, null, default))[^1].Text);
+
+        store.Limit = 1300;
+        store.Add(MessageKind.User, "wiadomość 101");
+
+        Assert.Equal(95, store.Latest(200).Count);
+        Assert.Equal("wiadomość 101", store.Latest(1)[0].Text);
     }
 }

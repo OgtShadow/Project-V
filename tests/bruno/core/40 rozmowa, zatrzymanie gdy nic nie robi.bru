@@ -1,0 +1,15 @@
+meta {
+  name: rozmowa, zatrzymanie gdy nic nie robi
+  type: http
+  seq: 40
+}
+
+post {
+  url: {{coreUrl}}/chat/stop
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 409
+}

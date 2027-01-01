@@ -9,7 +9,7 @@ internal sealed class DesktopApp : ApplicationContext
     private readonly Assistant _assistant;
     private readonly QuickBar _bar = new();
     private readonly NoticeWindow _notice = new();
-    private readonly ChatWindow _window = new();
+    private readonly ChatWindow _window;
     private readonly NotifyIcon _tray = new() { Text = "V" };
     private readonly System.Windows.Forms.Timer _slow = new() { Interval = 700 }; // a quick answer needs no "working" before it
     private AssistantView _shown;
@@ -21,6 +21,7 @@ internal sealed class DesktopApp : ApplicationContext
     {
         _assistant = assistant;
         _shown = assistant.View;
+        _window = new ChatWindow(assistant);
 
         foreach (var window in new WebWindow[] { _bar, _notice, _window })
         {
@@ -32,6 +33,7 @@ internal sealed class DesktopApp : ApplicationContext
             };
             window.NoticeClosed += (id, action) => _ = assistant.CloseNoticeAsync(id, action);
             window.WindowWanted += OpenWindow;
+            window.StopWanted += () => _ = assistant.StopAsync();
         }
         _notice.VisibleChanged += (_, _) => ShowNotices();
 
@@ -106,9 +108,9 @@ internal sealed class DesktopApp : ApplicationContext
                 if (question.ActionId != before.Question?.ActionId)
                     _notice.ShowQuestion(question);
             }
-            else if (view.Lines.Count > before.Lines.Count && !view.Lines[^1].FromUser)
+            else if (view.Answer is { } answer && answer != before.Answer)
             {
-                _notice.ShowAnswer(view.Lines[^1].Text);
+                _notice.ShowAnswer(answer.Text);
             }
         }
 

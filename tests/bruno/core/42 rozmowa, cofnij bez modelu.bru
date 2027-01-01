@@ -18,7 +18,3 @@ assert {
   res.status: eq 200
   res.body.text: contains sample_set
 }
-
-script:post-response {
-  bru.setVar("conversationId", res.body.conversationId);
-}

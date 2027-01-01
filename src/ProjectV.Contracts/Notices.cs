@@ -9,6 +9,9 @@ public static class ClientProtocol
 
     /// <summary>Core to client: a <see cref="Notice"/>, when a module has something to say by itself.</summary>
     public const string Notice = nameof(Notice);
+
+    /// <summary>Core to client: a <see cref="Contracts.Message"/>, right after it was added to the conversation.</summary>
+    public const string Message = nameof(Message);
 }
 
 /// <summary>What a module wants to tell the user without being asked, e.g. a reminder.</summary>

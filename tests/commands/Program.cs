@@ -114,6 +114,7 @@ internal sealed class Tester : IDisposable
     private readonly ScriptedTools _tools;
     private readonly ActionJournal _journal;
     private readonly WaitingActions _actions;
+    private readonly GraphicsCard _card;
     private readonly ChatService _chat;
 
     public Tester(ScriptedTools tools, Uri ollama, string model)
@@ -125,14 +126,18 @@ internal sealed class Tester : IDisposable
         _journal = new ActionJournal(database, TimeProvider.System);
         var guard = new ActionGuard(tools, questions, grants, _journal, undo);
         _actions = new WaitingActions(guard, questions, lifetime);
+        var settings = CoreSettings.FromEnvironment() with { DataFolder = _folder, OllamaUrl = ollama, Model = model, Think = false };
+        var messages = new MessageStore(database, TimeProvider.System);
+        _card = new GraphicsCard(settings);
         _chat = new ChatService(
-            CoreSettings.FromEnvironment() with { DataFolder = _folder, OllamaUrl = ollama, Model = model, Think = false }, tools, _actions,
-            new BasicCommands(guard, undo, _journal, grants), lifetime, NullLogger<ChatService>.Instance);
+            settings, tools, _actions,
+            new BasicCommands(guard, undo, _journal, grants, _card), messages, lifetime, NullLogger<ChatService>.Instance);
     }
 
     public void Dispose()
     {
         _chat.Dispose();
+        _card.Dispose();
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         Repository.DeleteFolder(_folder);
     }
@@ -140,13 +145,13 @@ internal sealed class Tester : IDisposable
     public async Task<Try> RunAsync(Command command)
     {
         _tools.Overrides = command.Results;
-        string? conversation = null;
+        await TalkAsync(BasicCommands.NewTopic, "once"); // every command starts with a clean memory
         if (command.Before is not null)
-            conversation = (await TalkAsync(command.Before, null, "once")).ConversationId;
+            await TalkAsync(command.Before, "once");
 
         var earlier = _journal.Latest(200).Select(a => a.Id).ToHashSet();
         var watch = Stopwatch.StartNew();
-        var reply = await TalkAsync(command.Say, conversation, command.Answer);
+        var reply = await TalkAsync(command.Say, command.Answer);
         var seconds = watch.Elapsed.TotalSeconds;
         if (!reply.ModelAvailable)
             throw new InvalidOperationException(reply.Text);
@@ -155,13 +160,13 @@ internal sealed class Tester : IDisposable
         return new Try(command, Check(command, calls, reply.Text!), string.Join("; ", calls.Select(c => $"{c.Tool} {c.Arguments}")), reply.Text!, seconds);
     }
 
-    private async Task<ChatReply> TalkAsync(string message, string? conversation, string answer)
+    private async Task<ChatReply> TalkAsync(string message, string answer)
     {
-        var reply = (await _chat.SendAsync(message, conversation, default))!;
+        var reply = (await _chat.SendAsync(message, default))!;
         while (reply.Question is { } question)
         {
             await _actions.AnswerAsync(question.ActionId, answer == "no" ? Answer.No : Answer.Once);
-            reply = (await _chat.NextAsync(reply.ConversationId, default))!;
+            reply = (await _chat.NextAsync(default))!;
         }
 
         return reply;

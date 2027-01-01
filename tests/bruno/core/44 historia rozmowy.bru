@@ -1,0 +1,18 @@
+meta {
+  name: historia rozmowy
+  type: http
+  seq: 44
+}
+
+get {
+  url: {{coreUrl}}/messages?count=1&search=COFNIETE
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body: length 1
+  res.body[0].kind: eq v
+  res.body[0].text: contains sample_set
+}
