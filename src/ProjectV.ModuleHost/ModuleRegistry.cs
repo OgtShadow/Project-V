@@ -28,13 +28,14 @@ public sealed class ModuleRegistry : IToolSource, IAsyncDisposable
     public IReadOnlyList<ModuleFailure> Failures { get; }
 
     /// <summary>Loads every folder in <paramref name="root"/> that has a module.json and runs on this host.</summary>
-    public static async Task<ModuleRegistry> LoadAsync(string root, RunsOn host, CancellationToken cancellationToken = default)
+    /// <param name="data">Every module gets a folder of its own there. Null keeps the data inside the folder of the module, for tests.</param>
+    public static async Task<ModuleRegistry> LoadAsync(string root, RunsOn host, string? data = null, CancellationToken cancellationToken = default)
     {
         var folders = Directory.Exists(root)
             ? Directory.GetDirectories(root).Where(d => File.Exists(Path.Combine(d, ModuleManifest.FileName))).Order(StringComparer.Ordinal)
             : Enumerable.Empty<string>();
 
-        var results = await Task.WhenAll(folders.Select(f => TryStartAsync(Path.GetFullPath(f), host, cancellationToken)));
+        var results = await Task.WhenAll(folders.Select(f => TryStartAsync(Path.GetFullPath(f), host, data, cancellationToken)));
         var registry = new ModuleRegistry(
             [.. results.Select(r => r.Module).OfType<ModuleProcess>()],
             [.. results.Select(r => r.Failure).OfType<ModuleFailure>()]);
@@ -60,13 +61,13 @@ public sealed class ModuleRegistry : IToolSource, IAsyncDisposable
     public async ValueTask DisposeAsync() =>
         await Task.WhenAll(Modules.Select(m => m.DisposeAsync().AsTask()));
 
-    private static async Task<(ModuleProcess? Module, ModuleFailure? Failure)> TryStartAsync(string folder, RunsOn host, CancellationToken cancellationToken)
+    private static async Task<(ModuleProcess? Module, ModuleFailure? Failure)> TryStartAsync(string folder, RunsOn host, string? data, CancellationToken cancellationToken)
     {
         try
         {
             var manifest = ModuleManifest.Load(Path.Combine(folder, ModuleManifest.FileName));
             return manifest.RunsOn == host
-                ? (await ModuleProcess.StartAsync(folder, manifest, cancellationToken), null)
+                ? (await ModuleProcess.StartAsync(folder, manifest, Path.Combine(data ?? folder, data is null ? "data" : manifest.Name), cancellationToken), null)
                 : (null, null);
         }
         catch (Exception ex)

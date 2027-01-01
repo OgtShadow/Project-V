@@ -1,0 +1,25 @@
+using System.Text.Json;
+
+namespace ProjectV.Contracts;
+
+/// <summary>Messages from the core to the clients of the user. A client opens the connection and only listens; it answers over HTTP.</summary>
+public static class ClientProtocol
+{
+    public const string Path = "/events";
+
+    /// <summary>Core to client: a <see cref="Notice"/>, when a module has something to say by itself.</summary>
+    public const string Notice = nameof(Notice);
+}
+
+/// <summary>What a module wants to tell the user without being asked, e.g. a reminder.</summary>
+public sealed record ModuleNotice(string Title, string Text, IReadOnlyList<NoticeAction>? Actions = null)
+{
+    /// <summary>MCP notification from a module to its host.</summary>
+    public const string Method = "notifications/projectv/notice";
+}
+
+/// <summary>A button under the notice. It calls a tool of the same module, like any other action of the user.</summary>
+public sealed record NoticeAction(string Label, string Tool, JsonElement Arguments);
+
+/// <summary>Kept by the core until the user has closed it.</summary>
+public sealed record Notice(string Id, string Module, string Title, string Text, DateTimeOffset At, IReadOnlyList<NoticeAction> Actions);

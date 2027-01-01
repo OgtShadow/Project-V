@@ -10,6 +10,20 @@ public sealed class ModuleRegistryTests : IDisposable
 {
     private readonly string _root = Directory.CreateTempSubdirectory("projectv modules ").FullName;
 
+    [Fact]
+    public async Task Every_module_has_a_data_folder_outside_its_program()
+    {
+        Repository.CopySampleModule(Path.Combine(_root, "modules", "sample"));
+        var data = Path.Combine(_root, "data");
+        await using var registry = await ModuleRegistry.LoadAsync(Path.Combine(_root, "modules"), RunsOn.Desktop, data);
+
+        var result = await registry.CallAsync("sample_data", new Dictionary<string, object?> { ["text"] = "zażółć" });
+
+        var file = Path.Combine(data, "sample", "sample.txt");
+        Assert.Equal(file, ((TextContentBlock)result.Content[0]).Text);
+        Assert.Equal("zażółć", File.ReadAllText(file));
+    }
+
     public void Dispose() => Repository.DeleteFolder(_root);
 
     private void AddSample(string folder = "sample", string from = "", string to = "")

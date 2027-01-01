@@ -13,6 +13,7 @@ using ProjectV.Contracts;
 using ProjectV.Core;
 using ProjectV.Core.Guard;
 using ProjectV.Core.Journal;
+using ProjectV.Core.Notices;
 using ProjectV.ModuleHost;
 using ProjectV.Node;
 
@@ -176,6 +177,39 @@ public sealed class ChatTests : IAsyncLifetime
 
         Assert.Equal(AssistantStatus.NoCore, view.Status);
         Assert.Contains("Nie mam połączenia z rdzeniem", view.Lines[^1].Text);
+    }
+
+    [Fact]
+    public async Task Notice_of_a_module_reaches_the_window_and_waits_until_it_is_closed()
+    {
+        using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
+        await chat.RunToolAsync("sample_notice", JsonSerializer.SerializeToElement(new { text = "pierwsze" }), default);
+        await UntilStoredAsync(1);
+
+        using (var early = new Assistant(chat))
+        {
+            early.Start(); // the window was closed when the notice came
+            Assert.Equal("pierwsze", (await UntilAsync(early, v => v.Notices.Count == 1)).Notices[0].Text);
+            await chat.RunToolAsync("sample_notice", JsonSerializer.SerializeToElement(new { text = "drugie" }), default);
+            var notices = (await UntilAsync(early, v => v.Notices.Count == 2)).Notices;
+            Assert.Equal(["Zapisz"], notices[1].Actions.Select(a => a.Label)); // the button for another module was removed
+
+            await early.CloseNoticeAsync(notices[0].Id);
+            await early.CloseNoticeAsync(notices[1].Id, action: 0);
+            Assert.Empty(early.View.Notices);
+            Assert.Empty(early.View.Lines);
+        }
+
+        Assert.Empty(_core.Services.GetRequiredService<NoticeStore>().Unseen());
+        var saved = _core.Services.GetRequiredService<ActionJournal>().Latest(1)[0];
+        Assert.Equal(("sample_set", ActionState.Done), (saved.Tool, saved.State));
+
+        async Task UntilStoredAsync(int count)
+        {
+            using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            while (_core.Services.GetRequiredService<NoticeStore>().Unseen().Count < count)
+                await Task.Delay(10, limit.Token);
+        }
     }
 
     [Fact]

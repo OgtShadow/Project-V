@@ -34,6 +34,8 @@ internal sealed class NoticeWindow : WebWindow
 
     public void ShowQuestion(ChatQuestion question) => Send(new { kind = "question", question });
 
+    public void ShowNotice(Notice notice) => Send(new { kind = "notice", notice });
+
     protected override void OnContentSize(int height)
     {
         // First the screen, because its scale decides about the size.

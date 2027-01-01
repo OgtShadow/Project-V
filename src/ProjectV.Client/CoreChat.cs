@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.SignalR.Client;
 using ProjectV.Contracts;
 
 namespace ProjectV.Client;
@@ -10,6 +11,7 @@ namespace ProjectV.Client;
 public sealed class CoreChat : IDisposable
 {
     private readonly HttpClient _http;
+    private readonly string _token;
     private string? _conversation;
 
     public CoreChat(Uri core, string token)
@@ -18,6 +20,7 @@ public sealed class CoreChat : IDisposable
         if (core.Scheme != Uri.UriSchemeHttps && !core.IsLoopback)
             throw new ArgumentException($"Adres rdzenia {core} nie jest lokalny, więc musi zaczynać się od https.");
 
+        _token = token;
         // A model on a slow computer may think for minutes, and a question waits for the user.
         _http = new HttpClient { BaseAddress = core, Timeout = Timeout.InfiniteTimeSpan };
         _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
@@ -66,6 +69,48 @@ public sealed class CoreChat : IDisposable
         {
             return null;
         }
+    }
+
+    /// <summary>Listens to the core until the connection ends. Notices that were not closed yet come first, also old ones.</summary>
+    /// <param name="onNotice">The same notice may come twice.</param>
+    public async Task ListenAsync(Action<Notice> onNotice, CancellationToken cancellationToken)
+    {
+        await using var connection = new HubConnectionBuilder()
+            .WithUrl(new Uri(_http.BaseAddress!, ClientProtocol.Path), o => o.AccessTokenProvider = () => Task.FromResult<string?>(_token))
+            .WithServerTimeout(TimeSpan.FromSeconds(15))
+            .WithKeepAliveInterval(TimeSpan.FromSeconds(5))
+            .Build();
+        var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        connection.Closed += _ =>
+        {
+            closed.TrySetResult();
+            return Task.CompletedTask;
+        };
+        connection.On(ClientProtocol.Notice, onNotice);
+
+        await connection.StartAsync(cancellationToken);
+        // After the start, so that nothing is lost between the two.
+        foreach (var notice in (await _http.GetFromJsonAsync<List<Notice>>("/notices", cancellationToken))!)
+            onNotice(notice);
+        await closed.Task.WaitAsync(cancellationToken);
+    }
+
+    public async Task CloseNoticeAsync(string id, CancellationToken cancellationToken)
+    {
+        using var response = await _http.PostAsync($"/notices/{id}/seen", null, cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
+    /// <summary>Calls a tool without the model.</summary>
+    /// <returns>Null after success, otherwise the reason of the failure.</returns>
+    public async Task<string?> RunToolAsync(string tool, JsonElement arguments, CancellationToken cancellationToken)
+    {
+        using var response = await _http.PostAsJsonAsync($"/tools/{tool}", arguments, cancellationToken);
+        if (response.StatusCode == HttpStatusCode.NotFound)
+            return $"Nie ma narzędzia {tool}.";
+        response.EnsureSuccessStatusCode();
+        var outcome = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
+        return outcome.GetProperty("state").GetString() == "done" ? null : outcome.GetProperty("text").GetString();
     }
 
     private async Task<ChatReply> ReadAsync(HttpResponseMessage response, CancellationToken cancellationToken)

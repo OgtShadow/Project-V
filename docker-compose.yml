@@ -13,6 +13,8 @@ services:
       OLLAMA_MODEL: ${OLLAMA_MODEL:-}
       OLLAMA_THINK: ${OLLAMA_THINK:-}
       OLLAMA_CONTEXT: ${OLLAMA_CONTEXT:-}
+      # Reminders use the time of the user. The container itself would use UTC.
+      TZ: ${PROJECTV_TIMEZONE:-Europe/Warsaw}
     # Only this computer can connect.
     ports:
       - "127.0.0.1:5780:8080"

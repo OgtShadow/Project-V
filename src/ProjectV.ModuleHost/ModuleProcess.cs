@@ -1,3 +1,6 @@
+using System.Text.Json;
+using System.Threading.Channels;
+using ModelContextProtocol;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using ProjectV.Contracts;
@@ -11,18 +14,30 @@ public sealed class ModuleProcess : IAsyncDisposable
 
     private readonly McpClient _client;
 
-    private ModuleProcess(ModuleManifest manifest, McpClient client, IReadOnlyList<Tool> tools) =>
-        (Manifest, _client, Tools) = (manifest, client, tools);
+    private ModuleProcess(ModuleManifest manifest, McpClient client, IReadOnlyList<Tool> tools, ChannelReader<ModuleNotice> notices) =>
+        (Manifest, _client, Tools, Notices) = (manifest, client, tools, notices);
 
     public ModuleManifest Manifest { get; }
     public IReadOnlyList<Tool> Tools { get; }
 
+    /// <summary>What the module says by itself. They wait here until somebody reads them, also those sent during the start.</summary>
+    public ChannelReader<ModuleNotice> Notices { get; }
+
+    /// <param name="data">Folder where the module keeps its own data. Created when needed.</param>
     /// <exception cref="ModuleException">The module did not start or its tools differ from module.json.</exception>
-    public static async Task<ModuleProcess> StartAsync(string folder, ModuleManifest manifest, CancellationToken cancellationToken)
+    public static async Task<ModuleProcess> StartAsync(string folder, ModuleManifest manifest, string data, CancellationToken cancellationToken)
     {
         var (command, arguments) = ResolveCommand(folder, manifest.Command);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(StartTimeout);
+
+        var notices = Channel.CreateUnbounded<ModuleNotice>();
+        ValueTask Receive(JsonRpcNotification notification, CancellationToken _)
+        {
+            if (notification.Params.Deserialize<ModuleNotice>(JsonSerializerOptions.Web) is { Title: not null, Text: not null } notice)
+                notices.Writer.TryWrite(notice);
+            return ValueTask.CompletedTask;
+        }
 
         McpClient? client = null;
         try
@@ -35,13 +50,13 @@ public sealed class ModuleProcess : IAsyncDisposable
                 WorkingDirectory = folder,
                 // Tokens and other settings of the host must not reach modules.
                 InheritEnvironmentVariables = false,
-                EnvironmentVariables = ModuleEnvironment(),
-            }), cancellationToken: timeout.Token);
+                EnvironmentVariables = ModuleEnvironment(data),
+            }), new McpClientOptions { Handlers = new() { NotificationHandlers = [new(ModuleNotice.Method, Receive)] } }, cancellationToken: timeout.Token);
 
             var tools = (await client.ListToolsAsync(cancellationToken: timeout.Token)).Select(t => t.ProtocolTool).ToList();
             var problems = CompareTools(manifest, tools).ToList();
             return problems.Count == 0
-                ? new ModuleProcess(manifest, client, tools)
+                ? new ModuleProcess(manifest, client, tools, notices.Reader)
                 : throw new ModuleException(string.Join("; ", problems));
         }
         catch (Exception ex)
@@ -92,11 +107,15 @@ public sealed class ModuleProcess : IAsyncDisposable
             : throw new ModuleException($"w katalogu modułu nie ma programu „{command}”");
     }
 
-    private static Dictionary<string, string?> ModuleEnvironment()
+    private static Dictionary<string, string?> ModuleEnvironment(string data)
     {
         var environment = StdioClientTransportOptions.GetDefaultEnvironmentVariables().ToDictionary(v => v.Key, v => (string?)v.Value);
-        if (Environment.GetEnvironmentVariable("DOTNET_ROOT") is { } dotnet)
-            environment["DOTNET_ROOT"] = dotnet;
+        foreach (var name in new[] { "DOTNET_ROOT", "TZ" }) // where .NET is, and the time zone of the user in the container
+        {
+            if (Environment.GetEnvironmentVariable(name) is { } value)
+                environment[name] = value;
+        }
+        environment[ModuleManifest.DataVariable] = data;
         return environment;
     }
 

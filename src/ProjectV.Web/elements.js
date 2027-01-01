@@ -17,7 +17,7 @@ export function element(tag, attributes = {}, ...children) {
     if (name.startsWith('on')) node.addEventListener(name.slice(2), value);
     else if (value !== false && value !== undefined) node.setAttribute(name, value === true ? '' : value);
   }
-  node.append(...children);
+  node.append(...children.filter(child => child !== false && child !== undefined));
   return node;
 }
 

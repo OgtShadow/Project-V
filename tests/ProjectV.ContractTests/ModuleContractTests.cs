@@ -24,7 +24,7 @@ public class ModuleContractTests
     public async Task Starts_alone_with_the_tools_from_its_manifest(string module)
     {
         var (folder, manifest) = Load(module);
-        await using var process = await ModuleProcess.StartAsync(folder, manifest, default);
+        await using var process = await ModuleProcess.StartAsync(folder, manifest, Path.Combine(folder, "data"), default);
 
         Assert.Equal(manifest.Tools.Keys.Order(), process.Tools.Select(t => t.Name).Order());
     }
@@ -34,7 +34,7 @@ public class ModuleContractTests
     public async Task Limits_grants_only_by_arguments_that_exist(string module)
     {
         var (folder, manifest) = Load(module);
-        await using var process = await ModuleProcess.StartAsync(folder, manifest, default);
+        await using var process = await ModuleProcess.StartAsync(folder, manifest, Path.Combine(folder, "data"), default);
 
         foreach (var tool in process.Tools)
         {
@@ -48,7 +48,7 @@ public class ModuleContractTests
     public async Task Opens_no_ports(string module)
     {
         var (folder, manifest) = Load(module);
-        await using var process = await ModuleProcess.StartAsync(folder, manifest, default);
+        await using var process = await ModuleProcess.StartAsync(folder, manifest, Path.Combine(folder, "data"), default);
 
         var pids = Process.GetProcesses().Where(p => CommandLine(p.Id).Contains(folder)).Select(p => p.Id).ToList();
         Assert.NotEmpty(pids);

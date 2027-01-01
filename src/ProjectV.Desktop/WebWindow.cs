@@ -23,6 +23,9 @@ internal abstract class WebWindow(string page, bool seeThrough) : Form
     public event Action<string, ConsentAnswer>? Answered;
     public event Action? WindowWanted;
 
+    /// <summary>The user closed a notice, with the number of the button or null.</summary>
+    public event Action<string, int?>? NoticeClosed;
+
     protected override CreateParams CreateParams
     {
         get
@@ -126,6 +129,9 @@ internal abstract class WebWindow(string page, bool seeThrough) : Form
                 break;
             case "answer":
                 Answered?.Invoke(Text("actionId"), Enum.Parse<ConsentAnswer>(Text("answer"), ignoreCase: true));
+                break;
+            case "notice":
+                NoticeClosed?.Invoke(Text("id"), message.GetProperty("action") is { ValueKind: JsonValueKind.Number } action ? action.GetInt32() : null);
                 break;
             case "window":
                 WindowWanted?.Invoke();

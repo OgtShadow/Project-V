@@ -40,6 +40,9 @@ Dokładny kontrakt, czyli układ folderów, plik `module.json`, nazwy narzędzi,
 - Dziennik cofania prowadzi rdzeń, a moduł przekazuje mu dane potrzebne do cofnięcia tak, jak opisuje kontrakt. Moduł, który zmienia wiele rzeczy naraz, zapisuje je przed każdą zmianą.
 - Powtórzone wywołanie niczego nie psuje. Jeśli stan już jest taki, jak trzeba, narzędzie to mówi i nie zapisuje danych cofania.
 - Nieudane cofnięcie też musi być widoczne w dzienniku.
+- Własne dane zapisuj tylko przez `ModuleData`. Ten folder przeżywa restart i aktualizację, a folder programu nie.
+- Moduł z rdzenia może odezwać się sam przez `INotices`, np. z przypomnieniem. Rdzeń przechowa to do zamknięcia przez użytkownika. Przycisk pod powiadomieniem wywołuje tylko narzędzie tego samego modułu.
+- Model nie zna bieżącej daty. Narzędzie, które jej potrzebuje, przyjmuje słowa takie jak `tomorrow` albo liczbę minut i samo liczy termin.
 
 ## Testy modułu
 

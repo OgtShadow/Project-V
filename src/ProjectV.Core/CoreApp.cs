@@ -6,6 +6,7 @@ using ProjectV.Core.Chat;
 using ProjectV.Core.Guard;
 using ProjectV.Core.Journal;
 using ProjectV.Core.Modules;
+using ProjectV.Core.Notices;
 using ProjectV.Core.Storage;
 using ProjectV.ModuleHost;
 
@@ -23,7 +24,7 @@ public sealed record CoreSettings(string Token, string DataFolder, Uri OllamaUrl
         var inContainer = Get("DOTNET_RUNNING_IN_CONTAINER") == "true";
         return new CoreSettings(
             Get("PROJECTV_TOKEN") ?? "",
-            Get("PROJECTV_DATA") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ProjectV"),
+            ModuleStartup.DataFolder,
             new Uri(Get("OLLAMA_BASE_URL") ?? "http://localhost:11434"),
             Get("OLLAMA_MODEL") ?? "gemma4:12b",
             Get("OLLAMA_THINK") == "true",
@@ -76,7 +77,9 @@ public static class CoreApp
             .AddSingleton<WaitingActions>()
             .AddSingleton<ModelCheck>()
             .AddSingleton<BasicCommands>()
-            .AddSingleton<ChatService>();
+            .AddSingleton<ChatService>()
+            .AddSingleton<NoticeStore>()
+            .AddHostedService<NoticeDelivery>();
 
         var app = builder.Build();
         app.Services.GetRequiredService<ActionJournal>().CloseInterrupted();
@@ -85,6 +88,7 @@ public static class CoreApp
         app.UseToken(settings.Token);
         app.MapApi();
         app.MapHub<NodeHub>(NodeProtocol.Path);
+        app.MapHub<ClientHub>(ClientProtocol.Path);
         return app;
     }
 }

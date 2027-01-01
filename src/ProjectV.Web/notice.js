@@ -36,6 +36,18 @@ receive({
     card.addEventListener('click', event => event.target.closest('.button') || send('window'));
     show(card);
   },
+  notice({ notice: { id, title, text, at, actions } }) {
+    leaveAfter(); // stays until the user closes it
+    const close = action => () => send('notice', { id, action });
+    const late = Date.now() - Date.parse(at) > 2 * 60 * 1000;
+    show(
+      opening(element('span', { class: 'answer' },
+        element('strong', {}, title), '\n', text,
+        late && element('span', { class: 'muted' }, `\nCzekało od ${new Date(at).toLocaleString('pl', { dateStyle: 'medium', timeStyle: 'short' })}`))),
+      element('div', { class: 'buttons' },
+        element('button', { class: 'button button-main', onclick: close(null) }, 'Zrobione'),
+        ...actions.map((action, index) => element('button', { class: 'button', onclick: close(index) }, action.label))));
+  },
   hidden() { leaveAfter(); },
 });
 

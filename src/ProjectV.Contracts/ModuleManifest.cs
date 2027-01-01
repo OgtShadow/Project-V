@@ -23,6 +23,9 @@ public sealed partial record ModuleManifest
 {
     public const string FileName = "module.json";
 
+    /// <summary>Environment variable with the folder for the data of the module.</summary>
+    public const string DataVariable = "PROJECTV_MODULE_DATA";
+
     public string Name { get; init; } = "";
     public string Version { get; init; } = "";
     public string Description { get; init; } = "";

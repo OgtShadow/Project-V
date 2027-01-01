@@ -9,8 +9,9 @@ public enum AssistantStatus { Ready, Working, Asking, NoModel, NoCore }
 public sealed record ChatLine(int Id, bool FromUser, string Text);
 
 /// <summary>Everything that the quick bar, the notification and the window show. All of them get the same picture.</summary>
+/// <param name="Notices">What modules said by themselves and the user has not closed yet, oldest first.</param>
 /// <param name="Question">Set when the status is <see cref="AssistantStatus.Asking"/>.</param>
-public sealed record AssistantView(AssistantStatus Status, IReadOnlyList<ChatLine> Lines, ChatQuestion? Question);
+public sealed record AssistantView(AssistantStatus Status, IReadOnlyList<ChatLine> Lines, ChatQuestion? Question, IReadOnlyList<Notice> Notices);
 
 /// <summary>Talks to the core for the windows of V. Works on also when all of them are hidden.</summary>
 public sealed class Assistant(CoreChat core) : IDisposable
@@ -19,8 +20,9 @@ public sealed class Assistant(CoreChat core) : IDisposable
 
     private readonly Channel<string> _commands = Channel.CreateUnbounded<string>();
     private readonly CancellationTokenSource _stop = new();
+    private readonly HashSet<string> _known = [];
     private readonly object _lock = new();
-    private AssistantView _view = new(AssistantStatus.NoCore, [], null);
+    private AssistantView _view = new(AssistantStatus.NoCore, [], null, []);
 
     /// <summary>Comes from a background thread.</summary>
     public event Action<AssistantView>? Changed;
@@ -34,6 +36,7 @@ public sealed class Assistant(CoreChat core) : IDisposable
     {
         _ = TalkAsync();
         _ = WatchAsync();
+        _ = ListenAsync();
     }
 
     public void Dispose() => _stop.Cancel();
@@ -59,6 +62,29 @@ public sealed class Assistant(CoreChat core) : IDisposable
         catch (HttpRequestException)
         {
             Say(NoConnection, status: AssistantStatus.NoCore);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    /// <param name="action">Button under the notice. Null only closes it.</param>
+    public async Task CloseNoticeAsync(string id, int? action = null)
+    {
+        if (View.Notices.FirstOrDefault(n => n.Id == id) is not { } notice)
+            return;
+        Change(v => v with { Notices = [.. v.Notices.Where(n => n.Id != id)] });
+        try
+        {
+            // First the action, so that a failure between the two shows the notice again instead of losing it.
+            if (action is { } index && await core.RunToolAsync(notice.Actions[index].Tool, notice.Actions[index].Arguments, _stop.Token) is { } problem)
+                Say($"„{notice.Actions[index].Label}” się nie udało: {problem}");
+            await core.CloseNoticeAsync(id, _stop.Token);
+        }
+        catch (HttpRequestException)
+        {
+            Change(v => v with { Notices = [notice, .. v.Notices] });
+            Say(NoConnection);
         }
         catch (OperationCanceledException)
         {
@@ -113,6 +139,31 @@ public sealed class Assistant(CoreChat core) : IDisposable
         catch (OperationCanceledException)
         {
         }
+    }
+
+    private async Task ListenAsync()
+    {
+        try
+        {
+            while (true)
+            {
+                try
+                {
+                    await core.ListenAsync(Add, _stop.Token);
+                }
+                catch (Exception) when (!_stop.IsCancellationRequested)
+                {
+                    // The icon already shows that the core does not answer.
+                }
+
+                await Task.Delay(TimeSpan.FromSeconds(1), _stop.Token);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+
+        void Add(Notice notice) => Change(v => _known.Add(notice.Id) ? v with { Notices = [.. v.Notices, notice] } : v);
     }
 
     private void Say(string text, bool fromUser = false, AssistantStatus? status = null) => Change(v => v with

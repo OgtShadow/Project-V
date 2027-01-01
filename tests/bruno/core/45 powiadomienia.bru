@@ -1,0 +1,16 @@
+meta {
+  name: powiadomienia
+  type: http
+  seq: 45
+}
+
+get {
+  url: {{coreUrl}}/notices
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body: isArray
+}

@@ -5,6 +5,7 @@ using ProjectV.Core.Chat;
 using ProjectV.Core.Guard;
 using ProjectV.Core.Journal;
 using ProjectV.Core.Modules;
+using ProjectV.Core.Notices;
 using ProjectV.ModuleHost;
 
 namespace ProjectV.Core.Api;
@@ -87,6 +88,9 @@ public static class Endpoints
                 ? Results.Ok(outcome)
                 : Results.Conflict(new { Error = "Tego działania nie da się już cofnąć." });
         });
+
+        app.MapGet("/notices", (NoticeStore notices) => notices.Unseen());
+        app.MapPost("/notices/{id}/seen", (string id, NoticeStore notices) => notices.MarkSeen(id) ? Results.NoContent() : Results.NotFound());
 
         app.MapGet("/grants", (GrantStore grants) => grants.Active());
         app.MapDelete("/grants/{id}", (string id, GrantStore grants) => grants.Revoke(id) ? Results.NoContent() : Results.NotFound());

@@ -2,7 +2,7 @@ using Microsoft.Data.Sqlite;
 
 namespace ProjectV.Core.Storage;
 
-/// <summary>SQLite file with the journal, the undo journal and the grants.</summary>
+/// <summary>SQLite file with the journal, the undo journal, the grants and the notices.</summary>
 public sealed class Database
 {
     /// <summary>Each entry upgrades the schema by one version. Never edit an entry that was released, add a new one.</summary>
@@ -39,6 +39,18 @@ public sealed class Database
             scope      TEXT NOT NULL,
             granted_at TEXT NOT NULL,
             revoked_at TEXT
+        );
+        """,
+        """
+        CREATE TABLE notice (
+            number   INTEGER PRIMARY KEY AUTOINCREMENT,
+            id       TEXT NOT NULL UNIQUE,
+            module   TEXT NOT NULL,
+            title    TEXT NOT NULL,
+            text     TEXT NOT NULL,
+            actions  TEXT NOT NULL,
+            at       TEXT NOT NULL,
+            seen_at  TEXT
         );
         """,
     ];

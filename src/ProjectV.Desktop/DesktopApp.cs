@@ -13,6 +13,7 @@ internal sealed class DesktopApp : ApplicationContext
     private readonly NotifyIcon _tray = new() { Text = "V" };
     private readonly System.Windows.Forms.Timer _slow = new() { Interval = 700 }; // a quick answer needs no "working" before it
     private AssistantView _shown;
+    private string? _corner; // notice shown now
 
     public event Action<Exception>? Failed;
 
@@ -29,8 +30,10 @@ internal sealed class DesktopApp : ApplicationContext
                 _notice.Dismiss();
                 _ = assistant.AnswerAsync(action, answer);
             };
+            window.NoticeClosed += (id, action) => _ = assistant.CloseNoticeAsync(id, action);
             window.WindowWanted += OpenWindow;
         }
+        _notice.VisibleChanged += (_, _) => ShowNotices();
 
         _slow.Tick += (_, _) =>
         {
@@ -96,17 +99,34 @@ internal sealed class DesktopApp : ApplicationContext
         // A question that was answered in the window or has expired must not stay in the corner.
         if (before.Question is not null && view.Question is null)
             _notice.Dismiss();
-        if (WindowInUse)
+        if (!WindowInUse)
+        {
+            if (view.Question is { } question)
+            {
+                if (question.ActionId != before.Question?.ActionId)
+                    _notice.ShowQuestion(question);
+            }
+            else if (view.Lines.Count > before.Lines.Count && !view.Lines[^1].FromUser)
+            {
+                _notice.ShowAnswer(view.Lines[^1].Text);
+            }
+        }
+
+        if (_corner is not null && view.Notices.All(n => n.Id != _corner))
+        {
+            _corner = null;
+            _notice.Dismiss();
+        }
+        ShowNotices();
+    }
+
+    /// <summary>Notices wait until the corner is free, because an answer and a question are about what the user does now.</summary>
+    private void ShowNotices()
+    {
+        if (_notice.Visible || _shown.Status is AssistantStatus.Working or AssistantStatus.Asking || _shown.Notices.Count == 0)
             return;
-        if (view.Question is { } question)
-        {
-            if (question.ActionId != before.Question?.ActionId)
-                _notice.ShowQuestion(question);
-        }
-        else if (view.Lines.Count > before.Lines.Count && !view.Lines[^1].FromUser)
-        {
-            _notice.ShowAnswer(view.Lines[^1].Text);
-        }
+        _corner = _shown.Notices[0].Id;
+        _notice.ShowNotice(_shown.Notices[0]);
     }
 
     private void ShowStatus(AssistantStatus status)
