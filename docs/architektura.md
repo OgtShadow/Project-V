@@ -305,13 +305,15 @@ Baza SQLite leży w nazwanym wolumenie Dockera `core_data`, czyli poza repozytor
 
 | Tabela | Najważniejsze pola |
 |---|---|
-| `message` | rozmowa, autor, treść, czas |
+| `message` (etap 2) | rozmowa, autor, treść, czas |
 | `action` | identyfikator korelacji, źródło, narzędzie, argumenty, poziom, decyzja, wynik |
 | `undo_entry` | działanie, którego dotyczy, narzędzie i argumenty cofnięcia, grupa, stan: dostępne, cofnięte, nieaktualne |
 | `grant` | zadanie, zakres, kiedy nadano, czy odwołano |
 | `memory` | treść, skąd pochodzi, kiedy zapisano |
 | `schedule` | termin lub reguła, działanie, ostatnie wykonanie |
 | `routine` | nazwa, frazy wywołujące, lista kroków |
+
+W etapie 1 rozmowy są tylko w pamięci rdzenia, najwyżej 20, i znikają po jego restarcie. Zapis i lista rozmów dochodzą z oknem czatu w etapie 2.
 
 ### Dwa dzienniki
 
@@ -400,7 +402,7 @@ Qwen nie jest rodziną tylko do programowania. Do kodu służą osobne modele z 
 | **Gemma 4 12B** | [8 GB](https://ollama.com/library/gemma4:12b) | obsługuje narzędzia, obraz i dźwięk; Apache 2.0 | nie znaleziono wyników dla narzędzi w tej wielkości |
 | gpt-oss 20B | [14 GB](https://ollama.com/library/gpt-oss) | dobry w narzędziach | zajmuje prawie całą kartę, tylko tekst |
 
-Zaczynamy od Qwen3.5 9B, a w zadaniu 1.7 porównujemy pierwsze trzy na tych samych polskich poleceniach. Nazwa modelu jest w konfiguracji, więc zmiana nie wymaga zmian w kodzie.
+Zaczynamy od Qwen3.5 9B, a w zadaniu 1.7 porównujemy pierwsze trzy na tych samych polskich poleceniach. Model ustawia się w `.env`: `OLLAMA_MODEL` (domyślnie `qwen3.5:9b`) i `OLLAMA_THINK` (domyślnie wyłączone), więc zmiana nie wymaga zmian w kodzie. Gdy w Ollamie jest tylko jeden model, wybiera go `dev.ps1`.
 
 ### Rozpoznawanie polskiej mowy
 
@@ -415,7 +417,7 @@ Parakeet jest mniejszy, więc zacząłbym od niego na procesorze, a rozstrzygną
 
 ### Pamięć karty
 
-Model 9B zajmuje według wcześniejszych ustaleń około 6,6 GB, do tego dochodzi kontekst rozmowy. Na karcie 16 GB powinno więc zostać miejsce, ale rzeczywiste zużycie trzeba zmierzyć.
+Zmierzone na docelowym komputerze w zadaniu 1.4: po załadowaniu Qwen3.5 9B z kontekstem 32 tys. tokenów karta zajmuje około 7,5 GB więcej. Z 16 GB zostaje więc mniej więcej połowa na resztę systemu, a później na głos.
 
 ## 8. Testy i jakość
 
@@ -423,7 +425,7 @@ Model 9B zajmuje według wcześniejszych ustaleń około 6,6 GB, do tego dochodz
 - **Testy endpointów** robimy w Bruno ([decyzja 0018](decyzje/0018-testy-endpointow-bruno.md)). Szczegóły niżej.
 - **Zestaw poleceń po polsku:** na początek około 50 zdań, z odmianą, potocznym językiem i prośbami, których V ma odmówić. Każde ma oczekiwane narzędzie i argumenty.
 - **Zmiana modelu lub instrukcji** wymaga ponownego przejścia zestawu. Wybieramy po wynikach, a nie po rankingach.
-- **Czas reakcji (cele do sprawdzenia):** szybka ścieżka poniżej 0,3 s, polecenie z jednym narzędziem poniżej 3 s, gdy model jest już w pamięci karty.
+- **Czas reakcji (cele do sprawdzenia):** szybka ścieżka poniżej 0,3 s, polecenie z jednym narzędziem poniżej 3 s, gdy model jest już w pamięci karty. Pierwszy pomiar z zadania 1.4: „cofnij” bez modelu 0,01 s, odpowiedzi modelu od 0,3 do 2,2 s, a pierwsza odpowiedź razem z ładowaniem modelu 12,6 s.
 
 ### Testy endpointów w Bruno
 
@@ -445,9 +447,14 @@ Jedna kolekcja leży w `tests/bruno/`. Otwiera się ją w aplikacji Bruno, a te 
 | `GET /actions`, `GET /actions/{id}` | dziennik działań oraz stan i wynik jednego działania |
 | `GET /undo`, `POST /undo/{id}` | dziennik cofania i cofnięcie |
 | `GET /grants`, `DELETE /grants/{id}` | stałe zgody i ich odwołanie |
-| `POST /chat` | rozmowa z modelem |
+| `POST /chat` | wiadomość do V: `message` i `conversationId` (bez niego zaczyna się nowa rozmowa) |
+| `GET /chat/{conversationId}` | czeka na następne pytanie o zgodę albo odpowiedź |
 
 Wszystkie poza `/health` wymagają tokenu i działają tylko na `127.0.0.1`. **Propozycja, zgoda przez HTTP.** Działanie poziomu 2 bez stałej zgody czeka 5 minut, a potem wygasa jako odrzucone. Odpowiedź dotyczy dokładnie tego działania i tych argumentów. Druga odpowiedź na to samo działanie dostaje `409`. Zgodę może przysłać tylko klient z tokenem: model nie ma do tego narzędzia, a moduły nie dostają tokenu. Dzięki temu Bruno sprawdza całą ścieżkę: pytanie, zgodę jednorazową, stałą, odmowę i wygaśnięcie.
+
+**Propozycja, rozmowa przez HTTP.** `POST /chat` zwraca `200` z odpowiedzią albo `202` z pytaniem o zgodę: identyfikator działania, narzędzie, argumenty i to, co obejmie „zawsze”. Klient odpowiada przez `POST /actions/{id}/decision`, a potem woła `GET /chat/{conversationId}`. `409` oznacza, że V jeszcze odpowiada, a `204`, że nic nie czeka. Pole `modelAvailable` mówi, czy model odpowiedział.
+
+**Propozycja, polecenia bez modelu.** Rdzeń sam obsługuje: „cofnij” (ostatnie działanie), „cofnij wszystko” (wszystko, co zrobiono dla ostatniej wiadomości), „pokaż zgody” i „odwołaj zgodę 1”. Model nie może ich wywołać.
 
 Stałe połączenie węzła z rdzeniem sprawdzają testy w kodzie, a nie Bruno.
 

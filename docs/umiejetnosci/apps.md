@@ -1,6 +1,6 @@
 # Moduł apps: programy
 
-**Stan:** plan, zadanie 1.5. Zakres przyjęty razem z etapem 1. W prototypie istnieją wyszukiwanie i otwieranie, pod nazwami `find_apps` i `open_app`.
+**Stan:** zbudowany w zadaniu 1.5 na gałęzi `modul/apps`. Zakres przyjęty razem z etapem 1. Kod: `modules/apps/`.
 
 ## Zakres
 
@@ -16,6 +16,21 @@ Otwieranie i zamykanie programów z menu Start. Moduł nie zna trybów pracy ani
 
 `apps_close` prosi program o zamknięcie, tak jak kliknięcie krzyżyka, więc program może zapytać o zapis. Nigdy nie przerywa procesu siłą.
 
+Cofnięcie otwarcia używa `apps_close` i nie pyta o zgodę, bo zleca je użytkownik. Jeśli program był już otwarty, `apps_open` tylko pokazuje jego okno i nie ma czego cofać.
+
+## Wybór programu
+
+Otworzyć można tylko to, co jest w menu Start: nigdy ścieżkę ani polecenie. Programy do odinstalowywania są pomijane. Nazwa pasuje w tej kolejności:
+
+1. dokładna nazwa,
+2. część nazwy, np. „chrome” to Google Chrome,
+3. nazwa odmieniona, np. „discorda” albo „spotifaja”,
+4. część identyfikatora, np. „notepad” to Notatnik.
+
+Liczy się pierwszy krok, w którym coś pasuje. Listę programów moduł pamięta i czyta ponownie, gdy nic nie pasuje.
+
+Otwarty program poznajemy po widocznym oknie. Program, który po zamknięciu okna zostaje w zasobniku, np. Discord, liczy się jako zamknięty.
+
 ## Uprawnienia
 
 Miejsce działania: węzeł w Windows (`desktop`). Sieć: brak. Foldery: odczyt menu Start. Zwykłe konto użytkownika.
@@ -26,8 +41,12 @@ Miejsce działania: węzeł w Windows (`desktop`). Sieć: brak. Foldery: odczyt 
 |---|---|
 | Brak programu | V mówi, że go nie znalazł, i niczego nie uruchamia |
 | Kilka pasujących | V pyta, o który chodzi |
-| Program nie chce się zamknąć | V zgłasza to i zostawia program otwarty |
+| Program nie zamknął się w 5 s | V zgłasza to i zostawia program otwarty. Może czekać na decyzję o zapisie |
+| Program nie pokazał okna w 8 s | V mówi, że uruchomił program, ale okna jeszcze nie widać |
+| Program działa z uprawnieniami administratora | V go nie widzi, więc go nie zamknie |
 
 ## Testy
 
-Dopasowanie nazw, także odmienionych („otwórz discorda”), brak wyniku, kilka wyników, cofnięcie otwarcia oraz wspólne testy kontraktu.
+- **Testy modułu** (`modules/apps/tests/`): dopasowanie nazw, także odmienionych, brak wyniku, kilka wyników, cofnięcie otwarcia, odmowa zamknięcia. Jeden test czyta prawdziwe menu Start i działa tylko na Windowsie.
+- **Testy kontraktu:** wspólne dla wszystkich modułów.
+- **Bruno** (`tests/bruno/modules/apps/`): prawdziwy Notatnik na docelowym komputerze. Otwiera go i zamyka przez cofnięcie.
