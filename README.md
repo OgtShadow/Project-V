@@ -20,14 +20,15 @@ rozumienia intencji uzytkownika i wykonywania praktycznych zadan na komputerze i
 - Ollama - lokalny model AI.
 - Microsoft Agent Framework - rozmowa i wybor narzedzi.
 - MCP - moduly jako osobne procesy.
-- SQLite - dzienniki i zgody.
+- SQLite - rozmowa, dzienniki i zgody.
 - Docker - rdzen.
 - xUnit i Bruno - testy.
 
 ## Aktualny status
 
-Etap 1. Dziala rozmowa w konsoli z lokalnym modelem, zgody, dwa dzienniki i cofanie. Rdzen dziala w Dockerze, a wezel w Windows.
-Moduly: `apps` otwiera i zamyka programy, a `system` podaje stan dyskow, pamieci i karty graficznej.
+Etap 1 dziala: rozmowa z lokalnym modelem, zgody, dwa dzienniki i cofanie. Rdzen dziala w Dockerze, a wezel w Windows.
+Etap 2 trwa. Skrot Win+Alt+V otwiera pasek, a okno pokazuje cala rozmowe, ktora zostaje po restarcie.
+Moduly: `apps` otwiera i zamyka programy, `system` podaje stan dyskow, pamieci i karty graficznej, a `reminders` przypomina o wybranej porze.
 
 ## Uruchomienie
 
@@ -40,7 +41,7 @@ powershell -ExecutionPolicy Bypass -File scripts/dev.ps1
 Skrypt tworzy `.env` z losowym tokenem, uruchamia rdzen w Dockerze i rozmowe z V w tym oknie. `exit` konczy rozmowe,
 a `docker compose down` rdzen. Dziennik i zgody zostaja w wolumenie Dockera. Port 5780 jest dostepny tylko z tego komputera.
 
-Bez modelu dzialaja polecenia: `cofnij`, `cofnij wszystko` (cale ostatnie polecenie), `pokaz zgody` i `odwolaj zgode 1`.
+Bez modelu dzialaja komendy: `/cofnij`, `/cofnij wszystko` (cale ostatnie polecenie), `/nowy`, `/szukaj`, `/zgody`, `/odwolaj 1`, `/dziennik` i `/karta`.
 Model ustawia `OLLAMA_MODEL` w pliku `.env`. Gdy w Ollamie jest kilka modeli, przy pierwszym uruchomieniu podaj `-Model <nazwa>`.
 
 ## Struktura

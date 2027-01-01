@@ -118,7 +118,7 @@ V działa w tle. Otwiera się szybkim paskiem, a pełne okno ma kafelki i jeden 
 | 2.8 | Kolejka poleceń w rdzeniu i w oknie, po 2.4 | dwa zadania zlecone z paska wykonują się po kolei, a kolejkę da się zmienić, wstrzymać i wznowić, także po restarcie |
 | 2.9 | Wygoda pisania, po 2.3 | szkic, historia i podpowiadanie końcówki działają w pasku i w czacie bez modelu |
 
-**Stan:** pomiary zadania 2.1 [mieszczą się w progach](architektura.md#próba-szybkiego-paska). Do jego zamknięcia brakuje próby użytkownika.
+**Stan:** 2.1 [mieści się w progach](architektura.md#próba-szybkiego-paska), do obejrzenia. Zadania 2.2 i 2.11 są napisane, trwa ich próba na docelowym komputerze.
 
 **Zadania modułów** (ustalone 2027-01-01, zakres według [0028](decyzje/0028-moduly-etapu-2.md)). Nie zależą od interfejsu, więc mogą powstawać równolegle z nim. Narzędzia i błędy każdego modułu opisze jego plik w `umiejetnosci/`, zanim powstanie kod.
 

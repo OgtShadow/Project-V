@@ -309,6 +309,7 @@ Baza SQLite leży w nazwanym wolumenie Dockera `core_data`, czyli poza repozytor
 | `action` | identyfikator korelacji, źródło, narzędzie, argumenty, poziom, decyzja, wynik |
 | `undo_entry` | działanie, którego dotyczy, narzędzie i argumenty cofnięcia, grupa, stan: dostępne, cofnięte, nieaktualne |
 | `grant` | zadanie, zakres, kiedy nadano, czy odwołano |
+| `notice` (etap 2) | powiadomienie modułu, treść, przycisk, czy je zamknięto |
 | `task_queue` (etap 2, **Propozycja**) | polecenie, kolejność, stan: czeka, w toku, zakończone, pominięte; czas dodania |
 | `memory` | treść, skąd pochodzi, kiedy zapisano |
 | `schedule` | termin lub reguła, działanie, ostatnie wykonanie |
@@ -504,6 +505,8 @@ Jedna kolekcja leży w `tests/bruno/`. Otwiera się ją w aplikacji Bruno, a te 
 | `GET /grants`, `DELETE /grants/{id}` | stałe zgody i ich odwołanie |
 | `POST /chat` | wiadomość do V: `message` i `conversationId` (bez niego zaczyna się nowa rozmowa) |
 | `GET /chat/{conversationId}` | czeka na następne pytanie o zgodę albo odpowiedź |
+| `GET /notices` (etap 2) | powiadomienia, których użytkownik jeszcze nie zamknął |
+| `POST /notices/{id}/seen` (etap 2) | oznacza powiadomienie jako zamknięte |
 
 Wszystkie poza `/health` wymagają tokenu i działają tylko na `127.0.0.1`. **Propozycja, zgoda przez HTTP.** Działanie poziomu 2 bez stałej zgody czeka 5 minut, a potem wygasa jako odrzucone. Odpowiedź dotyczy dokładnie tego działania i tych argumentów. Druga odpowiedź na to samo działanie dostaje `409`. Zgodę może przysłać tylko klient z tokenem: model nie ma do tego narzędzia, a moduły nie dostają tokenu. Dzięki temu Bruno sprawdza całą ścieżkę: pytanie, zgodę jednorazową, stałą, odmowę i wygaśnięcie.
 
@@ -517,7 +520,10 @@ Stałe połączenie węzła z rdzeniem sprawdzają testy w kodzie, a nie Bruno.
 
 **Propozycja, etap 2.** Potrzebuje ich [interfejs](interfejs.md), a etapu 1 nie wstrzymują.
 
-- **Wiadomości od rdzenia:** postęp, pytanie o zgodę, przypomnienie i zmiana stanu idą stałym połączeniem okna z rdzeniem, na tym samym porcie i z tym samym tokenem. Okno ma własne połączenie, bo działa osobno od węzła.
+- **Wiadomości od rdzenia:** postęp, pytanie o zgodę, przypomnienie i zmiana stanu idą stałym połączeniem okna z rdzeniem, na tym samym porcie i z tym samym tokenem. Okno ma własne połączenie `/events`, bo działa osobno od węzła. Mówi w nim tylko rdzeń, a okno odpowiada przez HTTP.
+- **Powiadomienia modułów:** moduł w rdzeniu może odezwać się pierwszy. Powiadomienie czeka w rdzeniu, aż użytkownik je zamknie, więc przypomnienie nie ginie przy wyłączonym oknie. Przycisk pod nim wywołuje tylko narzędzia tego samego modułu, przez strażnika i dziennik. Widać jedno naraz, a odpowiedzi i pytania o zgodę mają pierwszeństwo. Moduły w Windows jeszcze tego nie potrafią: dojdzie to z pierwszym, który będzie tego potrzebował.
+- **Dane modułu:** każdy moduł ma własny folder.
+- **Czas:** strefę ustawia `PROJECTV_TIMEZONE` w `.env`, domyślnie `Europe/Warsaw`. Model nie liczy dat: przekazuje słowa, np. „jutro”, a termin wylicza moduł.
 - **Historia:** wczytywanie starszych wiadomości i wyszukiwanie w nich. Usunięcie wiadomości nie usuwa wpisów z dziennika.
 - **Kontekst:** ile go zajęto i kiedy powstało streszczenie. Czekające pytania i kroki w toku trzyma rdzeń, więc streszczenie ich nie gubi.
 - **Zadanie z wielu kroków:** lista kroków, postęp i zatrzymanie po bieżącym kroku.

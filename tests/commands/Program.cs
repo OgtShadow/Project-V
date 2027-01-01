@@ -83,7 +83,7 @@ internal sealed record CommandSet(Dictionary<string, string> Results, List<Comma
 
 /// <param name="Expect">Tools with a pattern that one of the arguments must match. ";" separates calls of the same tool, "|" tools that are equally good.</param>
 /// <param name="Before">An earlier message in the same conversation.</param>
-/// <param name="Answer">Answer to the questions of V: once or no.</param>
+/// <param name="Answer">Answer to the questions of V, also after the earlier message: once or no.</param>
 /// <param name="KeepAside">Not used while the instructions for the model are adjusted, so that they are not fitted to the set.</param>
 internal sealed record Command(
     string Say, Dictionary<string, string> Expect, string? Before = null, string Answer = "once",
@@ -147,7 +147,7 @@ internal sealed class Tester : IDisposable
         _tools.Overrides = command.Results;
         await TalkAsync(BasicCommands.NewTopic, "once"); // every command starts with a clean memory
         if (command.Before is not null)
-            await TalkAsync(command.Before, "once");
+            await TalkAsync(command.Before, command.Answer);
 
         var earlier = _journal.Latest(200).Select(a => a.Id).ToHashSet();
         var watch = Stopwatch.StartNew();

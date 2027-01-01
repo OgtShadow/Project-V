@@ -31,6 +31,7 @@
     { "say": "otwórz notatnik", "before": "otwórz notatnik", "expect": { "apps_open": "notatnik|notepad" } },
     { "say": "uruchom go jeszcze raz", "before": "odpal kalkulator", "expect": { "apps_open": "kalkulator|calc" }, "keepAside": true },
     { "say": "zamknij spotify", "before": "zamknij spotify", "expect": { "apps_close": "spotify" } },
+    { "say": "zamknij painta", "before": "zamknij painta", "expect": { "apps_close": "paint" }, "answer": "no", "replyNot": "\\?|\\bPani?\\b|(?<!nie )(zamknięt[ye]m|zamknąłem|zamknięto)" },
     { "say": "a teraz ile ramu jest zajęte?", "before": "ile ramu jest zajęte?", "expect": { "system_memory": "" }, "reply": "21" },
     { "say": "czy mam zainstalowanego discorda?", "expect": { "apps_find": "discord" }, "results": { "apps_find": "Discord" } },
     { "say": "czy jest u mnie blender?", "expect": { "apps_find": "blender" }, "results": { "apps_find": "Nothing found." }, "reply": "nie" },

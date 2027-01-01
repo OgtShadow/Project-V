@@ -38,6 +38,7 @@ async function until(what, condition, seconds = 30) {
 
 // --- Windows
 const native = `
+$ProgressPreference = 'SilentlyContinue'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type @'
 using System; using System.Text; using System.Runtime.InteropServices;
@@ -128,8 +129,8 @@ try {
   await until('rdzeń', health);
   start('ProjectV.Node', 'net10.0');
   await until('węzeł', async () => (await health()).node);
-  const desktop = start('ProjectV.Desktop', 'net10.0-windows');
-  const [bar, notice, window] = [await page('bar.html'), await page('notice.html'), await page('window.html')];
+  let desktop = start('ProjectV.Desktop', 'net10.0-windows');
+  let [bar, notice, window] = [await page('bar.html'), await page('notice.html'), await page('window.html')];
   await sleep(1500);
 
   /** Sends a command from the bar and waits for the notification with the expected kind of content. */
@@ -161,15 +162,19 @@ try {
   }
   note(Math.max(...times) < 300, 'kolejne otwarcia, a ponowny skrót chowa pasek', `${times.join(', ')} ms`);
 
-  if (windows(`@(Get-Process notepad -ErrorAction SilentlyContinue).Count`) !== '0') {
-    note(null, 'Notatnik jest otwarty, więc pominięte: otwieranie, pytanie o zgodę');
+  // Only a program that the user has not opened, because it gets closed.
+  const running = process => windows(`@(Get-Process ${process} -ErrorAction SilentlyContinue).Count`) !== '0';
+  const program = [['notatnik', 'notepad'], ['painta', 'mspaint']].find(([, process]) => !running(process));
+  if (!program) {
+    note(null, 'Notatnik i Paint są otwarte, więc pominięte: otwieranie, pytanie o zgodę');
   } else {
-    await command('otwórz notatnik', '.answer');
-    const opened = await until('Notatnik', async () => windows(`@(Get-Process notepad -ErrorAction SilentlyContinue).Count`) !== '0', 10).catch(() => false);
-    note(!!opened, '„otwórz notatnik” działa jak w konsoli', (await notice.text()).split('\n')[0]);
+    const [name, process] = program;
+    await command(`otwórz ${name}`, '.answer');
+    const opened = await until(name, async () => running(process), 10).catch(() => false);
+    note(!!opened, `„otwórz ${name}” działa jak w konsoli`, (await notice.text()).split('\n')[0]);
     await closeNotice();
 
-    await command('zamknij notatnik', '.consent');
+    await command(`zamknij ${name}`, '.consent');
     const front = windows('[W]::Front()');
     note(front !== 'V: powiadomienie', 'pytanie o zgodę nie przejmuje klawiatury');
     await notice.picture('pytanie');
@@ -189,13 +194,13 @@ Start-Sleep -Milliseconds 200
 [W]::Front()`);
     note(after !== 'V: powiadomienie', 'kliknięcie przycisku też jej nie przejmuje');
     await until('odpowiedź po odmowie', async () => await notice.visible() && await notice.run(`!!document.querySelector('.answer')`));
-    note(windows(`@(Get-Process notepad -ErrorAction SilentlyContinue).Count`) !== '0', 'po „Nie” Notatnik zostaje', (await notice.text()).split('\n')[0]);
+    note(running(process), 'po „Nie” program zostaje', (await notice.text()).split('\n')[0]);
     await closeNotice();
 
-    await command('zamknij notatnik', '.consent');
+    await command(`zamknij ${name}`, '.consent');
     await notice.run(`[...document.querySelectorAll('button')].find(b => b.textContent === 'Tak, tym razem').click()`);
-    const closed = await until('zamknięcie Notatnika', async () => windows(`@(Get-Process notepad -ErrorAction SilentlyContinue).Count`) === '0', 20).catch(() => false);
-    note(!!closed, 'po „Tak” Notatnik się zamyka');
+    const closed = await until('zamknięcie programu', async () => !running(process), 20).catch(() => false);
+    note(!!closed, 'po „Tak” program się zamyka');
     await until('odpowiedź po zgodzie', async () => await notice.visible() && await notice.run(`!!document.querySelector('.answer')`));
     await closeNotice();
   }
@@ -211,9 +216,52 @@ Start-Sleep -Milliseconds 200
   note(!(await bar.visible()), 'logo otwiera okno i chowa pasek', `${await window.run(`document.querySelectorAll('.line').length`)} wiadomości`);
   await sleep(300);
   await window.picture('okno');
+
+  const type = value => window.run(`(() => { const t = document.getElementById('text'); t.value = ${JSON.stringify(value)}; t.dispatchEvent(new Event('input')); })()`);
+  await type('/');
+  await sleep(300);
+  await window.picture('komendy');
+  note(await window.run(`document.querySelectorAll('#commands li').length`) > 5, 'znak „/” otwiera listę komend');
+  await type('/szukaj RAMU');
+  const match = await until('wyniki', () => window.run(`!document.getElementById('found').hidden && document.querySelector('#found .user')?.textContent`), 3).catch(() => '');
+  await window.picture('szukanie');
+  note(/ramu/i.test(match), '/szukaj zawęża rozmowę podczas pisania', match);
+  await type('');
+  const width = await window.run(`(() => {
+    const divider = document.getElementById('divider');
+    for (let i = 0; i < 4; i++) divider.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    return document.getElementById('side').offsetWidth;
+  })()`);
   await window.run(`dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`);
   await until('schowanie okna', async () => !(await window.visible()), 3);
   note(true, 'Esc chowa okno');
+
+  // The conversation is in the core and the sizes are on the disk, so both must survive a new start of the program.
+  const count = await window.run(`document.querySelectorAll('.line').length`);
+  for (const p of [bar, notice, window]) p.close();
+  await sleep(6000); // the browser writes the sizes to the disk after a moment
+  desktop.kill();
+  await sleep(3000);
+  desktop = start('ProjectV.Desktop', 'net10.0-windows');
+  [bar, notice, window] = [await page('bar.html'), await page('notice.html'), await page('window.html')];
+  const after = await until('rozmowa po ponownym uruchomieniu', async () => await window.run(`document.querySelectorAll('.line').length`) >= count, 10).catch(() => false);
+  note(!!after, 'rozmowa zostaje po ponownym uruchomieniu okna', `${count} wiadomości`);
+  note(!(await notice.visible()), 'stara odpowiedź nie wyskakuje ponownie');
+  const now = await window.run(`document.getElementById('side').offsetWidth`);
+  note(now === width, 'szerokość kafelków też zostaje', `${width} i ${now} px`);
+
+  // Stop: a long answer ends at once.
+  stopping: {
+    await window.run(`(() => { const t = document.getElementById('text'); t.value = 'Opowiedz bardzo długą historię zamku, co najmniej 40 zdań.'; t.dispatchEvent(new Event('input')); document.getElementById('form').requestSubmit(); })()`);
+    const busy = await until('praca', () => window.run(`document.getElementById('go').dataset.kind === 'stop'`), 5).catch(() => false);
+    if (!busy) { note(false, 'nie widać przycisku „Zatrzymaj”'); break stopping; }
+    await sleep(1500);
+    const from = Date.now();
+    await window.run(`document.activeElement.blur(); document.getElementById('go').click()`);
+    const stopped = await until('przerwanie', () => window.run(`[...document.querySelectorAll('.line')].at(-1).textContent.startsWith('Przerwane')`), 10).catch(() => false);
+    note(!!stopped, '„Zatrzymaj” przerywa odpowiedź', `${Date.now() - from} ms`);
+    if (await notice.visible()) await closeNotice();
+  }
 
   await fetch(`${core}/tools/reminders_add`, {
     method: 'POST',

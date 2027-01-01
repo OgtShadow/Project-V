@@ -13,7 +13,10 @@ internal sealed class NoticeWindow : WebWindow
         ShowInTaskbar = false;
         TopMost = true;
         StartPosition = FormStartPosition.Manual;
+        Width = Scaled(420); // the page measures its first content in this width
     }
+
+    private bool _answer;
 
     protected override bool ShowWithoutActivation => true;
 
@@ -28,20 +31,27 @@ internal sealed class NoticeWindow : WebWindow
     }
 
     // The window appears when the page has drawn the content, in OnContentSize.
-    public void ShowWorking() => Send(new { kind = "working" });
+    public void ShowWorking() => Show(new { kind = "working" });
 
-    public void ShowAnswer(string text) => Send(new { kind = "answer", text });
+    public void ShowAnswer(string text) => Show(new { kind = "answer", text }, answer: true);
 
-    public void ShowQuestion(ChatQuestion question) => Send(new { kind = "question", question });
+    public void ShowQuestion(ChatQuestion question) => Show(new { kind = "question", question });
 
-    public void ShowNotice(Notice notice) => Send(new { kind = "notice", notice });
+    public void ShowNotice(Notice notice) => Show(new { kind = "notice", notice });
+
+    private void Show(object content, bool answer = false)
+    {
+        _answer = answer;
+        Send(content);
+    }
 
     protected override void OnContentSize(int height)
     {
         // First the screen, because its scale decides about the size.
         var area = Screen.PrimaryScreen!.WorkingArea;
         Location = new Point(area.Right - Width, area.Bottom - Height);
-        Size = new Size(Scaled(420), Math.Min(Scaled(height), area.Height - Scaled(32)));
+        var limit = _answer ? area.Height / 2 : area.Height - Scaled(32); // a long answer is easier to read in the window
+        Size = new Size(Scaled(420), Math.Min(Scaled(height), limit));
         Location = new Point(area.Right - Width - Scaled(16), area.Bottom - Height - Scaled(16));
         if (!Visible)
             Show();
