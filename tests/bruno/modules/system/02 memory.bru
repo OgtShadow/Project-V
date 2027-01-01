@@ -1,0 +1,21 @@
+meta {
+  name: memory
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{coreUrl}}/tools/system_memory
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 200
+  res.body.state: eq done
+  res.body.text: contains RAM used
+}
