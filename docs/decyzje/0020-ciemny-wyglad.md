@@ -14,3 +14,6 @@ Jasne tło z pierwszej makiety: zastąpione.
 
 ## Skutki
 Kolory opisuje [interfejs](../interfejs.md). Gradient nie może pogorszyć czytelności tekstu.
+
+## Uzupełnienie
+2027-01-01, po obejrzeniu makiety: kafelki są przezroczyste, żeby było przez nie widać gwiazdy, a odstępy między nimi są lekko przyciemnione.

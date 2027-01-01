@@ -2,7 +2,7 @@
 
 **Oznaczenia:** „Ustalone” oznacza wyraźną zgodę autora projektu, „Propozycja” to pomysł Claude'a, który na nią czeka.
 
-Zobacz też: [architektura](architektura.md), [interfejs](interfejs.md), [plan](plan.md), [pytania i propozycje](pytania.md), [rejestr decyzji](decyzje/README.md).
+Zobacz też: [architektura](architektura.md), [interfejs](interfejs.md), [styl](styl.md), [plan](plan.md), [pytania i propozycje](pytania.md), [rejestr decyzji](decyzje/README.md).
 
 ## 1. Wizja
 

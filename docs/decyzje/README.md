@@ -24,4 +24,15 @@ Są tu tylko decyzje potwierdzone przez użytkownika. Propozycje leżą w [pytan
 | [0018](0018-testy-endpointow-bruno.md) | Endpointy testujemy w Bruno | przyjęta |
 | [0019](0019-panel-z-boku.md) | Główne okno to stały panel z boku ekranu | zastąpiona przez [0021](0021-okno-czatu.md) |
 | [0020](0020-ciemny-wyglad.md) | Ciemne tło z bardzo lekkim fioletowym gradientem | przyjęta |
-| [0021](0021-okno-czatu.md) | Główne okno to typowe okno czatu | przyjęta |
+| [0021](0021-okno-czatu.md) | Główne okno to typowe okno czatu | zastąpiona przez [0023](0023-szybki-pasek-i-kafelki.md) |
+| [0022](0022-okno-po-etapie-1.md) | Okno czatu powstaje po całym etapie 1 | przyjęta |
+| [0023](0023-szybki-pasek-i-kafelki.md) | Szybki pasek i kafelkowe okno z jednym ciągłym czatem | przyjęta, doprecyzowana przez [0025](0025-pasek-tylko-do-pisania.md) |
+| [0024](0024-interfejs-webowy.md) | Interfejs w technologii webowej | przyjęta |
+| [0025](0025-pasek-tylko-do-pisania.md) | Pasek tylko do pisania, kafelki o zmiennej szerokości | przyjęta |
+| [0026](0026-bez-bielika.md) | Bielik nie bierze udziału w porównaniu modeli | przyjęta |
+| [0027](0027-kolejka-i-wygoda-pisania.md) | Kolejka poleceń, wygoda pisania i cisza w grze | przyjęta |
+| [0028](0028-moduly-etapu-2.md) | Foldery, muzyka i pogoda w etapie 2 | przyjęta |
+| [0029](0029-limit-miejsca-na-zapisy.md) | Limit miejsca na zapisy | przyjęta |
+| [0030](0030-tryb-pracy-i-gry.md) | Zawartość trybu pracy i trybu gry | przyjęta |
+| [0031](0031-budzenie-zwrotem.md) | Budzenie zwrotem do V, potem nasłuch polecenia | przyjęta |
+| [0032](0032-front-na-tokenach.md) | Front korzysta wyłącznie z tokenów | przyjęta |
