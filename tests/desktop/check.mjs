@@ -153,7 +153,7 @@ try {
     await until('zamknięcie powiadomienia', async () => !(await notice.visible()), 3);
   };
 
-  const first = await command('ile ramu jest zajęte?', '.answer');
+  const first = await command('ile ramu jest zajęte?', '.answer:not(.muted)');
   note(first < 300, 'pasek otwiera się prawdziwym skrótem', `${first} ms`);
   note(/\d/.test(await notice.text()), 'wynik przychodzi w powiadomieniu', (await notice.text()).split('\n')[0]);
   await notice.picture('powiadomienie');
@@ -174,7 +174,7 @@ try {
     note(null, 'Notatnik i Paint są otwarte, więc pominięte: otwieranie, pytanie o zgodę');
   } else {
     const [name, process] = program;
-    await command(`otwórz ${name}`, '.answer');
+    await command(`otwórz ${name}`, '.answer:not(.muted)');
     const opened = await until(name, async () => running(process), 10).catch(() => false);
     note(!!opened, `„otwórz ${name}” działa jak w konsoli`, (await notice.text()).split('\n')[0]);
     await closeNotice();
@@ -198,7 +198,7 @@ Start-Sleep -Milliseconds 200
 [void][W]::SetCursorPos($old.X, $old.Y)
 [W]::Front()`);
     note(after !== 'V: powiadomienie', 'kliknięcie przycisku też jej nie przejmuje');
-    await until('odpowiedź po odmowie', async () => await notice.visible() && await notice.run(`!!document.querySelector('.answer')`));
+    await until('odpowiedź po odmowie', async () => await notice.visible() && await notice.run(`!!document.querySelector('.answer:not(.muted)')`));
     note(running(process), 'po „Nie” program zostaje', (await notice.text()).split('\n')[0]);
     await closeNotice();
 
@@ -207,7 +207,7 @@ Start-Sleep -Milliseconds 200
     await notice.run(`document.querySelector('.consent .button-main').click()`);
     const closed = await until('zamknięcie programu', async () => !running(process), 20).catch(() => false);
     note(!!closed, 'po „Tak” program się zamyka');
-    await until('odpowiedź po zgodzie', async () => await notice.visible() && await notice.run(`!!document.querySelector('.answer')`));
+    await until('odpowiedź po zgodzie', async () => await notice.visible() && await notice.run(`!!document.querySelector('.answer:not(.muted)')`));
     await closeNotice();
   }
 
