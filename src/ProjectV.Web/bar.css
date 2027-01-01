@@ -57,7 +57,7 @@ body { --fade: calc(var(--space-5) * 7); --margin: var(--space-5); }
   caret-color: var(--color-accent);
 }
 #text::placeholder { color: var(--color-text-muted); opacity: 1; }
-#text, #ruler { font-size: var(--text-xl); line-height: normal; }
+#text, #ruler, .hint { font-size: var(--text-xl); line-height: normal; }
 
 /* A long text disappears softly on the left when it is scrolled. */
 #bar.full #text { mask-image: linear-gradient(to right, transparent, black var(--space-5)); }

@@ -92,8 +92,8 @@ public static class Endpoints
         app.MapGet("/chat/commands", () => BasicCommands.All);
 
         // Oldest first. Older ones come with before = the lowest number that the client has.
-        app.MapGet("/messages", (MessageStore messages, long? before, int? count, string? search) =>
-            messages.Latest(Math.Clamp(count ?? 50, 1, 200), before, search));
+        app.MapGet("/messages", (MessageStore messages, long? before, int? count, string? search, MessageKind? kind) =>
+            messages.Latest(Math.Clamp(count ?? 50, 1, 200), before, search, kind));
 
         app.MapGet("/actions", (ActionJournal journal, IToolSource tools, int? count) =>
             journal.Latest(Math.Clamp(count ?? 50, 1, 500)).Select(a => new

@@ -1,12 +1,15 @@
-import { send, receive, logo, reducedMotion } from './elements.js';
+import { send, receive, ask, logo, reducedMotion } from './elements.js';
+import { typing } from './typing.js';
 
 const [bar, logoButton, text, ruler, dust] = ['bar', 'logo', 'text', 'ruler', 'dust'].map(id => document.getElementById(id));
 logoButton.append(logo(28));
 
+const typist = typing(text, () => {});
+
 // The widest bar leaves a place for the dust on the right.
 function fit() {
   const room = innerWidth - 2 * bar.offsetLeft - fade * 1.2;
-  ruler.textContent = text.value || text.placeholder;
+  ruler.textContent = text.value + typist.rest || text.placeholder;
   const wanted = bar.offsetWidth - text.offsetWidth + ruler.offsetWidth + 8;
   bar.style.width = `${Math.min(wanted, room)}px`;
   bar.classList.toggle('full', wanted > room);
@@ -79,12 +82,16 @@ bar.addEventListener('submit', event => {
   event.preventDefault();
   if (!text.value.trim()) return;
   send('command', { text: text.value });
+  const sent = text.value;
   text.value = '';
+  typist.done(sent);
   fit();
   send('hide');
 });
 addEventListener('keydown', event => {
   if (event.key === 'Escape') send('hide');
+  // The field has its own handler, which comes first.
+  if (['Tab', 'ArrowUp', 'ArrowDown'].includes(event.key)) fit();
 });
 addEventListener('mousedown', event => {
   if (logoButton.contains(event.target)) return;
@@ -92,15 +99,28 @@ addEventListener('mousedown', event => {
   event.preventDefault();
   send('hide');
 });
-logoButton.addEventListener('click', () => send('window'));
+// The unfinished text goes to the window.
+logoButton.addEventListener('click', () => {
+  send('window', { draft: text.value });
+  text.value = '';
+  typist.update();
+  fit();
+});
 addEventListener('resize', resize);
 reducedMotion.addEventListener('change', () => requestAnimationFrame(draw));
+
+async function learn() {
+  const { history, commands } = await ask('typing');
+  typist.know(history, commands);
+  fit();
+}
 
 receive({
   show() {
     const style = getComputedStyle(document.documentElement);
     colors = { star: style.getPropertyValue('--color-star'), accent: style.getPropertyValue('--color-accent') };
     visible = true;
+    learn();
     last = 0;
     text.focus();
     fit();

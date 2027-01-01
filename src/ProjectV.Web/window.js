@@ -1,4 +1,5 @@
 import { send, receive, ask, element, drawing, logo, askStar, consent } from './elements.js';
+import { typing, plain } from './typing.js';
 
 const [side, divider, lift, steps, askedFor, phase, stepButtons, stepList, above, queue, pause, queueState, queueList, recent, lines, found, commands, form, text, go, status, context] =
   ['side', 'divider', 'lift', 'steps', 'asked', 'phase', 'stepButtons', 'stepList', 'above', 'queue', 'pause', 'queueState', 'queueList', 'recent', 'lines', 'found', 'commands', 'form', 'text', 'go', 'status', 'context'].map(id => document.getElementById(id));
@@ -100,7 +101,14 @@ receive({
     if (added || before.status === 'noCore') loadRecent();
     if (before.status === 'noCore' && view.status !== 'noCore') loadCommands();
   },
-  show() { text.focus(); },
+  show({ draft }) {
+    if (draft) {
+      text.value = [text.value.trim(), draft].filter(Boolean).join(' ');
+      typist.update();
+      typed();
+    }
+    text.focus();
+  },
 });
 
 // The conversation stays at its end also when the steps or the window take a part of its space.
@@ -215,7 +223,9 @@ form.addEventListener('submit', event => {
   }
   if (!text.value.trim() || searched() !== null) return;
   send('command', { text: text.value });
+  const sent = text.value;
   text.value = '';
+  typist.done(sent);
   typed();
   toEnd();
 });
@@ -232,6 +242,8 @@ function typed() {
 let known = [], chosen = 0;
 async function loadCommands() {
   known = await ask('commands');
+  const { history, commands: names } = await ask('typing');
+  typist.know(history, names);
   showCommands();
 }
 
@@ -246,9 +258,6 @@ function showCommands() {
   choose(0);
 }
 
-/** The same rule as in the core: Polish letters do not matter. */
-const plain = value => value.toLowerCase().normalize('NFD').replace(/\p{Mn}/gu, '').replaceAll('ł', 'l');
-
 function choose(index) {
   const count = commands.children.length;
   if (!count) return text.removeAttribute('aria-activedescendant');
@@ -260,6 +269,7 @@ function choose(index) {
 function complete(name) {
   // These are the whole command already, so the next Enter runs them.
   text.value = name === '/szukaj' ? '/szukaj ' : name;
+  typist.update();
   typed();
 }
 
@@ -271,6 +281,8 @@ text.addEventListener('keydown', event => {
   else return;
   event.preventDefault();
 });
+// After the list of commands, which uses the same keys.
+const typist = typing(text, typed);
 
 // ---- Search: the conversation is narrowed already during typing
 
@@ -360,6 +372,7 @@ addEventListener('keydown', event => {
   if (event.key !== 'Escape') return;
   if (text.value.startsWith('/')) {
     text.value = '';
+    typist.update();
     typed();
   } else {
     send('hide');

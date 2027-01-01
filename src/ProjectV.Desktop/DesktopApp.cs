@@ -7,7 +7,7 @@ namespace ProjectV.Desktop;
 internal sealed class DesktopApp : ApplicationContext
 {
     private readonly Assistant _assistant;
-    private readonly QuickBar _bar = new();
+    private readonly QuickBar _bar;
     private readonly NoticeWindow _notice = new();
     private readonly ChatWindow _window;
     private readonly NotifyIcon _tray = new() { Text = "V" };
@@ -22,6 +22,7 @@ internal sealed class DesktopApp : ApplicationContext
     {
         _assistant = assistant;
         _shown = assistant.View;
+        _bar = new QuickBar(assistant);
         _window = new ChatWindow(assistant);
 
         foreach (var window in new WebWindow[] { _bar, _notice, _window })
@@ -164,11 +165,11 @@ internal sealed class DesktopApp : ApplicationContext
         };
     }
 
-    private void OpenWindow()
+    private void OpenWindow(string? draft = null)
     {
         _bar.Dismiss();
         _notice.Dismiss();
-        _window.Open();
+        _window.Open(draft);
     }
 
     protected override void Dispose(bool disposing)

@@ -1,4 +1,6 @@
 using System.Runtime.InteropServices;
+using System.Text.Json;
+using ProjectV.Client;
 
 namespace ProjectV.Desktop;
 
@@ -7,8 +9,11 @@ internal sealed class QuickBar : WebWindow
 {
     private const int HotKeyMessage = 0x0312, HotKeyId = 1;
 
-    public QuickBar() : base("bar.html", seeThrough: true)
+    private readonly Assistant _assistant;
+
+    public QuickBar(Assistant assistant) : base("bar.html", seeThrough: true)
     {
+        _assistant = assistant;
         Text = "V: szybki pasek";
         FormBorderStyle = FormBorderStyle.None;
         ShowInTaskbar = false;
@@ -28,6 +33,9 @@ internal sealed class QuickBar : WebWindow
         FocusPage();
         Send(new { kind = "show" });
     }
+
+    protected override async Task<object?> AskedAsync(string what, JsonElement details) =>
+        what == "typing" ? await _assistant.TypingAsync() : await base.AskedAsync(what, details);
 
     protected override void WndProc(ref Message m)
     {

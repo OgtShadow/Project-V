@@ -21,7 +21,8 @@ internal abstract class WebWindow(string page, bool seeThrough) : Form
 
     public event Action<string>? Command;
     public event Action<string, ConsentAnswer>? Answered;
-    public event Action? WindowWanted;
+    /// <summary>With the text that the user has not finished, if any.</summary>
+    public event Action<string?>? WindowWanted;
     public event Action? StopWanted;
     public event Action<bool>? PauseWanted;
 
@@ -168,7 +169,7 @@ internal abstract class WebWindow(string page, bool seeThrough) : Form
                 UndoWanted?.Invoke(Text("group"));
                 break;
             case "window":
-                WindowWanted?.Invoke();
+                WindowWanted?.Invoke(message.TryGetProperty("draft", out var draft) ? draft.GetString() : null);
                 break;
             case "hide":
                 Dismiss();

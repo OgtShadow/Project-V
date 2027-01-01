@@ -19,14 +19,15 @@ internal sealed class ChatWindow : WebWindow
         MinimumSize = new Size(Scaled(640), Scaled(420));
     }
 
-    public void Open()
+    /// <param name="draft">Goes to the field for typing.</param>
+    public void Open(string? draft)
     {
         Show();
         if (WindowState == FormWindowState.Minimized)
             WindowState = FormWindowState.Normal;
         Activate();
         FocusPage();
-        Send(new { kind = "show" });
+        Send(new { kind = "show", draft });
     }
 
     public void Draw(AssistantView view)
@@ -47,6 +48,7 @@ internal sealed class ChatWindow : WebWindow
             details.TryGetProperty("before", out var before) ? before.GetInt64() : null,
             details.TryGetProperty("search", out var search) ? search.GetString() : null),
         "commands" => await _assistant.CommandsAsync(),
+        "typing" => await _assistant.TypingAsync(),
         "recent" => await _assistant.RecentAsync(),
         "undo" => await _assistant.UndoAsync(details.GetProperty("action").GetString()!),
         _ => await base.AskedAsync(what, details),

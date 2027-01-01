@@ -94,6 +94,10 @@ public sealed class CoreChat : IDisposable
     public async Task<IReadOnlyList<Message>> MessagesAsync(long? before, string? search, CancellationToken cancellationToken) =>
         (await _http.GetFromJsonAsync<List<Message>>($"/messages?before={before ?? long.MaxValue}&search={Uri.EscapeDataString(search ?? "")}", Json, cancellationToken))!;
 
+    /// <summary>The newest messages of the user, oldest first.</summary>
+    public async Task<IReadOnlyList<Message>> SaidAsync(CancellationToken cancellationToken) =>
+        (await _http.GetFromJsonAsync<List<Message>>("/messages?kind=User&count=200", Json, cancellationToken))!;
+
     /// <summary>What can still be undone, newest first.</summary>
     public async Task<IReadOnlyList<DoneAction>> UndoableAsync(CancellationToken cancellationToken) =>
         (await _http.GetFromJsonAsync<List<DoneAction>>("/undo", cancellationToken))!;

@@ -20,6 +20,9 @@ public sealed record AssistantView(
     AssistantStatus Status, IReadOnlyList<ChatLine> Lines, QueueView? Queue, ChatQuestion? Question,
     ChatLine? Answer, IReadOnlyList<Notice> Notices, ContextUse? Context = null, TaskSteps? Task = null);
 
+/// <summary>Null when the core does not answer, so what was known before stays.</summary>
+public sealed record TypingHelp(IReadOnlyList<string>? History, IReadOnlyList<string>? Commands);
+
 /// <summary>Talks to the core for the windows of V. Works on also when all of them are hidden.</summary>
 public sealed class Assistant(CoreChat core) : IDisposable
 {
@@ -151,6 +154,20 @@ public sealed class Assistant(CoreChat core) : IDisposable
         {
         }
         return false;
+    }
+
+    /// <summary>What the field for typing can suggest: earlier commands, the newest first, and the names of the basic ones.</summary>
+    public async Task<TypingHelp> TypingAsync()
+    {
+        try
+        {
+            var said = await core.SaidAsync(_stop.Token);
+            return new([.. said.Select(m => m.Text).Where(t => !t.Contains('\n')).Reverse().Distinct()], [.. (await CommandsAsync()).Select(c => c.Name)]);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
+        {
+            return new(null, null);
+        }
     }
 
     /// <summary>Empty when the core does not answer.</summary>

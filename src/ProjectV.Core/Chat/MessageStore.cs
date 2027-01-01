@@ -63,15 +63,16 @@ public sealed class MessageStore
 
     /// <summary>Oldest first.</summary>
     /// <param name="before">Only messages with a lower number.</param>
+    /// <param name="kind">Only messages of this kind.</param>
     /// <param name="search">Only messages with all of these words, in any form of Polish letters.</param>
-    public IReadOnlyList<Message> Latest(int count, long? before = null, string? search = null)
+    public IReadOnlyList<Message> Latest(int count, long? before = null, string? search = null, MessageKind? kind = null)
     {
         var words = Database.Fold(search ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(10).ToList();
-        var conditions = string.Concat(words.Select((_, i) => $" AND instr(fold(text), $word{i}) > 0"));
+        var conditions = string.Concat(words.Select((_, i) => $" AND instr(fold(text), $word{i}) > 0")) + (kind is null ? "" : " AND kind = $kind");
         return _database.Query(
             $"SELECT * FROM (SELECT number, kind, text, at, group_id FROM message WHERE number < $before{conditions} ORDER BY number DESC LIMIT $count) ORDER BY number",
             Read,
-            [("$before", before ?? long.MaxValue), ("$count", count), .. words.Select((word, i) => ($"$word{i}", (object?)word))]);
+            [("$kind", kind?.ToString()), ("$before", before ?? long.MaxValue), ("$count", count), .. words.Select((word, i) => ($"$word{i}", (object?)word))]);
     }
 
     /// <summary>What the model gets before the next message.</summary>

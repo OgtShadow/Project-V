@@ -38,6 +38,12 @@ button, input { font: inherit; color: inherit; }
 
 .button:disabled { opacity: .55; }
 
+/* A text field with the rest of a known command in grey after the cursor. Tab accepts it. */
+.field { position: relative; display: flex; flex: 1; min-width: 0; }
+.field input { flex: 1; min-width: 0; }
+.hint { position: absolute; inset: 0; display: flex; align-items: center; overflow: hidden; white-space: pre; color: var(--color-text-muted); pointer-events: none; }
+.hint > :first-child { visibility: hidden; }
+
 .buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 
 .muted { color: var(--color-text-muted); font-size: var(--text-sm); }
