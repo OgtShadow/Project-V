@@ -20,7 +20,13 @@ public sealed class FilesToolsTests : IDisposable
         Restart();
     }
 
-    public void Dispose() => Directory.Delete(_folder, recursive: true);
+    public void Dispose()
+    {
+        // A junction has to go first, because the recursive delete stops at it.
+        foreach (var link in new DirectoryInfo(_oneDrive).EnumerateDirectories().Where(d => d.LinkTarget is not null).ToList())
+            link.Delete();
+        Directory.Delete(_folder, recursive: true);
+    }
 
     private void Restart()
     {
