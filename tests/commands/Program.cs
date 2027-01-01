@@ -1,0 +1,185 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Microsoft.Extensions.Hosting.Internal;
+using Microsoft.Extensions.Logging.Abstractions;
+using ModelContextProtocol.Protocol;
+using ProjectV.Contracts;
+using ProjectV.Core;
+using ProjectV.Core.Chat;
+using ProjectV.Core.Guard;
+using ProjectV.Core.Journal;
+using ProjectV.Core.Modules;
+using ProjectV.Core.Storage;
+using ProjectV.ModuleHost;
+using ProjectV.Tests;
+
+// Compares models on the same Polish commands. The tools are described by the real modules, but never run.
+//   dotnet run --project tests/commands -- 5 qwen3.5:9b other-model
+
+Console.OutputEncoding = Encoding.UTF8;
+if (args.Length < 2 || !int.TryParse(args[0], out var repeats) || repeats < 1)
+{
+    Console.Error.WriteLine("Podaj liczbę powtórzeń i nazwy modeli, np. 5 qwen3.5:9b");
+    return 1;
+}
+
+var ollama = new Uri(Environment.GetEnvironmentVariable("OLLAMA_BASE_URL") is { Length: > 0 } url ? url : "http://localhost:11434");
+var set = JsonSerializer.Deserialize<CommandSet>(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "commands.json")), JsonSerializerOptions.Web)!;
+var output = Directory.CreateDirectory(Path.Combine(Repository.Root, "artifacts", "commands")).FullName;
+
+await using var own = await ModuleRegistry.LoadAsync(Path.Combine(Repository.Root, "artifacts", "modules"), RunsOn.Desktop);
+await using var sample = await ModuleRegistry.LoadAsync(Repository.SampleModules, RunsOn.Desktop);
+
+var summary = new StringBuilder("| Model | Zaliczone | Polecenia odłożone | Zawsze dobrze | Mediana | Najwolniejsze |\n|---|---|---|---|---|---|\n");
+foreach (var model in args.Skip(1))
+{
+    Console.WriteLine($"\n{model}");
+    using var tester = new Tester(new ScriptedTools([own, sample], set.Results), ollama, model);
+    // Loads the model, so that the first command is measured like the others.
+    await tester.RunAsync(new Command("cześć", []));
+
+    var tries = new List<Try>();
+    foreach (var command in set.Commands)
+    {
+        for (var i = 0; i < repeats; i++)
+            tries.Add(await tester.RunAsync(command));
+
+        var last = tries.TakeLast(repeats).ToList();
+        Console.WriteLine($"  {last.Count(t => t.Problem is null)}/{repeats}  {command.Say}");
+        foreach (var problem in last.Where(t => t.Problem is not null).GroupBy(t => t.Problem))
+            Console.WriteLine($"       {problem.Count()}x {problem.Key} | {problem.First().Reply.ReplaceLineEndings(" ")}");
+    }
+
+    var aside = tries.Where(t => t.Command.KeepAside).ToList();
+    var seconds = tries.Select(t => t.Seconds).Order().ToList();
+    summary.AppendLine(CultureInfo.InvariantCulture,
+        $"| {model} | {Percent(tries)} | {Percent(aside)} | {tries.GroupBy(t => t.Command).Count(g => g.All(t => t.Problem is null))} z {set.Commands.Count} | {seconds[seconds.Count / 2]:0.0} s | {seconds[^1]:0.0} s |");
+
+    var file = string.Concat(model.Select(c => char.IsLetterOrDigit(c) || c is '.' or '-' ? c : '_'));
+    File.WriteAllText(Path.Combine(output, file + ".json"), JsonSerializer.Serialize(
+        tries.Select(t => new { t.Command.Say, Ok = t.Problem is null, t.Problem, t.Calls, t.Reply, t.Seconds }),
+        new JsonSerializerOptions(ActionGuard.Json) { WriteIndented = true }));
+}
+
+Console.WriteLine($"\n{summary}");
+File.WriteAllText(Path.Combine(output, "summary.md"), summary.ToString());
+return 0;
+
+static string Percent(List<Try> tries) =>
+    tries.Count == 0 ? "-" : $"{100 * tries.Count(t => t.Problem is null) / tries.Count}% ({tries.Count(t => t.Problem is null)} z {tries.Count})";
+
+/// <param name="Results">Text that each tool returns. "{0}" is its first argument, and "!" at the start makes it an error.</param>
+internal sealed record CommandSet(Dictionary<string, string> Results, List<Command> Commands);
+
+/// <param name="Expect">Tools with a pattern that one of the arguments must match. ";" separates calls of the same tool, "|" tools that are equally good.</param>
+/// <param name="Before">An earlier message in the same conversation.</param>
+/// <param name="Answer">Answer to the questions of V: once or no.</param>
+/// <param name="KeepAside">Not used while the instructions for the model are adjusted, so that they are not fitted to the set.</param>
+internal sealed record Command(
+    string Say, Dictionary<string, string> Expect, string? Before = null, string Answer = "once",
+    string? Reply = null, string? ReplyNot = null, Dictionary<string, string>? Results = null, bool KeepAside = false);
+
+internal sealed record Try(Command Command, string? Problem, string Calls, string Reply, double Seconds);
+
+internal sealed class ScriptedTools(ModuleRegistry[] modules, Dictionary<string, string> results) : IToolCatalog
+{
+    public Dictionary<string, string>? Overrides { get; set; }
+
+    public IEnumerable<Tool> List() => modules.SelectMany(m => m.Modules).SelectMany(m => m.Tools);
+
+    public ToolManifest? Find(string tool) => modules.Select(m => m.Find(tool)).FirstOrDefault(t => t is not null);
+
+    public Task<CallToolResult> CallAsync(string tool, IReadOnlyDictionary<string, object?> arguments, CancellationToken cancellationToken = default)
+    {
+        var text = Overrides?.GetValueOrDefault(tool) ?? results.GetValueOrDefault(tool, "Done.");
+        text = text.Replace("{0}", arguments.Values.FirstOrDefault()?.ToString());
+        return Task.FromResult(new CallToolResult { Content = [new TextContentBlock { Text = text.TrimStart('!') }], IsError = text.StartsWith('!') });
+    }
+}
+
+/// <summary>The real chat and guard with a database of its own.</summary>
+internal sealed class Tester : IDisposable
+{
+    private readonly string _folder = Directory.CreateTempSubdirectory("projectv-commands-").FullName;
+    private readonly ScriptedTools _tools;
+    private readonly ActionJournal _journal;
+    private readonly WaitingActions _actions;
+    private readonly ChatService _chat;
+
+    public Tester(ScriptedTools tools, Uri ollama, string model)
+    {
+        _tools = tools;
+        var database = new Database(Path.Combine(_folder, "v.db"));
+        var (undo, grants, questions) = (new UndoJournal(database), new GrantStore(database, TimeProvider.System), new UserQuestions());
+        var lifetime = new ApplicationLifetime(NullLogger<ApplicationLifetime>.Instance);
+        _journal = new ActionJournal(database, TimeProvider.System);
+        var guard = new ActionGuard(tools, questions, grants, _journal, undo);
+        _actions = new WaitingActions(guard, questions, lifetime);
+        _chat = new ChatService(
+            CoreSettings.FromEnvironment() with { DataFolder = _folder, OllamaUrl = ollama, Model = model, Think = false }, tools, _actions,
+            new BasicCommands(guard, undo, _journal, grants), lifetime, NullLogger<ChatService>.Instance);
+    }
+
+    public void Dispose()
+    {
+        _chat.Dispose();
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        Directory.Delete(_folder, recursive: true);
+    }
+
+    public async Task<Try> RunAsync(Command command)
+    {
+        _tools.Overrides = command.Results;
+        string? conversation = null;
+        if (command.Before is not null)
+            conversation = (await TalkAsync(command.Before, null, "once")).ConversationId;
+
+        var earlier = _journal.Latest(200).Select(a => a.Id).ToHashSet();
+        var watch = Stopwatch.StartNew();
+        var reply = await TalkAsync(command.Say, conversation, command.Answer);
+        var seconds = watch.Elapsed.TotalSeconds;
+        if (!reply.ModelAvailable)
+            throw new InvalidOperationException(reply.Text);
+
+        var calls = _journal.Latest(200).Where(a => !earlier.Contains(a.Id)).Reverse().ToList();
+        return new Try(command, Check(command, calls, reply.Text!), string.Join("; ", calls.Select(c => $"{c.Tool} {c.Arguments}")), reply.Text!, seconds);
+    }
+
+    private async Task<ChatReply> TalkAsync(string message, string? conversation, string answer)
+    {
+        var reply = (await _chat.SendAsync(message, conversation, default))!;
+        while (reply.Question is { } question)
+        {
+            await _actions.AnswerAsync(question.ActionId, answer == "no" ? Answer.No : Answer.Once);
+            reply = (await _chat.NextAsync(reply.ConversationId, default))!;
+        }
+
+        return reply;
+    }
+
+    private string? Check(Command command, List<ActionEntry> calls, string reply)
+    {
+        var used = new HashSet<ActionEntry>();
+        foreach (var (tool, patterns) in command.Expect)
+        {
+            foreach (var pattern in patterns.Split(';'))
+            {
+                if (calls.FirstOrDefault(c => !used.Contains(c) && tool.Split('|').Contains(c.Tool) && Matches(c.Arguments, pattern)) is not { } call)
+                    return calls.Count == 0 ? $"nie użył {tool}" : $"zamiast {tool} ({pattern}): {string.Join("; ", calls.Select(c => $"{c.Tool} {c.Arguments}"))}";
+                used.Add(call);
+            }
+        }
+
+        // Looking something up first is fine. Changing anything that was not asked for is not.
+        if (calls.FirstOrDefault(c => !used.Contains(c) && (command.Expect.Count == 0 || c.Risk > 0)) is { } extra)
+            return $"niepotrzebnie {extra.Tool} {extra.Arguments}";
+        if (command.Reply is { } expected && !Matches(reply, expected))
+            return $"w odpowiedzi brakuje „{expected}”";
+        return command.ReplyNot is { } wrong && Matches(reply, wrong) ? $"w odpowiedzi jest „{wrong}”" : null;
+    }
+
+    private static bool Matches(string text, string pattern) => Regex.IsMatch(text, pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+}

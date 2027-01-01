@@ -26,8 +26,8 @@ rozumienia intencji uzytkownika i wykonywania praktycznych zadan na komputerze i
 
 ## Aktualny status
 
-Etap 1, zadania 1.1-1.5. Dziala rozmowa w konsoli z lokalnym modelem, zgody, dwa dzienniki i cofanie.
-Rdzen dziala w Dockerze, a wezel w Windows. Pierwszy modul `apps` otwiera i zamyka programy, np. "otworz Spotify".
+Etap 1. Dziala rozmowa w konsoli z lokalnym modelem, zgody, dwa dzienniki i cofanie. Rdzen dziala w Dockerze, a wezel w Windows.
+Moduly: `apps` otwiera i zamyka programy, a `system` podaje stan dyskow, pamieci i karty graficznej.
 
 ## Uruchomienie
 
@@ -41,7 +41,7 @@ Skrypt tworzy `.env` z losowym tokenem, uruchamia rdzen w Dockerze i rozmowe z V
 a `docker compose down` rdzen. Dziennik i zgody zostaja w wolumenie Dockera. Port 5780 jest dostepny tylko z tego komputera.
 
 Bez modelu dzialaja polecenia: `cofnij`, `cofnij wszystko` (cale ostatnie polecenie), `pokaz zgody` i `odwolaj zgode 1`.
-Model ustawia `OLLAMA_MODEL` w pliku `.env`.
+Model ustawia `OLLAMA_MODEL` w pliku `.env`. Gdy w Ollamie jest kilka modeli, przy pierwszym uruchomieniu podaj `-Model <nazwa>`.
 
 ## Struktura
 
@@ -61,6 +61,15 @@ Endpointy sprawdza kolekcja `tests/bruno`. Uruchom `scripts/dev.ps1 -Sample`, cz
 kolekcje w aplikacji Bruno, wybierz srodowisko `local` i uruchom folder `core`. Zapytania dzialaja w podanej kolejnosci.
 Folder `ollama` wymaga dzialajacego modelu. Folder `modules/apps` otwiera prawdziwy Notatnik i wymaga wezla bez `-Sample`.
 Zanim go uruchomisz, zamknij otwarte okna Notatnika.
+
+### Porownanie modeli
+
+Te same polskie polecenia z `tests/commands/commands.json` dla kilku modeli z Ollamy, kazde powtorzone 5 razy. Programy na komputerze
+nie sa przy tym otwierane. Wyniki trafiaja do `artifacts/commands`.
+
+```powershell
+dotnet run --project tests/commands -- 5 qwen3.5:9b inny-model
+```
 
 ## Roadmap
 

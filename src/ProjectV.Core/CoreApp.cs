@@ -13,8 +13,9 @@ namespace ProjectV.Core;
 
 /// <param name="DataFolder">Folder of the database.</param>
 /// <param name="Think">Lets the model reason before it answers, which is slower.</param>
+/// <param name="Context">How many tokens of the conversation and tool descriptions the model sees. More needs more graphics memory.</param>
 /// <param name="Url">Address to listen on. Null leaves it to ASP.NET, as in the container.</param>
-public sealed record CoreSettings(string Token, string DataFolder, Uri OllamaUrl, string Model, bool Think, string? Url)
+public sealed record CoreSettings(string Token, string DataFolder, Uri OllamaUrl, string Model, bool Think, int Context, string? Url)
 {
     public static CoreSettings FromEnvironment()
     {
@@ -26,6 +27,9 @@ public sealed record CoreSettings(string Token, string DataFolder, Uri OllamaUrl
             new Uri(Get("OLLAMA_BASE_URL") ?? "http://localhost:11434"),
             Get("OLLAMA_MODEL") ?? "qwen3.5:9b",
             Get("OLLAMA_THINK") == "true",
+            int.TryParse(Get("OLLAMA_CONTEXT") ?? "32768", out var context) && context > 0
+                ? context
+                : throw new InvalidOperationException("OLLAMA_CONTEXT must be a whole number above zero, e.g. 32768."),
             inContainer ? null : NodeProtocol.DefaultCoreUrl);
     }
 }
@@ -64,8 +68,8 @@ public static class CoreApp
             .AddSingleton<UndoJournal>()
             .AddSingleton<GrantStore>()
             .AddSingleton<NodeRegistry>()
-            .AddSingleton<AllTools>()
-            .AddSingleton<IToolSource>(s => s.GetRequiredService<AllTools>())
+            .AddSingleton<IToolCatalog, AllTools>()
+            .AddSingleton<IToolSource>(s => s.GetRequiredService<IToolCatalog>())
             .AddSingleton<UserQuestions>()
             .AddSingleton<IApprover>(s => s.GetRequiredService<UserQuestions>())
             .AddSingleton<ActionGuard>()

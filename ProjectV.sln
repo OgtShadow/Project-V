@@ -35,6 +35,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ProjectV.Modules.System", "
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ProjectV.Modules.System.Tests", "modules\system\tests\ProjectV.Modules.System.Tests.csproj", "{FB127784-6EBB-432A-BF8A-C7FFA03D4593}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ProjectV.Commands", "tests\commands\ProjectV.Commands.csproj", "{5316521C-5FFF-4D84-9B9F-DFDC601A44D4}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -201,6 +203,18 @@ Global
 		{FB127784-6EBB-432A-BF8A-C7FFA03D4593}.Release|x64.Build.0 = Release|Any CPU
 		{FB127784-6EBB-432A-BF8A-C7FFA03D4593}.Release|x86.ActiveCfg = Release|Any CPU
 		{FB127784-6EBB-432A-BF8A-C7FFA03D4593}.Release|x86.Build.0 = Release|Any CPU
+		{5316521C-5FFF-4D84-9B9F-DFDC601A44D4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5316521C-5FFF-4D84-9B9F-DFDC601A44D4}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5316521C-5FFF-4D84-9B9F-DFDC601A44D4}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{5316521C-5FFF-4D84-9B9F-DFDC601A44D4}.Debug|x64.Build.0 = Debug|Any CPU
+		{5316521C-5FFF-4D84-9B9F-DFDC601A44D4}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{5316521C-5FFF-4D84-9B9F-DFDC601A44D4}.Debug|x86.Build.0 = Debug|Any CPU
+		{5316521C-5FFF-4D84-9B9F-DFDC601A44D4}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5316521C-5FFF-4D84-9B9F-DFDC601A44D4}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5316521C-5FFF-4D84-9B9F-DFDC601A44D4}.Release|x64.ActiveCfg = Release|Any CPU
+		{5316521C-5FFF-4D84-9B9F-DFDC601A44D4}.Release|x64.Build.0 = Release|Any CPU
+		{5316521C-5FFF-4D84-9B9F-DFDC601A44D4}.Release|x86.ActiveCfg = Release|Any CPU
+		{5316521C-5FFF-4D84-9B9F-DFDC601A44D4}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -219,5 +233,6 @@ Global
 		{D59760D5-7E77-4C8B-A94A-E1578E9376A0} = {CA253913-39DE-BFD0-C9A3-4B7EC6FBDF17}
 		{2F7559F6-44BB-40DC-BAB6-B500559D30CB} = {CA253913-39DE-BFD0-C9A3-4B7EC6FBDF17}
 		{FB127784-6EBB-432A-BF8A-C7FFA03D4593} = {CA253913-39DE-BFD0-C9A3-4B7EC6FBDF17}
+		{5316521C-5FFF-4D84-9B9F-DFDC601A44D4} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 EndGlobal
