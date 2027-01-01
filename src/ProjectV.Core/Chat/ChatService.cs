@@ -331,7 +331,7 @@ public sealed class ChatService : IDisposable
                 var always = GrantStore.ScopeOf(manifest, arguments);
                 exchange.Replies.Writer.TryWrite(new(null, new ChatQuestion(
                     action.Id, tool, JsonSerializer.SerializeToElement(arguments), ActionText.Title(_tools, tool, action.Arguments),
-                    ActionText.Details(manifest, arguments), ActionText.Title(_tools, tool, always), manifest.Button)));
+                    action.Preview is null ? ActionText.Details(manifest, arguments) : new Dictionary<string, string>(), ActionText.Title(_tools, tool, always), manifest.Button, action.Preview)));
             });
             if (outcome.State == ActionState.Done && _tools.Find(tool)?.Risk > 0)
                 exchange.Done.Add(ActionText.Title(_tools, tool, JsonSerializer.Serialize(arguments, ActionGuard.Json)));

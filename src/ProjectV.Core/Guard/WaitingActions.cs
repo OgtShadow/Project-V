@@ -31,7 +31,7 @@ public sealed class WaitingActions(ActionGuard guard, UserQuestions questions, I
     {
         var waiting = new TaskCompletionSource<ActionOutcome>(TaskCreationOptions.RunContinuationsAsynchronously);
         var run = RunToEndAsync(request, action =>
-            waiting.TrySetResult(new ActionOutcome(action.Id, ActionState.Waiting, "Działanie czeka na zgodę.")));
+            waiting.TrySetResult(new ActionOutcome(action.Id, ActionState.Waiting, $"Działanie czeka na zgodę.\n{action.Preview}".Trim())));
         return await await Task.WhenAny(run, waiting.Task);
     }
 

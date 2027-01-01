@@ -36,6 +36,7 @@ Dokładny kontrakt, czyli układ folderów, plik `module.json`, nazwy narzędzi,
 - Argumenty są proste i sprawdzane w kodzie. Model może podać dowolną wartość.
 - Nie twórz narzędzia, które wykonuje dowolne polecenie systemowe albo otwiera dowolną ścieżkę.
 - Każde narzędzie ma w `module.json` pole `title`: krótki rzeczownikowy opis dla użytkownika, np. „Zamknięcie programu {name}”. Nazwa w klamrach wstawia argument, a argumenty pominięte w tytule pokazuje pytanie o zgodę. Narzędzie poziomu 2 ma też `button`, np. „Zamknij”.
+- Większą zmianę dziel na dwa narzędzia: plan (poziom 0), który zapisuje dokładną listę i zwraca jej numer, oraz wykonanie planu (poziom 2). Pole `preview` wskazuje narzędzie, które po polsku pokazuje w pytaniu o zgodę, co dokładnie się stanie. Wzorem jest `modules/files`.
 - O zgodzie i poziomie ryzyka decyduje kod rdzenia, a nie model ani opis narzędzia.
 - Wynik mówi, co faktycznie zrobiono. Błąd mówi, co poszło nie tak i co można zrobić dalej.
 - Dziennik cofania prowadzi rdzeń, a moduł przekazuje mu dane potrzebne do cofnięcia tak, jak opisuje kontrakt. Moduł, który zmienia wiele rzeczy naraz, zapisuje je przed każdą zmianą.

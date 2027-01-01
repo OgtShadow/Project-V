@@ -10,7 +10,11 @@ public enum ActionDecision { NotNeeded, Once, Always, StandingGrant, Undo, Decli
 
 public sealed record ActionEntry(
     string Id, string GroupId, string Source, string Tool, string Arguments, int Risk,
-    ActionState State, ActionDecision? Decision, string? Result, DateTimeOffset CreatedAt, DateTimeOffset? FinishedAt);
+    ActionState State, ActionDecision? Decision, string? Result, DateTimeOffset CreatedAt, DateTimeOffset? FinishedAt)
+{
+    /// <summary>Only while the user is asked. It is not kept in the journal.</summary>
+    public string? Preview { get; init; }
+}
 
 /// <summary>Every call of a tool, also declined and failed ones. Entries are written before the tool runs.</summary>
 public sealed class ActionJournal(Database database, TimeProvider time)

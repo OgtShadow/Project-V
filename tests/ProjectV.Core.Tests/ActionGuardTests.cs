@@ -21,6 +21,7 @@ public sealed class ActionGuardTests : IDisposable
             ["t_back"] = new(2),
             ["t_delete"] = new(2),
             ["t_clean"] = new(2, Scope: ["folder"]),
+            ["t_apply"] = new(2, Preview: "t_read"),
         };
 
         public List<string> Calls { get; } = [];
@@ -39,10 +40,12 @@ public sealed class ActionGuardTests : IDisposable
     {
         public Queue<Answer> Answers { get; } = [];
         public int Questions { get; private set; }
+        public string? Preview { get; private set; }
 
         public async Task<Answer> AskAsync(ActionEntry action, CancellationToken cancellationToken)
         {
             Questions++;
+            Preview = action.Preview;
             if (Answers.Count == 0)
                 await Task.Delay(Timeout.Infinite, cancellationToken);
             return Answers.Dequeue();
@@ -110,6 +113,30 @@ public sealed class ActionGuardTests : IDisposable
 
         Assert.Single(_tools.Calls);
         Assert.Equal([ActionDecision.Declined, ActionDecision.Once], _journal.Latest(2).Select(e => e.Decision!.Value));
+    }
+
+    [Fact]
+    public async Task User_sees_what_exactly_will_be_done()
+    {
+        _tools.Answer = tool => Result(tool == "t_read" ? "3 pliki" : "ok");
+        _user.Answers.Enqueue(Answer.Once);
+
+        Assert.Equal(ActionState.Done, (await RunAsync("t_apply", null, ("plan", 1))).State);
+
+        Assert.Equal("3 pliki", _user.Preview);
+        Assert.Equal(["t_read", "t_apply"], _tools.Calls);
+    }
+
+    [Fact]
+    public async Task Action_that_cannot_be_shown_is_not_asked_about()
+    {
+        _tools.Answer = _ => Result("No such plan.", error: true);
+
+        var outcome = await RunAsync("t_apply");
+
+        Assert.Equal((ActionState.Failed, "No such plan."), (outcome.State, outcome.Text));
+        Assert.Equal(0, _user.Questions);
+        Assert.Equal(["t_read"], _tools.Calls);
     }
 
     [Fact]

@@ -11,9 +11,10 @@ public enum RunsOn { Core, Desktop }
 /// <param name="Undo">Tool of the same module that reverses this one.</param>
 /// <param name="Scope">Arguments that limit a standing grant, e.g. "folder". No value means all arguments.</param>
 /// <param name="Title">What the tool does, in Polish, for the user. "{name}" stands for the argument with this name.</param>
+/// <param name="Preview">Tool of the same module that only reads. It gets the same arguments and returns, in Polish, what exactly would be done.</param>
 /// <param name="Button">Name of the action on the button that agrees to it, e.g. "Zamknij".</param>
 public sealed partial record ToolManifest(
-    int Risk = ToolManifest.HighestRisk, string? Undo = null, IReadOnlyList<string>? Scope = null, string? Title = null, string? Button = null)
+    int Risk = ToolManifest.HighestRisk, string? Undo = null, IReadOnlyList<string>? Scope = null, string? Title = null, string? Button = null, string? Preview = null)
 {
     /// <summary>Names of the arguments that the title shows.</summary>
     public IEnumerable<string> ShownArguments() => Title is null ? [] : ArgumentPattern().Matches(Title).Select(m => m.Groups[1].Value);
@@ -124,6 +125,9 @@ public sealed partial record ModuleManifest
 
             if (settings.Scope is { Count: 0 })
                 yield return $"narzędzie „{tool}”: scope nie może być puste, bo zgoda objęłaby każde wywołanie";
+
+            if (settings.Preview is { } preview && (!Tools.TryGetValue(preview, out var shows) || shows is not { Risk: 0 }))
+                yield return $"narzędzie „{tool}”: preview „{preview}” musi wskazywać narzędzie tego modułu z risk 0";
 
             if (settings.Undo is null)
                 continue;

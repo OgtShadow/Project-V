@@ -38,7 +38,16 @@ public sealed class ActionGuard(
         if (tool is null)
             return Finish(action, ActionState.Failed, $"Nie ma narzędzia „{request.Tool}”.");
 
-        var decision = await DecideAsync(action, tool, request.Arguments, onWaiting, cancellationToken);
+        ActionDecision decision;
+        try
+        {
+            decision = await DecideAsync(action, tool, request.Arguments, onWaiting, cancellationToken);
+        }
+        catch (PreviewException ex)
+        {
+            return Finish(action, ActionState.Failed, ex.Message);
+        }
+
         return decision switch
         {
             ActionDecision.Declined => Finish(action, ActionState.Declined, "Użytkownik odmówił.", decision),
@@ -95,6 +104,23 @@ public sealed class ActionGuard(
         journal.Add(request.GroupId ?? Guid.CreateVersion7().ToString(), request.Source, request.Tool,
             JsonSerializer.Serialize(request.Arguments, Json), tool?.Risk ?? ToolManifest.HighestRisk);
 
+    private sealed class PreviewException(string message) : Exception(message);
+
+    /// <summary>An action that cannot be shown would not work either, so the user is not asked about it.</summary>
+    private async Task<string> PreviewAsync(string tool, IReadOnlyDictionary<string, object?> arguments, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var shown = await tools.CallAsync(tool, arguments, cancellationToken);
+            var text = string.Join("\n", shown.Content.OfType<TextContentBlock>().Select(c => c.Text));
+            return shown.IsError == true ? throw new PreviewException(text) : text;
+        }
+        catch (ModuleException ex)
+        {
+            throw new PreviewException(ex.Message);
+        }
+    }
+
     private async Task<ActionDecision> DecideAsync(
         ActionEntry action, ToolManifest tool, IReadOnlyDictionary<string, object?> arguments,
         Action<ActionEntry>? onWaiting, CancellationToken cancellationToken)
@@ -105,6 +131,9 @@ public sealed class ActionGuard(
         var scope = GrantStore.ScopeOf(tool, arguments);
         if (grants.Covers(action.Tool, scope))
             return ActionDecision.StandingGrant;
+
+        if (tool.Preview is not null)
+            action = action with { Preview = await PreviewAsync(tool.Preview, arguments, cancellationToken) };
 
         using var waiting = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         waiting.CancelAfter(_answerTimeout);

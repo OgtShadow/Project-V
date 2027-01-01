@@ -59,6 +59,8 @@ public sealed class ConsoleChat : IDisposable
     private async Task AskAsync(ChatQuestion question, CancellationToken cancellationToken)
     {
         _output.WriteLine($"V chce wykonać: {question.Title}");
+        if (question.Preview is not null)
+            _output.WriteLine(question.Preview);
         foreach (var (name, value) in question.Details)
             _output.WriteLine($"  {name}: {value}");
         _output.WriteLine($"  t = tak, tym razem;  z = tak, zawsze dla {question.Always};  n = nie");

@@ -62,6 +62,7 @@ export function consent(question) {
   return element('section', { class: 'consent', 'aria-label': 'Pytanie o zgodę' },
     element('div', { class: 'consent-title' }, element('strong', {}, 'V pyta o zgodę'), askStar()),
     element('span', { class: 'asked' }, question.title),
+    question.preview && element('span', { class: 'preview' }, question.preview),
     details.length > 0 && element('dl', { class: 'details' }, ...details.flatMap(([name, value]) => [element('dt', {}, name), element('dd', {}, value)])),
     element('span', { class: 'warning' }, 'Tego może się nie dać cofnąć. Bez odpowiedzi pytanie wygaśnie po 5 minutach.'),
     element('div', { class: 'buttons' },
