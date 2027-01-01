@@ -2,19 +2,19 @@
 
 **Ustalone:** nie wykonujemy pracy, która nie została najpierw zaplanowana. Zadanie wolno zacząć, gdy jest w tym pliku, ma kryteria ukończenia i zgodę użytkownika. Praca odkryta po drodze najpierw trafia tutaj.
 
-**Ustalone:** najpierw powstaje system modułów, a zakres obejmuje wszystkie umiejętności poza telefonem. Zakres etapu 1 jest przyjęty. **Propozycja:** podział i kolejność dalszych etapów.
+**Ustalone:** najpierw powstaje system modułów, a zakres obejmuje wszystkie umiejętności poza telefonem. Plany etapów 1 i 2 są przyjęte ([0015](decyzje/0015-architektura-i-plan-etapu-1.md), [0033](decyzje/0033-plan-etapu-2.md)). **Propozycja:** podział i kolejność dalszych etapów.
 
 ## Lista zadań
 
 | Umiejętność | Moduł | Etap | Stan |
 |---|---|---|---|
-| System modułów | rdzeń | 1 | 1.1 na `main`, 1.2–1.4 czekają na scalenie |
-| Programy | `apps` | 1 | czeka na scalenie |
-| System | `system` | 1, odczyt; 3, reszta | odczyt czeka na scalenie |
-| Pliki | `files` | 2 | plan do przyjęcia |
-| Przypomnienia | `reminders` | 2 | plan do przyjęcia |
-| Muzyka i dźwięk | `media` | 2 | plan do przyjęcia |
-| Pogoda | `weather` | 2 | plan do przyjęcia |
+| System modułów | rdzeń | 1 | na `main` |
+| Programy | `apps` | 1 | na `main` |
+| System | `system` | 1, odczyt; 3, reszta | odczyt na `main` |
+| Pliki | `files` | 2 | zaplanowane |
+| Przypomnienia | `reminders` | 2 | zaplanowane |
+| Muzyka i dźwięk | `media` | 2 | zaplanowane |
+| Pogoda | `weather` | 2 | zaplanowane |
 | Pamięć | `memory` | 3 | do zaplanowania |
 | Rutyny i tryby | rdzeń | 3 | do zaplanowania |
 | Discord | `discord` | 3 | do zaplanowania |
@@ -46,15 +46,25 @@ Fundament: rdzeń w Dockerze, węzeł w Windows, rozmowa w konsoli, stałe zgody
 | 1.6 | Szablon modułu i moduł `system`, tylko odczyt: dysk, pamięć, karta | `core/module-template`, `modul/system` | moduł `system` działa, a jego gałąź nie zmienia ani jednego pliku rdzenia |
 | 1.7 | Porównanie modeli i próba całości na Windowsie, 30 poleceń po polsku | `core/stage-1-check` | wyniki dwóch modeli z [architektury](architektura.md#wybór-modelu) zapisane, model wybrany |
 
-**Do zestawu w zadaniu 1.7.** Próby z prawdziwym modelem pokazały trzy błędy, które zestaw ma wychwytywać:
+**Do zestawu w zadaniu 1.7.** Próby z prawdziwym modelem pokazały pięć błędów, które zestaw ma wychwytywać:
 
 | Błąd | Po poprawce instrukcji |
 |---|---|
 | model zapowiada sprawdzenie, ale nie używa narzędzia (2 z 11 prób) | 10 z 10 prób poprawnych; w pełnym zestawie 2 błędy w 150 próbach Qwena |
 | po odmowie jeszcze raz prosi o zgodę własnymi słowami | 5 z 5 prób poprawnych |
 | zwraca się „Pan”, choć nie zna płci użytkownika | 1 błąd w 150 próbach Qwena |
+| odpowiada z pamięci rozmowy zamiast sprawdzić: Notatnik zamknięto ręcznie, a V twierdził, że już działa | powtórzone „otwórz notatnik”: przed poprawką 1 z 10, po niej 10 z 10 |
+| zapętla się: raz pisał przez 3 min 10 s, ponad 7400 tokenów, a V w tym czasie nie odpowiadał na nic innego | limit długości odpowiedzi; w pomiarze ani razu nie był potrzebny, więc sprawdza go tylko test w kodzie |
 
-Zestaw ma 30 poleceń, a 5 z nich jest odłożonych i nie służy do poprawiania instrukcji. Każde polecenie powtarzamy co najmniej 5 razy dla każdego modelu.
+Zestaw miał w zadaniu 1.7 30 poleceń, a 5 z nich jest odłożonych i nie służy do poprawiania instrukcji. Każde polecenie powtarzamy co najmniej 5 razy dla każdego modelu.
+
+**Poprawki po etapie 1.** Pierwszą zgłosił użytkownik podczas prób, a drugą pokazał pomiar.
+
+**Nieaktualny stan** (gałąź `core/fresh-state`). Instrukcje modelu mówią, że stan komputera może zmienić się poza rozmową, więc każda prośba o otwarcie, zamknięcie lub sprawdzenie wymaga nowego użycia narzędzia. Zestaw rośnie do 34 poleceń: cztery nowe powtarzają wcześniejszą prośbę. Gotowe, gdy nowe polecenia przechodzą na Gemmie 4 12B, a wynik starych się nie pogorszył. **Propozycja**, jeśli sama instrukcja nie wystarczy: rdzeń oznacza starsze wyniki narzędzi w rozmowie jako nieaktualne.
+
+**Limit odpowiedzi** (gałąź `core/answer-limit`, na podstawie poprzedniej). Jedna odpowiedź modelu ma najwyżej 1024 tokeny. Po jej przekroczeniu V mówi, że przerwał, bo odpowiedź była za długa. Gotowe, gdy test przechodzi, a pełny zestaw poleceń nie wypada gorzej na Gemmie.
+
+**Stan obu poprawek:** gotowe, czekają na zgodę na scalenie. Gemma 4 12B: nowe polecenia 40 z 40, pełny zestaw 170 ze 170.
 
 **Sprawdzian etapu:** zadanie 1.6. Jeśli dodanie drugiego modułu wymaga zmiany w rdzeniu, fundament nie jest gotowy.
 
@@ -63,14 +73,14 @@ Zestaw ma 30 poleceń, a 5 z nich jest odłożonych i nie służy do poprawiania
 | Zadanie | Stan | Próba na docelowym komputerze |
 |---|---|---|
 | 1.1 | na `main` | 34 testy przeszły |
-| 1.2 | czeka na scalenie | 53 testy przeszły |
-| 1.3 | czeka na scalenie | 62 testy i 37 zapytań Bruno przeszły; węzeł wrócił około sekundy po restarcie rdzenia |
-| 1.4 | czeka na scalenie | 68 testów i 46 zapytań Bruno przeszło, w tym 2 z prawdziwym modelem |
-| 1.5 | czeka na scalenie | 18 testów i 7 zapytań Bruno przeszło. „Otwórz Spotify” zadziałało dwa razy (4,3 s i 2,4 s), a „cofnij” od razu je zamknęło. Poprawiono podwójne otwarcie i rozpoznawanie zminimalizowanych programów ze Sklepu; próba Spotify odbyła się tuż przed tą drugą poprawką |
-| 1.6 | czeka na scalenie | testy i 3 zapytania Bruno przeszły, a narzędzia podają prawdziwe wartości; moduł nie zmienił żadnego pliku rdzenia |
-| 1.7 | zmierzone, czeka na wybór modelu | [Gemma 150 ze 150, Qwen 147 ze 150](architektura.md#wybór-modelu). Bielik pominięty ([0026](decyzje/0026-bez-bielika.md)) |
+| 1.2 | na `main` | 53 testy przeszły |
+| 1.3 | na `main` | 62 testy i 37 zapytań Bruno przeszły; węzeł wrócił około sekundy po restarcie rdzenia |
+| 1.4 | na `main` | 68 testów i 46 zapytań Bruno przeszło, w tym 2 z prawdziwym modelem |
+| 1.5 | na `main` | 18 testów i 7 zapytań Bruno przeszło. „Otwórz Spotify” zadziałało dwa razy (4,3 s i 2,4 s), a „cofnij” od razu je zamknęło. Poprawiono podwójne otwarcie i rozpoznawanie zminimalizowanych programów ze Sklepu; próba Spotify odbyła się tuż przed tą drugą poprawką |
+| 1.6 | na `main` | testy i 3 zapytania Bruno przeszły, a narzędzia podają prawdziwe wartości; moduł nie zmienił żadnego pliku rdzenia |
+| 1.7 | na `main`, model wybrany | [Gemma 12B 150 ze 150, Qwen 147 ze 150](architektura.md#wybór-modelu). Lżejsza Gemma 4 E4B: 139 ze 150. Wybrana Gemma 12B ([0034](decyzje/0034-gemma-4-12b.md)). Bielik pominięty ([0026](decyzje/0026-bez-bielika.md)) |
 
-Gałęzie powstawały jedna na drugiej, więc scalamy je w kolejności numerów. Dwa testy portów działają tylko na Linuksie.
+**Etap 1 jest zamknięty 2027-01-01.** Cały kod jest na `main`, a testy na GitHubie przechodzą na Linuksie i Windowsie. Wersję .NET SDK przypina `global.json`. Dwa testy portów działają tylko na Linuksie.
 
 ## Etap 2. Codzienny pomocnik
 **Ustalone:** budowa interfejsu zaczyna się po całym etapie 1 ([0022](decyzje/0022-okno-po-etapie-1.md)).
@@ -78,7 +88,21 @@ Gałęzie powstawały jedna na drugiej, więc scalamy je w kolejności numerów.
 V działa w tle. Otwiera się szybkim paskiem, a pełne okno ma kafelki i jeden ciągły czat ([0023](decyzje/0023-szybki-pasek-i-kafelki.md), [0025](decyzje/0025-pasek-tylko-do-pisania.md), [0024](decyzje/0024-interfejs-webowy.md), [0020](decyzje/0020-ciemny-wyglad.md)). Szczegóły opisuje [interfejs](interfejs.md). Dochodzą moduły plików, przypomnień, muzyki i pogody, szybka ścieżka bez modelu oraz rozszerzony zestaw testowych poleceń po polsku.
 - **Gotowe, gdy:** porządkowanie folderu pokazuje plan przed zmianą, „cofnij” przywraca pliki, przypomnienie przeżywa restart komputera, a model trafia we właściwe narzędzie w co najmniej 90% poleceń testowych (próg do ustalenia po pierwszym pomiarze).
 
-**Ustalone:** front korzysta wyłącznie z tokenów opisanych w [konwencji stylu](styl.md) ([0032](decyzje/0032-front-na-tokenach.md)). Dotyczy to każdego zadania 2.2–2.9. **Propozycja:** plik `tokens.css` i jego miejsce w repozytorium ustala zadanie 2.1, a w 2.2 powstaje automatyczny test, który odrzuca wartości wpisane poza nim.
+**Ustalone:** front korzysta wyłącznie z tokenów opisanych w [konwencji stylu](styl.md) ([0032](decyzje/0032-front-na-tokenach.md)). Dotyczy to każdego zadania 2.2–2.9. Plik `tokens.css` i jego miejsce w repozytorium ustala zadanie 2.1, a w 2.2 powstaje automatyczny test, który odrzuca wartości wpisane poza nim.
+
+**Praca pod nieobecność użytkownika** (od 2027-01-01). Użytkownik zlecił start etapu 2, gdy tylko scalenie etapu 1 i testy przejdą, z testowaniem i bez zbędnych pytań. Dlatego:
+
+- Gdy czegoś nie ustalono, obowiązuje **Propozycja** z dokumentacji, a gdy jej nie ma, najprostsze rozwiązanie, które da się cofnąć. Taki wybór trafia do listy niżej.
+- Zadania powstają na swoich gałęziach. Etap 2 trafia na `main` dopiero po zgodzie użytkownika.
+- Testy porządkowania plików działają tylko na folderach próbnych, nigdy na prawdziwych Pobranych ani OneDrive.
+- Zadanie, które wymaga oka użytkownika, dostaje stan „do obejrzenia”, a praca idzie dalej.
+
+**Na powrót użytkownika:**
+
+- 2.1: nacisnąć prawdziwy skrót i sprawdzić pasek nad innymi programami i grą.
+- 2.2: obejrzeć działający pył i go przyjąć.
+- Zgoda na scalenie poprawek `core/fresh-state` i `core/answer-limit`.
+- Zgoda na scalenie gotowych zadań etapu 2.
 
 **Zadania interfejsu** (ustalone 2027-01-01):
 
@@ -86,17 +110,17 @@ V działa w tle. Otwiera się szybkim paskiem, a pełne okno ma kafelki i jeden 
 |---|---|---|
 | 2.1 | Próba techniczna | pasek z WebView2 otwiera się skrótem w mniej niż 0,3 s, także po dłuższej przerwie, przezroczysta, rozmyta krawędź nad innym programem działa płynnie, a zużycie pamięci jest zmierzone |
 | 2.2 | Szybki pasek i zasobnik | polecenie z etapu 1 wpisane w pasku działa jak w konsoli, wynik przychodzi w powiadomieniu, logo otwiera okno, a schowanie paska niczego nie przerywa. Użytkownik obejrzał działający pył i go przyjął |
-| 2.3 | Okno z czatem | ciągła rozmowa, wyszukiwanie, komendy i streszczanie działają, polecenia z paska trafiają do tej samej rozmowy, a rozmiary kafelków zostają po ponownym uruchomieniu |
+| 2.3 | Okno z czatem | ciągła rozmowa, wyszukiwanie, komendy i streszczanie działają, polecenia z paska trafiają do tej samej rozmowy, a rozmiary kafelków zostają po ponownym uruchomieniu. **Propozycja:** „Zatrzymaj” przerywa też zwykłą odpowiedź, nie tylko zadanie z krokami |
 | 2.4 | Kafelek z krokami | postęp widać na żywo, a zadanie da się zatrzymać i cofnąć |
 | 2.5 | Pytanie o zgodę i cofanie | trzy odpowiedzi działają w oknie i w powiadomieniu, schowanie okna nie gubi pytania, a „Cofnij” odwraca działanie |
-| 2.6 | Działy: Dzisiaj, Dziennik, Ustawienia z modułami i zgodami | każdą zgodę da się odwołać, a nowy moduł pojawia się bez zmian w kodzie okna |
+| 2.6 | Działy: Dzisiaj, Dziennik, Ustawienia z modułami i zgodami | każdą zgodę da się odwołać, „Zwolnij kartę” usuwa model z pamięci karty, a nowy moduł pojawia się bez zmian w kodzie okna |
 | 2.7 | Żywe tło, cisza w grze i awarie | w pełnym ekranie przechodzą tylko pytania o zgodę, brak modelu i rdzenia mają własny komunikat, a okno samo wraca po odzyskaniu połączenia |
-| 2.8 (**Propozycja**) | Kolejka poleceń w rdzeniu i w oknie, po 2.4 | dwa zadania zlecone z paska wykonują się po kolei, a kolejkę da się zmienić, wstrzymać i wznowić, także po restarcie |
-| 2.9 (**Propozycja**) | Wygoda pisania, po 2.3 | szkic, historia i podpowiadanie końcówki działają w pasku i w czacie bez modelu |
+| 2.8 | Kolejka poleceń w rdzeniu i w oknie, po 2.4 | dwa zadania zlecone z paska wykonują się po kolei, a kolejkę da się zmienić, wstrzymać i wznowić, także po restarcie |
+| 2.9 | Wygoda pisania, po 2.3 | szkic, historia i podpowiadanie końcówki działają w pasku i w czacie bez modelu |
 
-Kolejka i wygoda pisania są ustalone dla etapu 2 ([0027](decyzje/0027-kolejka-i-wygoda-pisania.md)). Propozycją jest wydzielenie ich jako osobnych zadań.
+**Stan:** pomiary zadania 2.1 [mieszczą się w progach](architektura.md#próba-szybkiego-paska). Do jego zamknięcia brakuje próby użytkownika.
 
-**Zadania modułów** (**Propozycja**, zakres według [0028](decyzje/0028-moduly-etapu-2.md)). Nie zależą od interfejsu, więc mogą powstawać równolegle z nim. Narzędzia i błędy każdego modułu opisze jego plik w `umiejetnosci/`, zanim powstanie kod.
+**Zadania modułów** (ustalone 2027-01-01, zakres według [0028](decyzje/0028-moduly-etapu-2.md)). Nie zależą od interfejsu, więc mogą powstawać równolegle z nim. Narzędzia i błędy każdego modułu opisze jego plik w `umiejetnosci/`, zanim powstanie kod.
 
 | Nr | Moduł | Zakres | Gotowe, gdy |
 |---|---|---|---|
@@ -104,6 +128,19 @@ Kolejka i wygoda pisania są ustalone dla etapu 2 ([0027](decyzje/0027-kolejka-i
 | 2.11 | `reminders`, w rdzeniu | dodanie, lista, zmiana i usunięcie; terminy jednorazowe i powtarzane | przypomnienie przeżywa restart komputera, a spóźnione pojawia się po starcie z informacją o spóźnieniu |
 | 2.12 | `media`, w Windows | odtwarzanie, pauza, następny utwór, głośność; sterowanie przez [sesje multimedialne Windows](https://learn.microsoft.com/en-us/uwp/api/windows.media.control.globalsystemmediatransportcontrolssessionmanager), bez konta i internetu | polecenia działają na Spotify, a „cofnij” przywraca głośność. Wybór konkretnej playlisty wymaga logowania do Spotify i zostaje na później |
 | 2.13 | `weather`, w kontenerze | pogoda teraz i prognoza dla podanej miejscowości z [Open-Meteo](https://open-meteo.com/en/terms), bez klucza i niekomercyjnie | wysyła tylko miejscowość, powtórne pytanie w ciągu 30 minut nie łączy się z siecią, a brak internetu daje jasny komunikat |
+
+**Zadania wspólne.** Były w zakresie etapu, a teraz mają numery:
+
+| Nr | Zadanie | Gotowe, gdy |
+|---|---|---|
+| 2.14 | Trudniejszy zestaw poleceń, także z kilkoma krokami | zestaw obejmuje nowe moduły, wychwytuje puste odpowiedzi, surowe dane narzędzi i zmyślone stwierdzenia, a wybrany model jest na nim zmierzony |
+| 2.15 | Szybka ścieżka bez modelu | najczęstsze polecenia, np. „pauza”, działają przy wyłączonym modelu |
+
+**Kolejność (Propozycja).** Dwa tory, na przemian:
+
+- Interfejs: 2.1, 2.2, 2.3, 2.5, 2.4, 2.8, 2.9, 2.6, 2.7. Próba techniczna jest pierwsza, bo może zmienić sposób budowy paska.
+- Moduły: 2.11, 2.12, 2.10, 2.13. Przypomnienia najwcześniej sprawdzą powiadomienia, a pliki wchodzą po prostszych modułach, bo mogą najwięcej zepsuć.
+- Na końcu 2.14 i 2.15, gdy znane są wszystkie narzędzia.
 
 ## Etap 3. Pamięć i inicjatywa
 Pamięć, rutyny i tryby, zadania cykliczne, podpowiedzi, Discord i pozostałe funkcje modułu `system`. Tryb pracy i tryb gry ([0030](decyzje/0030-tryb-pracy-i-gry.md)) działają tu bez świateł, które dojdą w etapie 5.

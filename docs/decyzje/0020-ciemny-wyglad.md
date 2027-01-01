@@ -17,3 +17,5 @@ Kolory opisuje [interfejs](../interfejs.md). Gradient nie może pogorszyć czyte
 
 ## Uzupełnienie
 2027-01-01, po obejrzeniu makiety: kafelki są przezroczyste, żeby było przez nie widać gwiazdy, a odstępy między nimi są lekko przyciemnione.
+
+Jasny wygląd zachowuje styl ciemnego, także fioletowe akcenty. Wiadomości użytkownika i nawigacja mają ramkę w kolorze akcentu zamiast pełnego wypełnienia. Wartości podaje [styl](../styl.md).

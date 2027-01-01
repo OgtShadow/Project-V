@@ -19,4 +19,14 @@ Do etapu 2 wchodzą:
 Pasek, który wie, co zaznaczono, np. „przetłumacz to”: odłożony na czas po etapie 2, bo jest najdroższy.
 
 ## Skutki
-Rdzeń musi przechowywać kolejkę. Jej szczegółowe zachowanie i osobne zadania w planie to na razie propozycje. Opisują je [interfejs](../interfejs.md) i [architektura](../architektura.md).
+Rdzeń musi przechowywać kolejkę. W planie są to zadania 2.8 i 2.9. Szczegóły opisują [interfejs](../interfejs.md) i [architektura](../architektura.md).
+
+## Uzupełnienie
+2027-01-01, użytkownik przyjął zasady kolejki:
+
+- Zadania idą po jednym, a krótkie polecenia wykonują się od razu, poza kolejką.
+- V pyta o zgodę już przy dodawaniu zadania, a ponownie przed startem tylko wtedy, gdy plan się zmienił. Dzięki temu kolejka nie utknie, gdy użytkownik odejdzie od komputera. Uzupełnia to decyzję [0012](0012-stale-zgody.md).
+- Odmowa pomija tylko to jedno zadanie, a „Zatrzymaj” przerywa bieżące i wstrzymuje resztę.
+- Zadanie, które wciąż czeka na odpowiedź, przepuszcza następne. Przy każdym widać, czy zgoda już jest.
+- Po restarcie kolejka czeka na wznowienie.
+- Kroki i kolejka to dwa osobne kafelki nad czatem.

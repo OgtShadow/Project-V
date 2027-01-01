@@ -36,3 +36,5 @@ Są tu tylko decyzje potwierdzone przez użytkownika. Propozycje leżą w [pytan
 | [0030](0030-tryb-pracy-i-gry.md) | Zawartość trybu pracy i trybu gry | przyjęta |
 | [0031](0031-budzenie-zwrotem.md) | Budzenie zwrotem do V, potem nasłuch polecenia | przyjęta |
 | [0032](0032-front-na-tokenach.md) | Front korzysta wyłącznie z tokenów | przyjęta |
+| [0033](0033-plan-etapu-2.md) | Plan etapu 2 przyjęty | przyjęta |
+| [0034](0034-gemma-4-12b.md) | Model: Gemma 4 12B, zwalniana na czas gry | przyjęta |

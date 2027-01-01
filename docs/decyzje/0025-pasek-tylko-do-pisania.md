@@ -17,4 +17,7 @@ Doprecyzowuje decyzję [0023](0023-szybki-pasek-i-kafelki.md) po obejrzeniu maki
 Pasek, który pokazuje też odpowiedzi, kroki i pytania o zgodę: wcześniejsza propozycja Claude'a, zastąpiona.
 
 ## Skutki
-Przyciski powiadomienia obsługuje program V, a model nie ma do nich dostępu. **Propozycja:** odpowiedzi i postęp też przychodzą jako powiadomienia, gdy okno jest zamknięte, a powiadomienie nie przejmuje klawiatury, więc przypadkowy `Enter` niczego nie zatwierdzi. Sposób zmiany szerokości i zachowanie kliknięcia we wpisany tekst też są na razie propozycjami. Pasek wymaga przezroczystego okna, co trzeba sprawdzić w próbie technicznej. Szczegóły opisuje [interfejs](../interfejs.md).
+Przyciski powiadomienia obsługuje program V, a model nie ma do nich dostępu. Powiadomienie nie przejmuje klawiatury, więc przypadkowy `Enter` niczego nie zatwierdzi. Pasek wymaga przezroczystego okna, co trzeba sprawdzić w próbie technicznej. Szczegóły opisuje [interfejs](../interfejs.md).
+
+## Uzupełnienie
+2027-01-01, użytkownik przyjął też szczegóły: lewa krawędź paska stoi w miejscu, a pasek rośnie do ok. 3/4 szerokości ekranu. Poza paskiem pył jest fioletowy. Odpowiedzi i postęp przychodzą w powiadomieniach. Kafelki mają uchwyty do zmiany rozmiaru, a „Przywróć” w Ustawieniach wraca do układu początkowego.
