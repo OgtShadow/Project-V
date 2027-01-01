@@ -25,8 +25,30 @@ rozumienia intencji uzytkownika i wykonywania praktycznych zadan na komputerze i
 
 ## Aktualny status
 
-Obecnie rozwijany jest modul wykonywania prostych polecen wpisywanych w command line.
-Kolejny etap to rozszerzenie systemu o rozumienie mowy i obsluge komend glosowych.
+Etap 1, zadanie 1.1: system modulow. Rdzen znajduje moduly, sprawdza ich `module.json`, uruchamia kazdy jako osobny proces
+i pomija uszkodzone z podaniem powodu. Rozmowa z modelem i otwieranie Spotify dzialaja na razie po staremu,
+zmienia je kolejne zadania.
+
+## Struktura
+
+- `src/` - jak dziala system: rdzen, uruchamianie modulow, biblioteka dla modulow i kontrakt.
+- `modules/` - co system potrafi: kazdy modul w swoim katalogu.
+- `tests/` - testy rdzenia, wspolne testy kontraktu modulow, modul probny i kolekcja Bruno.
+
+## Testy
+
+```powershell
+dotnet test
+```
+
+Testy nie wymagaja modelu ani Dockera. Kolekcje `tests/bruno` otwiera sie w aplikacji Bruno, ze srodowiskiem `local`.
+
+Rdzen szuka modulow w katalogu `modules` obok programu. Inny katalog wskazuje zmienna `PROJECTV_MODULES`, np. na modul probny:
+
+```powershell
+$env:PROJECTV_MODULES = "artifacts/sample-modules"
+dotnet run --project src/ProjectV.Core
+```
 
 ## Roadmap
 

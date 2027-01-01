@@ -1,0 +1,17 @@
+<Project>
+
+  <!-- Build rule shared by all modules: the program and its module.json land together in one folder. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <ModuleFolder>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/..'))</ModuleFolder>
+    <ModuleName>$([System.IO.Path]::GetFileName('$(ModuleFolder)'))</ModuleName>
+    <ModuleOutputRoot Condition="'$(ModuleOutputRoot)' == ''">$(MSBuildThisFileDirectory)artifacts/modules/</ModuleOutputRoot>
+    <OutputPath>$(ModuleOutputRoot)$(ModuleName)/</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="$(ModuleFolder)/module.json" Link="module.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

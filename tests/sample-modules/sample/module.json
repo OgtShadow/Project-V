@@ -1,0 +1,13 @@
+{
+  "name": "sample",
+  "version": "1.0.0",
+  "description": "Moduł próbny do testów systemu modułów",
+  "command": "ProjectV.Modules.Sample",
+  "timeoutSeconds": 2,
+  "tools": {
+    "sample_echo": { "risk": 0 },
+    "sample_environment": { "risk": 0 },
+    "sample_wait": { "risk": 0 },
+    "sample_crash": { "risk": 2 }
+  }
+}

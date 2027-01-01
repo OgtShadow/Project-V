@@ -1,7 +1,11 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using Microsoft.SemanticKernel;
 using Microsoft.SemanticKernel.Connectors.Ollama;
+using ProjectV.Core.Modules;
 using ProjectV.functions;
+
+Console.OutputEncoding = System.Text.Encoding.UTF8;
+await using var modules = await ModuleStartup.LoadAsync(Console.Out);
 
 var ollamaBaseUrl = Environment.GetEnvironmentVariable("OLLAMA_BASE_URL") ?? "http://localhost:11434";
 var ollamaModel = Environment.GetEnvironmentVariable("OLLAMA_MODEL") ?? "llama3.2";
@@ -21,6 +25,12 @@ while (true)
 {
 	Console.Write("> ");
 	var userInput = Console.ReadLine();
+
+	// null means that the input was closed, e.g. no console is attached.
+	if (userInput is null)
+	{
+		return;
+	}
 
 	if (string.IsNullOrWhiteSpace(userInput))
 	{

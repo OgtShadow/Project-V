@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <ModuleOutputRoot>$(MSBuildThisFileDirectory)../../../../artifacts/sample-modules/</ModuleOutputRoot>
+  </PropertyGroup>
+
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Module.props'))" />
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\src\ProjectV.ModuleSdk\ProjectV.ModuleSdk.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -5,7 +5,7 @@ meta {
 }
 
 get {
-  url: http://localhost:11434
+  url: {{ollamaUrl}}
   body: none
   auth: none
 }
@@ -15,6 +15,6 @@ tests {
     expect(res.status).to.equal(200);
   
     const msg = (res.getBody() || "").trim();
-    expect(msg).to.equal("Server On");
+    expect(msg).to.equal("Ollama is running");
   });
 }
