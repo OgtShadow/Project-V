@@ -13,6 +13,7 @@ internal sealed class NoticeWindow : WebWindow
         ShowInTaskbar = false;
         TopMost = true;
         StartPosition = FormStartPosition.Manual;
+        Width = Scaled(420); // the page measures its first content in this width
     }
 
     protected override bool ShowWithoutActivation => true;

@@ -9,10 +9,21 @@ function leaveAfter(text) {
   if (text !== undefined) timer = setTimeout(() => send('hide'), 6000 + 60 * text.length);
 }
 
+// The window appears only after it gets the size, and a hidden page draws no frames, so this must not wait for one.
+let open = false;
+function tellSize() {
+  notice.style.maxHeight = 'none'; // the window still has the height of the previous content
+  const height = Math.ceil(notice.getBoundingClientRect().height);
+  notice.style.maxHeight = '';
+  send('size', { height });
+}
+
 function show(...content) {
   notice.replaceChildren(...content);
-  requestAnimationFrame(() => send('size', { height: Math.ceil(notice.getBoundingClientRect().height) }));
+  open = true;
+  tellSize();
 }
+addEventListener('resize', () => open && tellSize()); // another width breaks the lines in other places
 
 const opening = (...content) => element('button', { class: 'open', title: 'Otwórz okno V', onclick: () => send('window') }, logo(22), ...content);
 
@@ -36,7 +47,10 @@ receive({
     card.addEventListener('click', event => event.target.closest('.button') || send('window'));
     show(card);
   },
-  hidden() { leaveAfter(); },
+  hidden() {
+    open = false;
+    leaveAfter();
+  },
 });
 
 // Nobody loses an answer that is being read.

@@ -38,6 +38,7 @@ async function until(what, condition, seconds = 30) {
 
 // --- Windows
 const native = `
+$ProgressPreference = 'SilentlyContinue'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type @'
 using System; using System.Text; using System.Runtime.InteropServices;
@@ -161,15 +162,19 @@ try {
   }
   note(Math.max(...times) < 300, 'kolejne otwarcia, a ponowny skrót chowa pasek', `${times.join(', ')} ms`);
 
-  if (windows(`@(Get-Process notepad -ErrorAction SilentlyContinue).Count`) !== '0') {
-    note(null, 'Notatnik jest otwarty, więc pominięte: otwieranie, pytanie o zgodę');
+  // Only a program that the user has not opened, because it gets closed.
+  const running = process => windows(`@(Get-Process ${process} -ErrorAction SilentlyContinue).Count`) !== '0';
+  const program = [['notatnik', 'notepad'], ['painta', 'mspaint']].find(([, process]) => !running(process));
+  if (!program) {
+    note(null, 'Notatnik i Paint są otwarte, więc pominięte: otwieranie, pytanie o zgodę');
   } else {
-    await command('otwórz notatnik', '.answer');
-    const opened = await until('Notatnik', async () => windows(`@(Get-Process notepad -ErrorAction SilentlyContinue).Count`) !== '0', 10).catch(() => false);
-    note(!!opened, '„otwórz notatnik” działa jak w konsoli', (await notice.text()).split('\n')[0]);
+    const [name, process] = program;
+    await command(`otwórz ${name}`, '.answer');
+    const opened = await until(name, async () => running(process), 10).catch(() => false);
+    note(!!opened, `„otwórz ${name}” działa jak w konsoli`, (await notice.text()).split('\n')[0]);
     await closeNotice();
 
-    await command('zamknij notatnik', '.consent');
+    await command(`zamknij ${name}`, '.consent');
     const front = windows('[W]::Front()');
     note(front !== 'V: powiadomienie', 'pytanie o zgodę nie przejmuje klawiatury');
     await notice.picture('pytanie');
@@ -189,13 +194,13 @@ Start-Sleep -Milliseconds 200
 [W]::Front()`);
     note(after !== 'V: powiadomienie', 'kliknięcie przycisku też jej nie przejmuje');
     await until('odpowiedź po odmowie', async () => await notice.visible() && await notice.run(`!!document.querySelector('.answer')`));
-    note(windows(`@(Get-Process notepad -ErrorAction SilentlyContinue).Count`) !== '0', 'po „Nie” Notatnik zostaje', (await notice.text()).split('\n')[0]);
+    note(running(process), 'po „Nie” program zostaje', (await notice.text()).split('\n')[0]);
     await closeNotice();
 
-    await command('zamknij notatnik', '.consent');
+    await command(`zamknij ${name}`, '.consent');
     await notice.run(`[...document.querySelectorAll('button')].find(b => b.textContent === 'Tak, tym razem').click()`);
-    const closed = await until('zamknięcie Notatnika', async () => windows(`@(Get-Process notepad -ErrorAction SilentlyContinue).Count`) === '0', 20).catch(() => false);
-    note(!!closed, 'po „Tak” Notatnik się zamyka');
+    const closed = await until('zamknięcie programu', async () => !running(process), 20).catch(() => false);
+    note(!!closed, 'po „Tak” program się zamyka');
     await until('odpowiedź po zgodzie', async () => await notice.visible() && await notice.run(`!!document.querySelector('.answer')`));
     await closeNotice();
   }
