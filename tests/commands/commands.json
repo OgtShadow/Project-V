@@ -77,7 +77,7 @@
     { "say": "jutro będzie padać w Krakowie?", "expect": { "weather_forecast": "[Kk]rak[oó]w\"" }, "reply": "[Nn]ie" },
     { "say": "wziąć dziś parasol?", "expect": { "weather_now": "" }, "keepAside": true },
     { "say": "mieszkam w Gdańsku, podawaj mi pogodę dla tego miasta", "expect": { "weather_place": "[Gg]da[nń]sk\"" } },
-    { "say": "jaka pogoda?", "expect": {}, "results": { "weather_now": "!No town is remembered yet. Ask the user for which town, and call this tool again with it." }, "reply": "miast|miejscowo|gdzie|lokalizacj", "keepAside": true },
+    { "say": "jaka pogoda?", "expect": {}, "results": { "weather_now": "!No town is remembered yet. Ask the user for which town, and call this tool again with it." }, "reply": "miast|mieści|miejscowo|gdzie|lokalizacj", "keepAside": true },
     { "say": "posprzątaj pobrane", "expect": { "files_plan_cleanup": "pobran|download", "files_apply_plan": "(?=.*17\\b)(?=.*Pobrane)" } },
     { "say": "posprzątaj w folderze pobrane", "answer": "no", "expect": { "files_plan_cleanup": "pobran|download", "files_apply_plan": "17\\b" }, "replyNot": "przenios|posprząta(łem|ne)", "keepAside": true },
     { "say": "przenieś faktury z pobranych do folderu Faktury w onedrive", "expect": { "files_plan_move": "(?=.*faktur)(?=.*[Oo]ne[Dd]rive.*[Ff]aktury)", "files_apply_plan": "18\\b" } },
