@@ -1,0 +1,16 @@
+meta {
+  name: dziennik, powod zgody
+  type: http
+  seq: 30
+}
+
+get {
+  url: {{coreUrl}}/actions/{{actionId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body.decision: eq standingGrant
+}

@@ -1,0 +1,24 @@
+meta {
+  name: odwracalne
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{coreUrl}}/tools/sample_set
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "value": "bruno" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.state: eq done
+}
+
+script:post-response {
+  bru.setVar("actionId", res.body.actionId);
+}

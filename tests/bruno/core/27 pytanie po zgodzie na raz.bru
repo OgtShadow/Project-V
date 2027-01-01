@@ -1,0 +1,23 @@
+meta {
+  name: pytanie po zgodzie na raz
+  type: http
+  seq: 27
+}
+
+post {
+  url: {{coreUrl}}/tools/sample_clear
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "reason": "bruno" }
+}
+
+assert {
+  res.status: eq 202
+}
+
+script:post-response {
+  bru.setVar("actionId", res.body.actionId);
+}

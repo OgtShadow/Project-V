@@ -2,3 +2,11 @@ meta {
   name: Project-V Collection
   type: collection
 }
+
+auth {
+  mode: bearer
+}
+
+auth:bearer {
+  token: {{process.env.PROJECTV_TOKEN}}
+}

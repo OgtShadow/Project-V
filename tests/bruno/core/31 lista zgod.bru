@@ -1,0 +1,20 @@
+meta {
+  name: lista zgod
+  type: http
+  seq: 31
+}
+
+get {
+  url: {{coreUrl}}/grants
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body[0].tool: eq sample_clear
+}
+
+script:post-response {
+  bru.setVar("grantId", res.body[0].id);
+}

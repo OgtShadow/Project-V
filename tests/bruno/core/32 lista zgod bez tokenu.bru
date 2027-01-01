@@ -1,0 +1,15 @@
+meta {
+  name: lista zgod bez tokenu
+  type: http
+  seq: 32
+}
+
+get {
+  url: {{coreUrl}}/grants
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}

@@ -4,5 +4,11 @@
 **/.vscode
 **/bin
 **/obj
+**/.env
+**/*.local.json
+.claude
+artifacts
+docs
+tests
 
 README.md

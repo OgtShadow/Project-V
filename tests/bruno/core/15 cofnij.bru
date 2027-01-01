@@ -1,0 +1,16 @@
+meta {
+  name: cofnij
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{coreUrl}}/undo/{{actionId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body.state: eq done
+}

@@ -1,0 +1,19 @@
+meta {
+  name: decyzja bez tokenu
+  type: http
+  seq: 19
+}
+
+post {
+  url: {{coreUrl}}/actions/{{actionId}}/decision
+  body: json
+  auth: none
+}
+
+body:json {
+  { "answer": "once" }
+}
+
+assert {
+  res.status: eq 401
+}

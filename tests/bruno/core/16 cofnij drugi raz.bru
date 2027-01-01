@@ -1,0 +1,15 @@
+meta {
+  name: cofnij drugi raz
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{coreUrl}}/undo/{{actionId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 409
+}

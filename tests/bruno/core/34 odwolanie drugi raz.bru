@@ -1,0 +1,15 @@
+meta {
+  name: odwolanie drugi raz
+  type: http
+  seq: 34
+}
+
+delete {
+  url: {{coreUrl}}/grants/{{grantId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 404
+}

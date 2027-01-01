@@ -1,0 +1,17 @@
+meta {
+  name: health bez tokenu
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{coreUrl}}/health
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq ok
+  res.body.node: eq true
+}

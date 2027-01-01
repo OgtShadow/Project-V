@@ -1,0 +1,15 @@
+meta {
+  name: sciezka nieznana
+  type: http
+  seq: 37
+}
+
+get {
+  url: {{coreUrl}}/missing
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 404
+}

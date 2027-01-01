@@ -14,14 +14,8 @@ public sealed class ModuleRegistryTests : IDisposable
 
     private void AddSample(string folder = "sample", string from = "", string to = "")
     {
-        var target = Directory.CreateDirectory(Path.Combine(_root, folder)).FullName;
-        var source = Path.Combine(Repository.SampleModules, "sample");
-        foreach (var file in Directory.GetFiles(source, "*", SearchOption.AllDirectories))
-        {
-            var copy = Path.Combine(target, Path.GetRelativePath(source, file));
-            Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
-            File.Copy(file, copy);
-        }
+        var target = Path.Combine(_root, folder);
+        Repository.CopySampleModule(target);
 
         if (from != "")
         {
@@ -31,7 +25,7 @@ public sealed class ModuleRegistryTests : IDisposable
         }
     }
 
-    private Task<ModuleRegistry> LoadAsync(RunsOn host = RunsOn.Core) => ModuleRegistry.LoadAsync(_root, host);
+    private Task<ModuleRegistry> LoadAsync(RunsOn host = RunsOn.Desktop) => ModuleRegistry.LoadAsync(_root, host);
 
     private static async Task<string> CallAsync(ModuleRegistry registry, string tool, string name, object value)
     {
@@ -73,7 +67,7 @@ public sealed class ModuleRegistryTests : IDisposable
     {
         AddSample();
 
-        await using var registry = await LoadAsync(RunsOn.Desktop);
+        await using var registry = await LoadAsync(RunsOn.Core);
 
         Assert.Empty(registry.Modules);
         Assert.Empty(registry.Failures);

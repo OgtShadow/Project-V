@@ -1,0 +1,17 @@
+meta {
+  name: dziennik, jedno dzialanie
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{coreUrl}}/actions?count=1
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body[0].tool: eq sample_missing
+  res.body[0].state: eq failed
+}

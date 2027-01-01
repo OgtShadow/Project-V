@@ -1,0 +1,19 @@
+meta {
+  name: decyzja, brak dzialania
+  type: http
+  seq: 24
+}
+
+post {
+  url: {{coreUrl}}/actions/missing/decision
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "answer": "once" }
+}
+
+assert {
+  res.status: eq 404
+}

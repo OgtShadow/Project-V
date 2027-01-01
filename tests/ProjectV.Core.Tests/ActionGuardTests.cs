@@ -244,16 +244,16 @@ public sealed class ActionGuardTests : IDisposable
     public async Task Undo_works_with_a_real_module_after_a_restart()
     {
         var module = Path.Combine(_folder, "modules", "sample");
-        CopyFolder(Path.Combine(Repository.SampleModules, "sample"), module);
+        Repository.CopySampleModule(module);
 
-        await using (var registry = await ModuleRegistry.LoadAsync(Path.GetDirectoryName(module)!, RunsOn.Core))
+        await using (var registry = await ModuleRegistry.LoadAsync(Path.GetDirectoryName(module)!, RunsOn.Desktop))
         {
             Restart(registry);
             await RunAsync("sample_set", null, ("value", "jeden"));
             await RunAsync("sample_set", null, ("value", "dwa"));
         }
 
-        await using (var registry = await ModuleRegistry.LoadAsync(Path.GetDirectoryName(module)!, RunsOn.Core))
+        await using (var registry = await ModuleRegistry.LoadAsync(Path.GetDirectoryName(module)!, RunsOn.Desktop))
         {
             Restart(registry);
             Assert.Equal(ActionState.Done, (await _guard.UndoLastAsync())!.State);
@@ -262,16 +262,6 @@ public sealed class ActionGuardTests : IDisposable
             File.WriteAllText(Path.Combine(module, "value.txt"), "ręczna zmiana");
             Assert.Equal(ActionState.Failed, (await _guard.UndoLastAsync())!.State);
             Assert.Equal("ręczna zmiana", (await RunAsync("sample_read")).Text);
-        }
-    }
-
-    private static void CopyFolder(string source, string target)
-    {
-        foreach (var file in Directory.GetFiles(source, "*", SearchOption.AllDirectories))
-        {
-            var copy = Path.Combine(target, Path.GetRelativePath(source, file));
-            Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
-            File.Copy(file, copy);
         }
     }
 }
