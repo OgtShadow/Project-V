@@ -422,8 +422,8 @@ public sealed class ChatTests : IAsyncLifetime
 
         var output = await TypeAsync("powtórz dwa razy");
 
-        Assert.Contains("odpowiedź była za długa", output);
-        Assert.Equal(2, _requests.Count);
+        Assert.Contains("Odpowiedź się zapętliła", output);
+        Assert.Equal(2, _requests.Count); // no second try after a tool
         Assert.Contains("pierwszy", LastToolResult());
         Assert.Single(_core.Services.GetRequiredService<ActionJournal>().Latest(50));
     }
@@ -438,6 +438,23 @@ public sealed class ChatTests : IAsyncLifetime
         Assert.Contains("tak tak tak", output);
         Assert.Contains("odpowiedź była za długa", output);
         Assert.Equal(1024, (int)_requests.First()["options"]!["num_predict"]!);
+    }
+
+    [Theory]
+    [InlineData(1, "Dobrze.")]
+    [InlineData(2, "Odpowiedź się zapętliła, więc ją przerywam. Spróbuj napisać to inaczej.")]
+    public async Task Looping_answer_is_tried_once_more_and_never_remembered(int loops, string expected)
+    {
+        for (var i = 0; i < loops; i++)
+            _script.Enqueue(new JsonObject { ["role"] = "assistant", ["content"] = string.Concat(Enumerable.Repeat("zamknij painta ", 300)), ["tooLong"] = true });
+        ModelSays("Dobrze.");
+        ModelSays("Koniec.");
+
+        var output = await TypeAsync("zamknij painta", "co dalej?");
+
+        Assert.Contains(expected, output);
+        Assert.DoesNotContain("painta zamknij", output);
+        Assert.Equal(["zamknij painta", expected, "co dalej?"], LastContext());
     }
 
     [Theory]

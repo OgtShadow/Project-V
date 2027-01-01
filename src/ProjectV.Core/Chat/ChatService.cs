@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Channels;
@@ -324,8 +325,8 @@ public sealed class ChatService : IDisposable
         await _tidying.WaitAsync(exchange.Stop.Token);
 
         var said = new ChatMessage(ChatRole.User, message);
-        var (text, response) = await AskModelAsync(exchange, [.. Memory(), said]);
-        Remember(exchange, text, [said, .. response.Messages]);
+        var (text, answer) = await AskModelAsync(exchange, [.. Memory(), said]);
+        Remember(exchange, text, [said, .. answer]);
         return text;
     }
 
@@ -408,15 +409,17 @@ public sealed class ChatService : IDisposable
         return response;
     }
 
-    private async Task<(string Text, AgentResponse Response)> AskModelAsync(Exchange exchange, List<ChatMessage> messages)
+    private async Task<(string Text, IEnumerable<ChatMessage> Answer)> AskModelAsync(Exchange exchange, List<ChatMessage> messages)
     {
         // Everything done for one message can be undone together.
         var group = exchange.Group;
         _asking.Value = exchange;
+        var used = false;
 
         async Task<ActionOutcome> RunAsync(string tool, IReadOnlyDictionary<string, object?> arguments)
         {
             exchange.Stop.Token.ThrowIfCancellationRequested();
+            used = true;
             var title = ActionText.Title(_tools, tool, JsonSerializer.Serialize(arguments, ActionGuard.Json));
             var step = _task.Add(title);
             ActionOutcome? outcome = null;
@@ -456,14 +459,42 @@ public sealed class ChatService : IDisposable
         var options = Options();
         options.Tools = [.. _tools.List().Select(t => new ModuleFunction(t, RunAsync))];
         var response = await _agent.RunAsync(messages, options: new ChatClientAgentRunOptions(options), cancellationToken: exchange.Stop.Token);
+        // It happens rarely and by chance, so the same request usually works. After a tool it could do something twice.
+        if (IsLoop(response) && !used)
+        {
+            _log.LogWarning("Model się zapętlił, pytam jeszcze raz");
+            response = await _agent.RunAsync(messages, options: new ChatClientAgentRunOptions(options), cancellationToken: exchange.Stop.Token);
+        }
+
+        if (IsLoop(response))
+        {
+            // Without the loop itself, because the model would learn it from its memory.
+            const string sorry = "Odpowiedź się zapętliła, więc ją przerywam. Spróbuj napisać to inaczej.";
+            return (sorry, [.. response.Messages.Where(m => m.Role == ChatRole.Tool || m.Contents.Any(c => c is FunctionCallContent)), new(ChatRole.Assistant, sorry)]);
+        }
+
         if (response.FinishReason == ChatFinishReason.Length)
         {
             _log.LogWarning("Model przekroczył limit {Limit} tokenów odpowiedzi", MaxAnswerTokens);
-            return ($"{response.Text.Trim()}\n(Przerywam, bo odpowiedź była za długa.)".Trim(), response);
+            return ($"{response.Text.Trim()}\n(Przerywam, bo odpowiedź była za długa.)".Trim(), response.Messages);
         }
 
         return (string.IsNullOrWhiteSpace(response.Text)
             ? "Model nie dał odpowiedzi. Spróbuj inaczej sformułować polecenie."
-            : response.Text.Trim(), response);
+            : response.Text.Trim(), response.Messages);
+    }
+
+    /// <summary>A cut answer that says the same over and over, or nothing. A long story is not one: it packs much worse.</summary>
+    private static bool IsLoop(AgentResponse response)
+    {
+        if (response.FinishReason != ChatFinishReason.Length)
+            return false;
+        var text = Encoding.UTF8.GetBytes(response.Messages.LastOrDefault()?.Text.Trim() ?? "");
+        if (text.Length == 0)
+            return true;
+        using var packed = new MemoryStream();
+        using (var pack = new DeflateStream(packed, CompressionLevel.Fastest, leaveOpen: true))
+            pack.Write(text);
+        return text.Length > 8 * packed.Length;
     }
 }

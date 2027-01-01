@@ -94,6 +94,9 @@ receive({
     asked = view.question?.actionId ?? null;
 
     if (atEnd && (added || newQuestion)) toEnd();
+    // A plan is read from its beginning, so a question that does not fit shows its top first.
+    const card = newQuestion && lines.querySelector(':scope > .last');
+    if (card && card.offsetHeight > lines.clientHeight) card.scrollIntoView();
     if (added || before.status === 'noCore') loadRecent();
     if (before.status === 'noCore' && view.status !== 'noCore') loadCommands();
   },
