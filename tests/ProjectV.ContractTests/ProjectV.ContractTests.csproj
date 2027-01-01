@@ -19,7 +19,7 @@
     <ProjectReference Include="..\..\src\ProjectV.ModuleHost\ProjectV.ModuleHost.csproj" />
     <!-- Modules are only built here. Tests use them as separate processes, like the host does. -->
     <ProjectReference Include="..\sample-modules\*\src\*.csproj" ReferenceOutputAssembly="false" />
-    <ProjectReference Include="..\..\modules\*\src\*.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\modules\*\src\*.csproj" Exclude="..\..\modules\_*\src\*.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
 </Project>
