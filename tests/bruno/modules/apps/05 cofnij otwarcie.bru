@@ -1,0 +1,17 @@
+meta {
+  name: cofnij otwarcie
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{coreUrl}}/undo/{{actionId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body.state: eq done
+  res.body.text: startsWith Closed
+}

@@ -26,8 +26,8 @@ rozumienia intencji uzytkownika i wykonywania praktycznych zadan na komputerze i
 
 ## Aktualny status
 
-Etap 1, zadania 1.1-1.4. Dziala rozmowa w konsoli z lokalnym modelem, ktory wybiera narzedzia z modulow, oraz zgody,
-dwa dzienniki i cofanie. Rdzen dziala w Dockerze, a wezel w Windows. Otwieranie programow dojdzie w zadaniu 1.5.
+Etap 1, zadania 1.1-1.5. Dziala rozmowa w konsoli z lokalnym modelem, zgody, dwa dzienniki i cofanie.
+Rdzen dziala w Dockerze, a wezel w Windows. Pierwszy modul `apps` otwiera i zamyka programy, np. "otworz Spotify".
 
 ## Uruchomienie
 
@@ -59,7 +59,8 @@ Testy nie wymagaja modelu ani Dockera.
 
 Endpointy sprawdza kolekcja `tests/bruno`. Uruchom `scripts/dev.ps1 -Sample`, czyli wezel z modulem probnym, a potem otworz
 kolekcje w aplikacji Bruno, wybierz srodowisko `local` i uruchom folder `core`. Zapytania dzialaja w podanej kolejnosci.
-Folder `ollama` wymaga dzialajacego modelu.
+Folder `ollama` wymaga dzialajacego modelu. Folder `modules/apps` otwiera prawdziwy Notatnik i wymaga wezla bez `-Sample`.
+Zanim go uruchomisz, zamknij otwarte okna Notatnika.
 
 ## Roadmap
 
