@@ -3,7 +3,6 @@ name: Testy
 on:
   pull_request:
   push:
-    branches: [main]
 
 permissions:
   contents: read
@@ -22,7 +21,15 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - run: dotnet build
-      - run: dotnet test --no-build
+      # The log is visible only after signing in, so the failed tests are also shown in the summary of the run.
+      - shell: bash
+        run: |
+          dotnet test --no-build 2>&1 | tee test.log && exit 0
+          details=$(grep -E -A 12 '\[FAIL\]|^ *Failed |error|aborted' test.log | head -c 6000 || true)
+          details=${details:-$(tail -n 30 test.log)}
+          details=${details//'%'/'%25'}
+          echo "::error title=dotnet test::${details//$'\n'/'%0A'}"
+          exit 1
 
   # A module made from the template must pass the common tests without any other change.
   template:

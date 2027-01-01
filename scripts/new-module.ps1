@@ -43,7 +43,7 @@ else { Copy-Template "$template/docs.md" $document }
 
 foreach ($folder in 'src', 'tests') {
     $project = (Get-ChildItem "$module/$folder" -Filter *.csproj).FullName
-    dotnet sln "$root/ProjectV.sln" add --solution-folder modules $project
+    dotnet sln "$root/ProjectV.sln" add --include-references false --solution-folder modules $project
     if ($LASTEXITCODE -ne 0) { throw 'Could not add the project to ProjectV.sln.' }
 }
 
