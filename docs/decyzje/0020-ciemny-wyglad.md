@@ -17,3 +17,5 @@ Kolory opisuje [interfejs](../interfejs.md). Gradient nie może pogorszyć czyte
 
 ## Uzupełnienie
 2027-01-01, po obejrzeniu makiety: kafelki są przezroczyste, żeby było przez nie widać gwiazdy, a odstępy między nimi są lekko przyciemnione.
+
+Jasny wygląd zachowuje styl ciemnego, także fioletowe akcenty, a akcent na ciemnym tle jest spokojniejszy. Wartości podaje [styl](../styl.md).

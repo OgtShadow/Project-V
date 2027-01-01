@@ -7,11 +7,13 @@
 Ciągła rozmowa i dzienniki rosną bez końca. Trzeba było ustalić, kiedy je usuwać.
 
 ## Decyzja
-W ustawieniach jest limit miejsca, które mogą zająć zapisy. Po jego osiągnięciu V zaczyna je usuwać.
+W ustawieniach jest limit miejsca, które mogą zająć zapisy. Po jego osiągnięciu V zaczyna usuwać czaty. Na start limit wynosi 1 GB.
+
+Automatycznie mogą zniknąć tylko czaty. Zgody, pamięć, rutyny i pozostałe dane usuwa wyłącznie użytkownik.
 
 ## Rozważane opcje
 - Usuwanie po 30 dniach: wcześniejsza propozycja, odrzucona.
 - Przechowywanie, dopóki użytkownik sam nie usunie: rekomendowane przez Claude'a, nie zostało wybrane.
 
 ## Skutki
-Ustawienia potrzebują pola z limitem i informacji, ile miejsca zajęto. Co dokładnie wlicza się do limitu, w jakiej kolejności znika i jaka jest wartość początkowa, to na razie propozycja w [architekturze](../architektura.md#przechowywanie).
+Ustawienia potrzebują pola z limitem i informacji, ile miejsca zajęto. Dzienniki nie usuwają się same, więc ich rozmiar musi być widoczny. Szczegóły opisuje [architektura](../architektura.md#przechowywanie).

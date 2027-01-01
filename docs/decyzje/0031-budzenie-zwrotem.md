@@ -7,7 +7,7 @@
 Trzeba było ustalić, jak V ma reagować na głos w etapie 4.
 
 ## Decyzja
-Próbujemy budzić V zwrotem w jego kierunku: „hej V”, „cześć V”, „ej V”, a może też samo „V”. Po zwrocie V zaczyna nasłuchiwać i rusza do pracy dopiero wtedy, gdy rozpozna polecenie.
+Próbujemy budzić V zwrotem w jego kierunku: „hej V”, „cześć V”, „ej V”, a może też samo „V”. Po zwrocie V zaczyna nasłuchiwać i rusza do pracy dopiero wtedy, gdy rozpozna polecenie. „V” wymawia się „wi”.
 
 ## Rozważane opcje
 Osobne, dłuższe słowo wybudzające: wraca, jeśli próba zwrotów się nie uda.
