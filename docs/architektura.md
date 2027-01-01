@@ -430,13 +430,16 @@ Jedna kolekcja leży w `tests/bruno/`. Otwiera się ją w aplikacji Bruno, a te 
 |---|---|
 | `GET /health` | czy rdzeń działa i czy widzi model oraz węzeł |
 | `GET /modules` | moduły, ich narzędzia i błędy wczytywania |
-| `POST /tools/{nazwa}` | wywołanie narzędzia bez modelu |
-| `GET /actions` | dziennik działań |
+| `POST /tools/{nazwa}` | wywołanie narzędzia bez modelu: `200` z wynikiem albo `202` z identyfikatorem działania, które czeka na zgodę |
+| `POST /actions/{id}/decision` | odpowiedź użytkownika: `once`, `always` albo `no` |
+| `GET /actions`, `GET /actions/{id}` | dziennik działań oraz stan i wynik jednego działania |
 | `GET /undo`, `POST /undo/{id}` | dziennik cofania i cofnięcie |
 | `GET /grants`, `DELETE /grants/{id}` | stałe zgody i ich odwołanie |
 | `POST /chat` | rozmowa z modelem |
 
-Wszystkie poza `/health` wymagają tokenu i działają tylko na `127.0.0.1`. Stałe połączenie węzła z rdzeniem sprawdzają testy w kodzie, a nie Bruno.
+Wszystkie poza `/health` wymagają tokenu i działają tylko na `127.0.0.1`. **Zgoda przez HTTP.** Działanie poziomu 2 bez stałej zgody czeka 5 minut, a potem wygasa jako odrzucone. Odpowiedź dotyczy dokładnie tego działania i tych argumentów. Druga odpowiedź na to samo działanie dostaje `409`. Zgodę może przysłać tylko klient z tokenem: model nie ma do tego narzędzia, a moduły nie dostają tokenu. Dzięki temu Bruno sprawdza całą ścieżkę: pytanie, zgodę jednorazową, stałą, odmowę i wygaśnięcie.
+
+Stałe połączenie węzła z rdzeniem sprawdzają testy w kodzie, a nie Bruno.
 
 ## 9. Struktura repozytorium
 

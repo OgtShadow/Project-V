@@ -8,7 +8,7 @@
 
 | Umiejętność | Moduł | Etap | Stan |
 |---|---|---|---|
-| System modułów | rdzeń | 1 | zaplanowane |
+| System modułów | rdzeń | 1 | w toku, zadanie 1.1 |
 | Programy | `apps` | 1 | zaplanowane |
 | System | `system` | 1, odczyt; 3, reszta | zaplanowane |
 | Pliki | `files` | 2 | do zaplanowania |
@@ -48,7 +48,7 @@ Fundament: rdzeń w Dockerze, węzeł w Windows, rozmowa w konsoli, stałe zgody
 
 **Sprawdzian etapu:** zadanie 1.6. Jeśli dodanie drugiego modułu wymaga zmiany w rdzeniu, fundament nie jest gotowy.
 
-**Stan:** plan przyjęty ([decyzja 0015](decyzje/0015-architektura-i-plan-etapu-1.md)). [Struktura repozytorium](architektura.md#9-struktura-repozytorium) też jest przyjęta. Zadanie 1.1 rusza, gdy użytkownik skończy edycję skilli w projekcie. Istnieje prototyp rozmowy i otwierania programów, który przechodzi 11 testów na Linuksie, ale nie był budowany na Windowsie ani sprawdzony z prawdziwym modelem. Posłuży jako materiał do zadań 1.1, 1.4 i 1.5.
+**Stan:** plan przyjęty ([decyzja 0015](decyzje/0015-architektura-i-plan-etapu-1.md)). [Struktura repozytorium](architektura.md#9-struktura-repozytorium) też jest przyjęta. Użytkownik dał zgodę na start 2027-01-01, w toku jest zadanie 1.1. Istnieje prototyp rozmowy i otwierania programów, który przechodzi 11 testów na Linuksie, ale nie był budowany na Windowsie ani sprawdzony z prawdziwym modelem. Posłuży jako materiał do zadań 1.1, 1.4 i 1.5.
 
 ## Etap 2. Codzienny pomocnik
 V działa w tle, ma ikonę w zasobniku i okno pod skrótem klawiszowym. Dochodzą moduły plików, przypomnień i muzyki, szybka ścieżka bez modelu oraz rozszerzony zestaw testowych poleceń po polsku.
