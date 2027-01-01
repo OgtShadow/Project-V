@@ -8,7 +8,7 @@
 
 | Umiejętność | Moduł | Etap | Stan |
 |---|---|---|---|
-| System modułów | rdzeń | 1 | w toku: 1.1 czeka na scalenie, trwa 1.2 |
+| System modułów | rdzeń | 1 | w toku: 1.1 i 1.2 czekają na scalenie, trwa 1.3 |
 | Programy | `apps` | 1 | zaplanowane |
 | System | `system` | 1, odczyt; 3, reszta | zaplanowane |
 | Pliki | `files` | 2 | do zaplanowania |
@@ -48,10 +48,10 @@ Fundament: rdzeń w Dockerze, węzeł w Windows, rozmowa w konsoli, stałe zgody
 
 **Sprawdzian etapu:** zadanie 1.6. Jeśli dodanie drugiego modułu wymaga zmiany w rdzeniu, fundament nie jest gotowy.
 
-**Stan:** plan przyjęty ([decyzja 0015](decyzje/0015-architektura-i-plan-etapu-1.md)). [Struktura repozytorium](architektura.md#9-struktura-repozytorium) też jest przyjęta. Użytkownik dał zgodę na start 2027-01-01, Zadanie 1.1 jest gotowe na gałęzi `core/module-system` i czeka na scalenie: na Windowsie przeszły 34 testy, a 2 testy portów działają tylko na Linuksie. W toku jest zadanie 1.2. Istnieje prototyp rozmowy i otwierania programów, który przechodzi 11 testów na Linuksie, ale nie był budowany na Windowsie ani sprawdzony z prawdziwym modelem. Posłuży jako materiał do zadań 1.1, 1.4 i 1.5.
+**Stan:** plan przyjęty ([decyzja 0015](decyzje/0015-architektura-i-plan-etapu-1.md)). [Struktura repozytorium](architektura.md#9-struktura-repozytorium) też jest przyjęta. Użytkownik dał zgodę na start 2027-01-01. Zadanie 1.1 jest gotowe na gałęzi `core/module-system` i czeka na scalenie: na Windowsie przeszły 34 testy, a 2 testy portów działają tylko na Linuksie. Zadanie 1.2 jest gotowe na gałęzi `core/guard-journal` i czeka na scalenie po 1.1: na Windowsie przeszły 53 testy, a 2 testy portów działają tylko na Linuksie. W toku jest zadanie 1.3. Istnieje prototyp rozmowy i otwierania programów, który przechodzi 11 testów na Linuksie, ale nie był budowany na Windowsie ani sprawdzony z prawdziwym modelem. Posłuży jako materiał do zadań 1.1, 1.4 i 1.5.
 
 ## Etap 2. Codzienny pomocnik
-V działa w tle, ma ikonę w zasobniku i okno pod skrótem klawiszowym. Wygląd i zachowanie opisuje [interfejs](interfejs.md) (**Propozycja**). Dochodzą moduły plików, przypomnień i muzyki, szybka ścieżka bez modelu oraz rozszerzony zestaw testowych poleceń po polsku.
+V działa w tle, ma stały panel z boku ekranu i ikonę w zasobniku ([0019](decyzje/0019-panel-z-boku.md), [0020](decyzje/0020-ciemny-wyglad.md)). Szczegóły i proponowany podział na zadania opisuje [interfejs](interfejs.md). Dochodzą moduły plików, przypomnień i muzyki, szybka ścieżka bez modelu oraz rozszerzony zestaw testowych poleceń po polsku.
 - **Gotowe, gdy:** porządkowanie folderu pokazuje plan przed zmianą, „cofnij” przywraca pliki, przypomnienie przeżywa restart komputera, a model trafia we właściwe narzędzie w co najmniej 90% poleceń testowych (próg do ustalenia po pierwszym pomiarze).
 
 ## Etap 3. Pamięć i inicjatywa
@@ -68,6 +68,10 @@ Połączenie z Home Assistant. Sam Home Assistant działa na osobnym, stale wł�
 
 ## Etap 6. Rozszerzenia
 Dokumenty i ekran. Kolejność wybierzemy na podstawie tego, czego zabraknie w codziennym użyciu.
+
+## Warunek dla modułów czytających obcą treść
+
+Pierwszy moduł, który czyta treść dokumentów lub stron, musi przynieść ze sobą regułę „obca treść a stałe zgody” z [architektury](architektura.md). Według obecnego planu będzie to `documents` albo `screen` w etapie 6. Jeśli wcześniej `files` zacznie czytać zawartość plików, warunek dotyczy jego.
 
 ## Największe ryzyka
 

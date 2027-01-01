@@ -70,7 +70,7 @@ Każdy moduł jest osobnym procesem z jawnym kontraktem w protokole MCP. Ten sam
 | Komponent | Odpowiedzialność |
 |---|---|
 | **Węzeł V** | łączy komputer z rdzeniem i uruchamia moduły pulpitu |
-| **Klienci** | konsola, okno w zasobniku, głos. Część węzła, tylko wejście i wyjście |
+| **Klienci** | konsola, panel z boku ekranu z ikoną w zasobniku, głos. Część węzła, tylko wejście i wyjście |
 | **Orkiestrator** | prowadzi rozmowę, wybiera ścieżkę, wywołuje narzędzia |
 | **Szybka ścieżka** | rozpoznaje częste polecenia i rutyny bez modelu |
 | **Strażnik i zgody** | sprawdza poziom ryzyka i stałe zgody, w razie potrzeby pyta |
@@ -83,7 +83,7 @@ Każdy moduł jest osobnym procesem z jawnym kontraktem w protokole MCP. Ten sam
 
 **Dlaczego węzeł nie jest usługą Windows?** Usługi działają w odizolowanej sesji i nie otworzą okna na pulpicie użytkownika. Węzeł jest więc zwykłym programem startującym po zalogowaniu.
 
-**Komunikacja.** To węzeł łączy się z rdzeniem, a nie odwrotnie, więc na Windowsie nic nie nasłuchuje. Kontener wystawia jeden port, tylko na adresie `127.0.0.1` i za tokenem. Moduły rozmawiają ze swoim hostem przez MCP po stdio.
+**Komunikacja.** To węzeł łączy się z rdzeniem, a nie odwrotnie, więc na Windowsie nic nie nasłuchuje. Kontener wystawia jeden port, `127.0.0.1:5780`, za tokenem. Węzeł utrzymuje jedno połączenie SignalR pod adresem `/node`: zgłasza nim swoje moduły i odbiera wywołania. Po rozłączeniu moduły węzła zostają na liście jako niedostępne, więc V może powiedzieć, że komputer nie jest połączony. (Kształt z zadania 1.3, w budowie.) Moduły rozmawiają ze swoim hostem przez MCP po stdio.
 
 **Kolejne urządzenia.** Rdzeń może przyjąć kilka węzłów. Drugi komputer dostanie wtedy tylko węzeł, a polecenie „otwórz Spotify na laptopie” trafi we właściwe miejsce. Wymaga to wystawienia portu w sieci domowej i szyfrowania, więc zaplanujemy to osobno.
 
@@ -203,7 +203,7 @@ Ustalone: V nie pyta o zgodę na zwykłe połączenia, np. sprawdzenie pogody. Z
 
 - **Poziom zapisuje się w `module.json`, a nie ustala go model ani serwer MCP.** Plik przechodzi przegląd w pull requeście, a użytkownik może poziom zmienić w swojej konfiguracji. Narzędzie bez poziomu dostaje 2. Prototyp ufa dziś oznaczeniu „tylko odczyt” podawanemu przez serwer, więc zmieniamy to w etapie 1.
 - **Zgoda dotyczy dokładnie pokazanego działania.** Jeśli od podglądu zmieniły się argumenty, V pyta ponownie.
-- **Obca treść a stałe zgody.** Gdy model czyta treść dokumentu lub strony, może tam trafić na ukryte polecenie. W takim zadaniu stała zgoda na pojedyncze narzędzie nie działa i V pyta. Nie dotyczy to rutyn, które mają ustalone kroki, ani prostych danych, takich jak pogoda.
+- **Obca treść a stałe zgody.** Gdy model czyta treść dokumentu lub strony, może tam trafić na ukryte polecenie. W takim zadaniu stała zgoda na pojedyncze narzędzie nie działa i V pyta. Nie dotyczy to rutyn, które mają ustalone kroki, ani prostych danych, takich jak pogoda. Regułę zbudujemy razem z pierwszym modułem, który czyta taką treść, bo w etapie 1 żaden tego nie robi.
 - **Foldery z listy.** Moduł plików działa tylko w dozwolonych folderach. Usuwanie oznacza Kosz.
 - **Bez uprawnień administratora.** Węzeł i moduły działają na zwykłym koncie.
 
@@ -244,7 +244,7 @@ tests/bruno/modules/<nazwa>/    zapytania do narzędzi modułu
   "tools": {
     "files_find": { "risk": 0 },
     "files_plan_cleanup": { "risk": 0 },
-    "files_apply_plan": { "risk": 2, "undo": "files_undo_plan" },
+    "files_apply_plan": { "risk": 2, "undo": "files_undo_plan", "scope": ["folder"] },
     "files_undo_plan": { "risk": 1 }
   }
 }
@@ -254,7 +254,8 @@ tests/bruno/modules/<nazwa>/    zapytania do narzędzi modułu
 - Nieznane pole jest błędem, więc literówka nie zamieni się po cichu w wartość domyślną.
 - `runsOn` ma wartość `core` (kontener rdzenia) albo `desktop` (węzeł w Windows). Domyślnie `core`, bo taki moduł łatwiej wdrożyć.
 - `network` to lista adresów, z którymi moduł się łączy, np. `["api.example.org"]`.
-- `undo` wskazuje narzędzie tego samego modułu. Po udanym działaniu moduł zwraca w metadanych wyniku (`projectv/undo`) argumenty potrzebne do cofnięcia. Trafiają one do dziennika cofania, a model ich nie widzi. Moduł, który zmienia wiele rzeczy naraz, zapisuje dane do cofnięcia przed każdą zmianą, więc po awarii w połowie da się odwrócić to, co już zrobił.
+- `undo` wskazuje narzędzie tego samego modułu. Po działaniu, także przerwanym w połowie, moduł zwraca w metadanych wyniku (`projectv/undo`) argumenty potrzebne do cofnięcia. Trafiają one do dziennika cofania, a model ich nie widzi. Moduł, który zmienia wiele rzeczy naraz, zapisuje dane do cofnięcia przed każdą zmianą, więc po awarii w połowie da się odwrócić to, co już zrobił.
+- **Propozycja:** `scope` to opcjonalna lista argumentów, które ograniczają stałą zgodę, np. `["folder"]`. Bez tego pola, albo gdy w wywołaniu brakuje takiego argumentu, zgoda obejmuje tylko wywołanie z identycznymi argumentami. Moduł sam sprawdza, czy reszta argumentów mieści się w zakresie, np. czy plan 17 dotyczy tego folderu. Pusta lista jest błędem.
 - Para `files_plan_cleanup` i `files_apply_plan` to wzorzec dla większych zmian. Pierwsze narzędzie tylko liczy i zwraca identyfikator planu, drugie wykonuje dokładnie ten plan. Model nie przepisuje listy 84 plików, więc nie może się w niej pomylić.
 
 ### Wykrywanie i uruchamianie
@@ -294,7 +295,7 @@ Jeśli nowy moduł wymaga zmiany w rdzeniu, to znak, że kontraktowi czegoś bra
 
 ### Wspólne testy kontraktu
 
-Każdy moduł przechodzi ten sam zestaw: poprawny `module.json`, zgodność listy narzędzi z kodem, nazwy i opisy, poziomy ryzyka, działające `undo`, start bez innych modułów, brak otwartych portów oraz obecność testów i dokumentacji. Test działającego `undo` dochodzi w zadaniu 1.2, razem z dziennikiem cofania.
+Każdy moduł przechodzi ten sam zestaw: poprawny `module.json`, zgodność listy narzędzi z kodem, nazwy i opisy, poziomy ryzyka, działające `undo`, start bez innych modułów, brak otwartych portów oraz obecność testów i dokumentacji. Działanie cofania sprawdzają testy rdzenia na module próbnym, a każdy prawdziwy moduł testuje własne `undo`.
 
 Cudze moduły na razie nie są dopuszczone. Zwykły proces ma uprawnienia użytkownika, więc najpierw potrzebna byłaby izolacja procesu.
 
@@ -318,6 +319,8 @@ Ustalone: do dziennika trafia wszystko, a działania odwracalne mają osobny dzi
 
 - „Cofnij” odwraca ostatnie dostępne działanie, a „cofnij tryb pracy” całą grupę, od ostatniego kroku.
 - Cofnięcie to też działanie, więc ma własny wpis w dzienniku.
+- **Propozycja:** cofnięcie nie wymaga pytania, bo zleca je użytkownik. Gdy moduł odmówi, bo stan się zmienił, wpis staje się nieaktualny. Gdy moduł nie odpowie, cofnięcie można powtórzyć.
+- **Propozycja:** działania niedokończone przy zatrzymaniu rdzenia są zamykane po jego starcie. Czekające na zgodę wygasają, a wykonywane dostają stan „nieudane” z uwagą, że mogły się wykonać.
 - Przed cofnięciem moduł sprawdza, czy stan się nie zmienił. Jeśli plik w międzyczasie przeniesiono, V mówi o tym i niczego nie nadpisuje.
 
 ### Przechowywanie
@@ -378,7 +381,7 @@ Obu naraz nie uruchamiamy, bo zajmują ten sam port i kartę.
 | Model | przez Ollamę, na start Qwen3.5 9B | patrz [wybór modelu](#wybór-modelu) |
 | Wdrożenie | Docker Compose i osobny węzeł | rdzeń w kontenerze, pulpit poza nim |
 | Dane | SQLite | jeden plik, bez serwera |
-| Okno i zasobnik | WPF | dojrzałe i natywne dla Windows; do potwierdzenia w etapie 2 |
+| Panel i ikona w zasobniku | WPF | dojrzałe i natywne dla Windows; do potwierdzenia w etapie 2 |
 | Mowa na tekst | Parakeet TDT 0.6B v3 lub Whisper large-v3 | patrz niżej |
 | Tekst na mowę | Piper | [cztery polskie głosy](https://huggingface.co/rhasspy/piper-voices/tree/7fb40b320b8e58e32cd7a345137cced4610b0c46/pl/pl_PL); wybór na słuch |
 | Uruchamianie mowy | sherpa-onnx | [pakiet dla .NET](https://www.nuget.org/packages/org.k2fsa.sherpa.onnx), więc może obejdzie się bez Pythona; do sprawdzenia w etapie 4 |
@@ -435,10 +438,10 @@ Jedna kolekcja leży w `tests/bruno/`. Otwiera się ją w aplikacji Bruno, a te 
 
 | Endpoint | Do czego |
 |---|---|
-| `GET /health` | czy rdzeń działa i czy widzi model oraz węzeł |
+| `GET /health` | stan rdzenia, modelu i węzła, bez innych danych |
 | `GET /modules` | moduły, ich narzędzia i błędy wczytywania |
 | `POST /tools/{nazwa}` | wywołanie narzędzia bez modelu: `200` z wynikiem albo `202` z identyfikatorem działania, które czeka na zgodę |
-| `POST /actions/{id}/decision` | odpowiedź użytkownika: `once`, `always` albo `no` |
+| `POST /actions/{id}/decision` | odpowiedź użytkownika: `once`, `always` albo `no`; po zgodzie zwraca wynik wykonanego działania |
 | `GET /actions`, `GET /actions/{id}` | dziennik działań oraz stan i wynik jednego działania |
 | `GET /undo`, `POST /undo/{id}` | dziennik cofania i cofnięcie |
 | `GET /grants`, `DELETE /grants/{id}` | stałe zgody i ich odwołanie |

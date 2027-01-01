@@ -1,8 +1,8 @@
 # Interfejs
 
-**Stan:** propozycja, etap 2. Nic z tego pliku nie jest jeszcze zbudowane. Ustalenia, z których projekt wynika, są oznaczone słowem **Ustalone**, reszta to **Propozycja**.
+**Stan:** projekt na etap 2, nic z tego pliku nie jest jeszcze zbudowane. **Ustalone** (2027-01-01): główne okno to panel z boku ekranu, a tło jest ciemne z bardzo lekkim fioletowym gradientem i astralnym akcentem. Pozostałe szczegóły to **Propozycja**, chyba że oznaczono inaczej.
 
-Makieta do klikania: [Project V: okno asystenta](https://claude.ai/artifact/4EKS5Wz5q4x3uHrcghCRe8) (prywatna, widzi ją tylko autor projektu).
+Do projektu powstała klikalna makieta. Jest prywatna i leży poza repozytorium.
 
 ## 1. Z czego wynika projekt
 
@@ -14,18 +14,23 @@ Makieta do klikania: [Project V: okno asystenta](https://claude.ai/artifact/4EKS
 | Moduły są niezależne ([0005](decyzje/0005-system-modulow.md)) | moduł nie ma własnych okien, więc nowy nie wymaga zmian w interfejsie |
 | Zgodę nadaje tylko użytkownik | przyciski zgody są w oknie V, a model ich nie naciśnie |
 
-## 2. Dwa okna, dwa zadania
+## 2. Panel z boku ekranu
 
-**Propozycja.** Pasek służy do mówienia V, co ma zrobić. Centrum służy do sprawdzania i ustawiania.
+**Ustalone.** Główne okno V to stały panel przy krawędzi ekranu, a rozmowa jest w nim zawsze pod ręką.
 
-| Miejsce | Do czego | Jak się otwiera |
+**Propozycja.** Wszystko mieści się w tym jednym panelu, bez osobnego okna centrum.
+
+| Część | Do czego | Zachowanie |
 |---|---|---|
-| **Ikona w zasobniku** | stan V | zawsze widoczna; kliknięcie otwiera pasek |
-| **Pasek** | polecenie, pytanie o zgodę, wynik, „Cofnij” | skrót klawiszowy, ikona |
-| **Centrum** | dziennik, przypomnienia, rutyny, zgody, moduły, ustawienia | przycisk w pasku |
-| **Powiadomienie** | przypomnienie, podpowiedź, awaria, pytanie przy schowanym pasku | samo |
+| **Listwa**, ok. 100 px | znak V i działy: Rozmowa, Dziennik, Przypomnienia, Rutyny, Zgody, Moduły, Ustawienia | zostaje także po zwinięciu panelu |
+| **Treść**, ok. 400 px | wybrany dział, domyślnie Rozmowa | zwijana znakiem V, `Esc` lub skrótem |
+| **Ikona w zasobniku** | stan V | kliknięcie rozwija panel |
+| **Powiadomienie** | przypomnienie, podpowiedź, awaria, pytanie przy zwiniętym panelu | samo |
 
-Pasek pojawia się nad bieżącym programem, a `Esc` lub ponowny skrót go chowa. Schowanie nie przerywa pracy ani nie odpowiada na pytanie.
+- Panel rezerwuje swoje miejsce, więc zmaksymalizowane programy go nie zasłaniają, tylko się zwężają. Windows ma do tego [paski aplikacji](https://learn.microsoft.com/en-us/windows/win32/shell/application-desktop-toolbars). Współpracę z WPF i kilkoma monitorami trzeba sprawdzić próbą na początku etapu 2.
+- Stronę ekranu, prawą lub lewą, wybiera się w ustawieniach.
+- W grach i na pełnym ekranie panel znika razem z listwą. Windows [powiadamia o tym paski aplikacji](https://learn.microsoft.com/en-us/windows/win32/shell/abn-fullscreenapp).
+- Zwinięcie nie przerywa pracy ani nie odpowiada na pytanie. Czekające pytanie oznacza kropka przy „Rozmowie”.
 
 Podgląd: [interfejs.svg](diagramy/interfejs.svg)
 
@@ -34,16 +39,17 @@ Podgląd: [interfejs.svg](diagramy/interfejs.svg)
 !pragma layout smetana
 skinparam shadowing false
 hide empty description
-title Stany okna V
-state "Schowany" as H
-state "Pasek: wpisywanie" as I
-state "Pasek: praca" as W
-state "Pasek: pytanie o zgodę" as Q
-state "Pasek: wynik" as R
-state "Centrum" as C
-state "Powiadomienie" as N
-[*] --> H
-H --> I : skrót lub ikona
+title Stany panelu V
+state "Zwinięty do listwy" as H
+state "Rozmowa: wpisywanie" as I
+state "Rozmowa: praca" as W
+state "Rozmowa: pytanie o zgodę" as Q
+state "Rozmowa: wynik" as R
+state "Inny dział" as C
+state "Ukryty na pełnym ekranie" as F
+[*] --> I
+H --> I : znak V, skrót\nlub „Rozmowa”
+I --> H : zwinięcie
 I --> W : polecenie
 W --> R : gotowe lub błąd
 W --> Q : działanie wymaga zgody
@@ -51,15 +57,14 @@ Q --> W : tak, tym razem\nlub zawsze
 Q --> R : nie albo 5 minut\nbez odpowiedzi
 R --> I : następne polecenie
 R --> W : „Cofnij”
-I --> C : „Otwórz centrum”
-I --> H : Esc
-R --> H : Esc
-C --> H : zamknięcie
-H --> N : pytanie, przypomnienie,\npodpowiedź lub awaria
-N --> Q : „Pokaż pytanie”
-N --> H : odpowiedź lub zamknięcie
+I --> C : wybór działu
+C --> I : „Rozmowa”
+I --> F : gra lub pełny ekran
+F --> I : koniec pełnego ekranu
 @enduml
 ```
+
+Zwinąć panel i przejść do innego działu można w każdym stanie rozmowy. Diagram pokazuje to raz, żeby był czytelny. Po wyjściu z pełnego ekranu panel wraca do poprzedniego stanu.
 
 ## 3. Zachowanie
 
@@ -67,9 +72,9 @@ N --> H : odpowiedź lub zamknięcie
 
 **Tryb z kilku kroków.** „Czas na granie” pokazuje jedną listę. Każdy krok można pominąć, a zatwierdzoną listę zapisać jako rutynę. Przycisk „Cofnij” pod wynikiem cofa całą grupę oprócz kroków nieodwracalnych i mówi, czego nie przywrócił.
 
-**Stała zgoda.** V działa od razu, ale zawsze pokazuje wynik. Zgodę odwołuje się w centrum.
+**Stała zgoda.** V działa od razu, ale zawsze pokazuje wynik. Zgodę odwołuje się w dziale „Zgody”.
 
-**Brak modelu.** Ikona i stopka paska to pokazują. Polecenie, które wymaga modelu, dostaje odpowiedź z przyciskiem „Załaduj model”.
+**Brak modelu.** Ikona i nagłówek rozmowy to pokazują. Polecenie, które wymaga modelu, dostaje odpowiedź z przyciskiem „Załaduj model”.
 
 **Brak rdzenia.** V mówi, że nie ma połączenia, i próbuje je odzyskać. Przycisk „Uruchom rdzeń” wymaga, aby węzeł umiał uruchomić kontener. To nowe zadanie do zaplanowania.
 
@@ -86,15 +91,16 @@ Dzięki temu głos w etapie 4 użyje tych samych wyników, tylko je odczyta.
 ## 5. Wygląd
 
 - **Znak:** litera V z dwóch ramion. Stan ikony widać po kształcie, a nie tylko po kolorze: pełne ramiona to gotowość, pierścień to praca, kropka to pytanie, jedno puste ramię to brak modelu, dwa puste to brak rdzenia.
-- **Kolory:** biel i grafit, kobalt dla głównej czynności, ceglasty tylko dla nieodwracalnych. Wygląd jasny i ciemny, domyślnie taki jak w Windowsie.
-- **Technika:** WPF ma [motyw Fluent z trybem jasnym i ciemnym](https://learn.microsoft.com/en-us/dotnet/desktop/wpf/whats-new/net90), więc obie wersje nie wymagają osobnych okien.
+- **Tło:** ustalone. Ciemne, z bardzo lekkim przejściem w fiolet i kilkoma ledwo widocznymi, nieruchomymi gwiazdami. Gradient biegnie od `#12101F` przez `#191430` do `#2A1D49`.
+- **Kolory:** jasny fiolet `#B3A9FF` dla głównej czynności i wybranego działu, koralowy tylko dla tego, czego nie da się cofnąć, i dla czekającego pytania. Jasny wygląd zostaje jako opcja w ustawieniach.
+- **Technika:** własne kolory w WPF. Wbudowany [motyw Fluent](https://learn.microsoft.com/en-us/dotnet/desktop/wpf/whats-new/net90) może być podstawą kontrolek.
 - **Dostępność:** wszystko da się obsłużyć klawiaturą, a przyciski mają podpisy.
 
 ## 6. Czego wymaga od rdzenia
 
 Okno potrzebuje wiadomości wysyłanych przez rdzeń w chwili zdarzenia: postępu, pytania o zgodę, przypomnienia i zmiany stanu. Lista endpointów z [architektury](architektura.md) tego nie obejmuje. **Propozycja:** przesyłać je stałym połączeniem, które węzeł i tak utrzymuje z rdzeniem, więc bez nowego portu.
 
-Centrum potrzebuje też odczytu i usuwania przypomnień oraz rutyn, a także włączania modułów.
+Panel potrzebuje też odczytu i usuwania przypomnień oraz rutyn, a także włączania modułów.
 
 ## 7. Podział na zadania etapu 2
 
@@ -102,9 +108,9 @@ Centrum potrzebuje też odczytu i usuwania przypomnień oraz rutyn, a także wł
 
 | Zadanie | Gotowe, gdy |
 |---|---|
-| Ikona i pasek | skrót otwiera pasek z dowolnego programu, a polecenie z etapu 1 działa jak w konsoli |
-| Pytanie o zgodę i cofanie | trzy odpowiedzi działają, schowanie paska nie gubi pytania, a „Cofnij” odwraca działanie |
-| Centrum: dziennik, zgody, moduły, ustawienia | każdą zgodę da się odwołać, a nowy moduł pojawia się bez zmian w kodzie okna |
+| Panel i listwa | panel trzyma się krawędzi, nie zasłania zmaksymalizowanych okien, znika na pełnym ekranie, a polecenie z etapu 1 działa jak w konsoli |
+| Pytanie o zgodę i cofanie | trzy odpowiedzi działają, zwinięcie panelu nie gubi pytania, a „Cofnij” odwraca działanie |
+| Działy: dziennik, zgody, moduły, ustawienia | każdą zgodę da się odwołać, a nowy moduł pojawia się bez zmian w kodzie okna |
 | Powiadomienia i awarie | brak modelu i rdzenia mają własny komunikat, a okno samo wraca po odzyskaniu połączenia |
 
 Przypomnienia dochodzą razem ze swoim modułem, a rutyny w etapie 3.
@@ -113,6 +119,5 @@ Przypomnienia dochodzą razem ze swoim modułem, a rutyny w etapie 3.
 
 | Nr | Pytanie | Rekomendacja |
 |---|---|---|
-| U1 | Pasek na środku, panel z boku czy zwykłe okno rozmowy? | pasek: najszybszy i nie zajmuje miejsca |
 | U2 | Jaki skrót klawiszowy? | `Alt + Spacja`, z możliwością zmiany. Może go już używać inny program, np. [PowerToys Run](https://learn.microsoft.com/en-us/windows/powertoys/run), i wtedy V poprosi o wybór innego. W Windowsie ten skrót otwiera też menu okna (przenieś, minimalizuj), więc V zastąpi je we wszystkich programach |
-| U3 | Czy kierunek wyglądu z makiety pasuje? | tak jak w makiecie |
+| U4 | Czy po zwinięciu ma zostać wąska listwa, czy panel ma znikać całkiem? | listwa: widać stan V i czekające pytanie |
