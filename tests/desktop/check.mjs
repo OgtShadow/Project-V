@@ -221,6 +221,7 @@ Start-Sleep -Milliseconds 200
   note(!(await bar.visible()), 'logo otwiera okno i chowa pasek', `${await window.run(`document.querySelectorAll('#lines .line').length`)} wiadomości`);
   await sleep(300);
   await window.picture('okno');
+  note(!/null|undefined/.test(await window.text()), 'w oknie nie ma technicznych dopisków');
 
   const type = value => window.run(`(() => { const t = document.getElementById('text'); t.value = ${JSON.stringify(value)}; t.dispatchEvent(new Event('input')); })()`);
   await type('/');
