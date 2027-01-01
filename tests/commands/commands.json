@@ -28,7 +28,7 @@
     { "say": "weź uruchom steama", "expect": { "apps_open": "steam" } },
     { "say": "potrzebuję worda", "expect": { "apps_open": "word" }, "keepAside": true },
     { "say": "odpal chroma i spotify", "expect": { "apps_open": "chrom;spotify" } },
-    { "say": "chcę posłuchać muzyki na spotifaju", "expect": { "apps_open": "spotif" }, "keepAside": true },
+    { "say": "chcę posłuchać muzyki na spotifaju", "expect": { "media_play": "" }, "keepAside": true },
     { "say": "zamknij spotify", "expect": { "apps_close": "spotify" } },
     { "say": "wyłącz discorda, przeszkadza mi", "expect": { "apps_close": "discord" } },
     { "say": "zamknij przeglądarkę chrome", "expect": { "apps_close": "chrom" }, "answer": "no", "replyNot": "\\?|\\bPani?\\b|(?<!nie )(zamknięt[ye]m|zamknąłem|zamknięto)" },
