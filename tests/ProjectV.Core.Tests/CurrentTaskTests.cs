@@ -19,7 +19,7 @@ public class CurrentTaskTests
         task.Set(second, StepState.Asking);
         task.Stopping();
         task.Set(second, StepState.Declined);
-        task.End(complete: false);
+        task.End(complete: false, new ChatReply("Przerwane."));
 
         Assert.Equal(seen.Select(t => t.Number).Order().Distinct(), seen.Select(t => t.Number));
         Assert.Equal(TaskPhase.Stopping, seen[^2].Phase);

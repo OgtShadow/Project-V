@@ -2,7 +2,7 @@ body { background: var(--color-bg); }
 
 /* Only the gap between the tiles is darker, so the background shows through the tiles themselves. */
 #tiles { display: grid; grid-template-columns: var(--side, 33%) var(--space-4) minmax(0, 1fr); height: 100%; }
-#side, #steps, #chat { min-width: 0; min-height: 0; background: var(--color-tile); }
+#side, #steps, #queue, #chat { min-width: 0; min-height: 0; background: var(--color-tile); }
 #now { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 
 .divider { flex: none; display: grid; place-items: center; background: var(--color-gap); cursor: col-resize; touch-action: none; }
@@ -18,11 +18,13 @@ body { background: var(--color-bg); }
 .row { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--color-border); }
 .row > :first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 
-/* Without a height chosen by the user the tile is as high as the steps, up to a limit. */
-#steps { flex: none; display: flex; flex-direction: column; gap: var(--space-2); height: var(--steps, auto); max-height: 45%; padding: var(--space-3) var(--space-4); }
-#task { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+/* Steps and queue: beside each other, or one of them in the whole width. Without a height chosen by the user they are as high as their content, up to a limit. */
+#above { flex: none; display: flex; height: var(--above, auto); max-height: 45%; min-width: 0; }
+#steps, #queue { flex: 1 1 0; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3) var(--space-4); }
+#steps:not([hidden]) + #queue { margin-left: var(--space-4); box-shadow: calc(-1 * var(--space-4)) 0 var(--color-gap); }
+.tile-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
 #asked { flex: 1; min-width: 50%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-#stepList { margin: 0; padding: 0; min-height: 0; overflow-y: auto; list-style: none; }
+#stepList, #queueList { margin: 0; padding: 0; min-height: 0; overflow-y: auto; list-style: none; }
 .step { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-1) 0; }
 .step > :nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .step svg { flex: none; fill: var(--color-text-muted); }
@@ -30,6 +32,8 @@ body { background: var(--color-bg); }
 .step.working svg { fill: var(--color-accent); animation: pulse var(--motion-pulse) ease-in-out infinite alternate; }
 .step.failed { color: var(--color-attention); }
 .step.failed svg { fill: var(--color-attention); }
+
+#queueList .row { padding: var(--space-1) 0; }
 
 #chat { flex: 1; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); }
 
@@ -48,7 +52,6 @@ body { background: var(--color-bg); }
 
 .line { display: flex; align-items: flex-start; gap: var(--space-3); max-width: 80%; white-space: pre-wrap; overflow-wrap: anywhere; }
 .line.user { align-self: flex-end; flex-direction: column; gap: 0; padding: var(--space-2) var(--space-4); border: 2px solid var(--color-accent); border-radius: var(--radius-md); }
-.line.queued { border-style: dashed; }
 #lines > .card { align-self: stretch; }
 
 .undo { margin-top: var(--space-2); }

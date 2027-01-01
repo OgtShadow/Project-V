@@ -36,6 +36,8 @@ internal sealed class DesktopApp : ApplicationContext
             window.WindowWanted += OpenWindow;
             window.UndoWanted += group => _ = assistant.UndoGroupAsync(group);
             window.StopWanted += () => _ = assistant.StopAsync();
+            window.PauseWanted += pause => _ = assistant.PauseQueueAsync(pause);
+            window.MoveWanted += (number, place) => _ = assistant.MoveInQueueAsync(number, place);
         }
         _notice.VisibleChanged += (_, _) => ShowNotices();
 
@@ -45,7 +47,7 @@ internal sealed class DesktopApp : ApplicationContext
             if (_shown.Status == AssistantStatus.Working && !WindowInUse)
             {
                 _working = true;
-                _notice.ShowWorking(_shown.Task);
+                _notice.ShowWorking(_shown.Task, _shown.Queue);
             }
         };
 
@@ -59,7 +61,7 @@ internal sealed class DesktopApp : ApplicationContext
         menu.Items.Add("Napisz do V", null, (_, _) => _bar.Open());
         menu.Items.Add("Otwórz okno", null, (_, _) => OpenWindow());
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("Zakończ", null, (_, _) => Quit());
+        menu.Items.Add("Zakończ", null, (_, _) => ExitThread());
     }
 
     private bool WindowInUse => _window.Visible && Form.ActiveForm == _window;
@@ -108,9 +110,9 @@ internal sealed class DesktopApp : ApplicationContext
         {
             _slow.Start();
         }
-        else if (_working && _notice.Visible && view.Task != before.Task)
+        else if (_working && _notice.Visible && (view.Task != before.Task || view.Queue != before.Queue))
         {
-            _notice.ShowWorking(view.Task);
+            _notice.ShowWorking(view.Task, view.Queue);
         }
 
         // A question that was answered in the window or has expired must not stay in the corner.
@@ -166,15 +168,6 @@ internal sealed class DesktopApp : ApplicationContext
         _bar.Dismiss();
         _notice.Dismiss();
         _window.Open();
-    }
-
-    private void Quit()
-    {
-        if (_assistant.Waiting > 0 && MessageBox.Show(
-            $"V nie zaczął jeszcze wszystkich poleceń (czeka: {_assistant.Waiting}). Po zamknięciu programu przepadną. Zakończyć?",
-            "V", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
-            return;
-        ExitThread();
     }
 
     protected override void Dispose(bool disposing)

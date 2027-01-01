@@ -1,0 +1,15 @@
+meta {
+  name: kolejka, usuniecie
+  type: http
+  seq: 63
+}
+
+delete {
+  url: {{coreUrl}}/queue/{{queued}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 204
+}

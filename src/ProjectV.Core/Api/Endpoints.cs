@@ -6,6 +6,7 @@ using ProjectV.Core.Guard;
 using ProjectV.Core.Journal;
 using ProjectV.Core.Modules;
 using ProjectV.Core.Notices;
+using ProjectV.Core.Queue;
 using ProjectV.ModuleHost;
 
 namespace ProjectV.Core.Api;
@@ -59,9 +60,36 @@ public static class Endpoints
         });
         app.MapGet("/chat", async (ChatService chat, CancellationToken cancellationToken) =>
             await chat.NextAsync(cancellationToken) is { } reply ? Reply(reply) : Results.NoContent());
-        app.MapPost("/chat/stop", async (ChatService chat) =>
-            await chat.StopAsync() ? Results.NoContent() : Results.Conflict(new { Error = "V teraz nic nie robi." }));
+        app.MapPost("/chat/stop", async (ChatService chat, QueueStore queue) =>
+        {
+            // First the queue, so that the next command does not start. A stop usually means that something went wrong.
+            var paused = queue.PauseWaiting();
+            if (await chat.StopAsync())
+                return Results.NoContent();
+            if (paused)
+                queue.SetPaused(false);
+            return Results.Conflict(new { Error = "V teraz nic nie robi." });
+        });
         app.MapGet("/chat/steps", (CurrentTask task) => task.Now is { } now ? Results.Ok(now) : Results.NoContent());
+
+        // For the windows: the message waits for its turn (202), and its questions and answer come in /chat/steps. Simple commands are answered at once.
+        app.MapPost("/queue", async (ChatRequest request, ChatService chat, QueueStore queue) =>
+        {
+            if (string.IsNullOrWhiteSpace(request.Message))
+                return Results.BadRequest(new { Error = "message nie może być puste" });
+            if (await chat.RunAtOnceAsync(request.Message) is { } answer)
+                return Results.Ok(new ChatReply(answer));
+            return queue.Add(request.Message.Trim()) is { } added
+                ? Results.Accepted("/queue", added)
+                : Results.Conflict(new { Error = "W kolejce czeka już za dużo poleceń." });
+        });
+        app.MapGet("/queue", (QueueStore queue) => queue.View);
+        app.MapDelete("/queue/{number:long}", (long number, QueueStore queue) => queue.Remove(number) ? Results.NoContent() : Results.NotFound());
+        app.MapPost("/queue/{number:long}/move", (long number, MoveRequest request, QueueStore queue) =>
+            queue.Move(number, request.Place) ? Results.NoContent() : Results.NotFound());
+        app.MapPost("/queue/pause", (QueueStore queue) => queue.SetPaused(true));
+        app.MapPost("/queue/resume", (QueueStore queue) => queue.SetPaused(false));
+
         app.MapGet("/chat/context", (ChatService chat) => chat.ContextUse);
         app.MapGet("/chat/commands", () => BasicCommands.All);
 

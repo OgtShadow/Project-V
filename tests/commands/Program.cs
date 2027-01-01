@@ -11,6 +11,7 @@ using ProjectV.Core;
 using ProjectV.Core.Chat;
 using ProjectV.Core.Guard;
 using ProjectV.Core.Journal;
+using ProjectV.Core.Queue;
 using ProjectV.Core.Modules;
 using ProjectV.Core.Storage;
 using ProjectV.ModuleHost;
@@ -131,7 +132,7 @@ internal sealed class Tester : IDisposable
         _card = new GraphicsCard(settings);
         _chat = new ChatService(
             settings, tools, _actions,
-            new BasicCommands(guard, undo, _journal, grants, _card, tools), messages, new CurrentTask(TimeProvider.System), lifetime, NullLogger<ChatService>.Instance);
+            new BasicCommands(guard, undo, _journal, grants, _card, tools, new QueueStore(database, TimeProvider.System)), messages, new CurrentTask(TimeProvider.System), lifetime, NullLogger<ChatService>.Instance);
     }
 
     public void Dispose()
@@ -185,8 +186,8 @@ internal sealed class Tester : IDisposable
             }
         }
 
-        // Looking something up first is fine. Changing anything that was not asked for is not.
-        if (calls.FirstOrDefault(c => !used.Contains(c) && (command.Expect.Count == 0 || c.Risk > 0)) is { } extra)
+        // Looking something up first is fine, and a call that the module refused changed nothing. Changing anything that was not asked for is not.
+        if (calls.FirstOrDefault(c => !used.Contains(c) && c.State != ActionState.Failed && (command.Expect.Count == 0 || c.Risk > 0)) is { } extra)
             return $"niepotrzebnie {extra.Tool} {extra.Arguments}";
         if (command.Reply is { } expected && !Matches(reply, expected))
             return $"w odpowiedzi brakuje „{expected}”";

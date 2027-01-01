@@ -14,15 +14,25 @@
   </aside>
   <div id="divider" class="divider" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Szerokość lewej części" title="Przeciągnij, aby zmienić szerokość. Dwuklik ją przywraca."></div>
   <div id="now">
+  <div id="above" hidden>
   <section id="steps" aria-label="Kroki" hidden>
-    <div id="task">
+    <div class="tile-head">
       <strong id="asked"></strong>
       <span id="phase" class="muted" role="status"></span>
       <span id="stepButtons" class="buttons"></span>
     </div>
     <ol id="stepList" tabindex="0" aria-label="Lista kroków"></ol>
   </section>
-  <div id="lift" class="divider" role="separator" tabindex="0" aria-orientation="horizontal" aria-label="Wysokość kafelka z krokami" title="Przeciągnij, aby zmienić wysokość. Dwuklik ją przywraca." hidden></div>
+  <section id="queue" aria-label="Kolejka" hidden>
+    <div class="tile-head">
+      <button id="pause" class="button button-icon"></button>
+      <strong>Kolejka</strong>
+      <span id="queueState" class="muted" role="status"></span>
+    </div>
+    <ol id="queueList"></ol>
+  </section>
+  </div>
+  <div id="lift" class="divider" role="separator" tabindex="0" aria-orientation="horizontal" aria-label="Wysokość kafelków nad czatem" title="Przeciągnij, aby zmienić wysokość. Dwuklik ją przywraca." hidden></div>
   <main id="chat" aria-label="Rozmowa z V">
     <div id="lines" role="log" tabindex="0" aria-label="Wiadomości"></div>
     <div id="found" tabindex="0" role="region" aria-label="Wyniki wyszukiwania" hidden></div>

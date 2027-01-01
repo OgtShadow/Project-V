@@ -8,6 +8,7 @@ using ProjectV.Core.Guard;
 using ProjectV.Core.Journal;
 using ProjectV.Core.Modules;
 using ProjectV.Core.Notices;
+using ProjectV.Core.Queue;
 using ProjectV.Core.Storage;
 using ProjectV.ModuleHost;
 
@@ -80,6 +81,8 @@ public static class CoreApp
             .AddSingleton<BasicCommands>()
             .AddSingleton<MessageStore>()
             .AddSingleton<CurrentTask>()
+            .AddSingleton<QueueStore>()
+            .AddHostedService<QueueWorker>()
             .AddSingleton<GraphicsCard>()
             .AddSingleton<ChatService>()
             .AddSingleton<NoticeStore>()
@@ -92,6 +95,7 @@ public static class CoreApp
         var clients = app.Services.GetRequiredService<IHubContext<ClientHub>>();
         app.Services.GetRequiredService<MessageStore>().Added += message => _ = clients.Clients.All.SendAsync(ClientProtocol.Message, message);
         app.Services.GetRequiredService<CurrentTask>().Changed += task => _ = clients.Clients.All.SendAsync(ClientProtocol.Steps, task);
+        app.Services.GetRequiredService<QueueStore>().Changed += queue => _ = clients.Clients.All.SendAsync(ClientProtocol.Queue, queue);
 
         app.UseToken(settings.Token);
         app.MapApi();

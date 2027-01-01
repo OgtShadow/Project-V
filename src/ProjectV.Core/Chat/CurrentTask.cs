@@ -34,11 +34,13 @@ public sealed class CurrentTask(TimeProvider time)
         }
     }
 
-    public void Set(int step, StepState state) => Change(t => t with { Steps = [.. t.Steps.Select((s, i) => i == step ? s with { State = state } : s)] });
+    /// <param name="question">Only for <see cref="StepState.Asking"/>.</param>
+    public void Set(int step, StepState state, ChatQuestion? question = null) => Change(t => t with { Question = question, Steps = [.. t.Steps.Select((s, i) => i == step ? s with { State = state } : s)] });
 
     public void Stopping() => Change(t => t.Phase == TaskPhase.Working ? t with { Phase = TaskPhase.Stopping } : t);
 
-    public void End(bool complete) => Change(t => t with { Phase = complete ? TaskPhase.Done : TaskPhase.Stopped });
+    public void End(bool complete, ChatReply answer) =>
+        Change(t => t with { Phase = complete ? TaskPhase.Done : TaskPhase.Stopped, Question = null, Answer = answer });
 
     private void Change(Func<TaskSteps, TaskSteps> change)
     {

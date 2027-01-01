@@ -121,6 +121,15 @@ public sealed class ChatTests : IAsyncLifetime
         Assert.Equal(32768, (int)_requests.First()["options"]!["num_ctx"]!);
     }
 
+    [Fact]
+    public async Task Next_message_may_come_right_after_the_answer()
+    {
+        // Without HTTP in between, because it would hide the moment.
+        var chat = _core.Services.GetRequiredService<ChatService>();
+        for (var i = 0; i < 300; i++)
+            Assert.NotNull(await chat.SendAsync("/zgody", default));
+    }
+
     /// <summary>The same conversation through the client of the window.</summary>
     private async Task<AssistantView> UntilAsync(Assistant assistant, Func<AssistantView, bool> condition)
     {
@@ -142,15 +151,91 @@ public sealed class ChatTests : IAsyncLifetime
         assistant.Send("pierwsze");
         assistant.Send(" ");
         assistant.Send("drugie");
-        Assert.Equal(2, assistant.Waiting);
 
         assistant.Start();
         var view = await UntilAsync(assistant, v => v.Lines.Count == 4 && v.Status == AssistantStatus.Ready);
 
         Assert.Equal(["> pierwsze", "Jeden.", "> drugie", "Dwa."], Lines(view));
         Assert.Equal(AssistantStatus.Ready, view.Status);
-        Assert.Equal(0, assistant.Waiting);
+        Assert.Empty(view.Queue!.Commands);
         Assert.Contains("pierwsze", _requests.Last()["messages"]!.AsArray().Select(m => m!["content"]!.ToString()));
+    }
+
+    [Fact]
+    public async Task Waiting_commands_can_be_changed_paused_and_survive_a_restart()
+    {
+        ModelCalls("sample_clear", new() { ["text"] = "żart" });
+        ModelSays("Jeden.");
+        using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
+        using (var assistant = new Assistant(chat))
+        {
+            assistant.Start();
+            assistant.Send("pierwsze");
+            await UntilAsync(assistant, v => v.Question is not null);
+            foreach (var command in new[] { "drugie", "trzecie", "czwarte" })
+                assistant.Send(command);
+            var waiting = (await UntilAsync(assistant, v => v.Queue?.Commands.Count == 3)).Queue!.Commands;
+            Assert.Equal(["drugie", "trzecie", "czwarte"], waiting.Select(c => c.Text));
+
+            // Simple commands do not wait.
+            assistant.Send("/kolejka");
+            await UntilAsync(assistant, v => v.Answer?.Text == "W kolejce:\n1. drugie\n2. trzecie\n3. czwarte");
+
+            await assistant.MoveInQueueAsync(waiting[2].Number, 0);
+            await assistant.MoveInQueueAsync(waiting[0].Number, null);
+            await assistant.MoveInQueueAsync(waiting[0].Number, 1); // it is gone, and that is fine
+            await assistant.PauseQueueAsync(true);
+            var view = await UntilAsync(assistant, v => v.Queue!.Paused);
+            Assert.Equal(["czwarte", "trzecie"], view.Queue!.Commands.Select(c => c.Text));
+
+            await assistant.AnswerAsync(view.Question!.ActionId, ConsentAnswer.Once);
+            await UntilAsync(assistant, v => v.Answer?.Text == "Jeden.");
+            await Task.Delay(200);
+            Assert.Equal(2, _requests.Count);
+            await assistant.PauseQueueAsync(false);
+            await assistant.PauseQueueAsync(true); // at once, so at most one of them has started
+        }
+        await _core.Services.GetRequiredService<ChatService>().UntilFreeAsync(default);
+        await _core.StopAsync();
+        await _core.DisposeAsync();
+
+        _script.Clear();
+        await StartCoreAsync();
+        ModelSays("Trzy.");
+        using var again = new CoreChat(new Uri(_core.Urls.First()), Token);
+        using var after = new Assistant(again);
+        after.Start();
+        var kept = (await UntilAsync(after, v => v.Queue is not null)).Queue!;
+        Assert.True(kept.Paused);
+        Assert.Equal("trzecie", kept.Commands[^1].Text);
+        if (kept.Commands.Count == 2)
+            await after.MoveInQueueAsync(kept.Commands[0].Number, null);
+        Assert.Null(after.View.Answer);
+
+        await after.PauseQueueAsync(false);
+        await UntilAsync(after, v => v.Answer?.Text == "Trzy." && v.Queue!.Commands.Count == 0);
+    }
+
+    [Fact]
+    public async Task Stop_and_a_missing_model_pause_the_queue()
+    {
+        ModelCalls("sample_clear", new() { ["text"] = "żart" });
+        using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
+        using var assistant = new Assistant(chat);
+        assistant.Start();
+        assistant.Send("pierwsze");
+        await UntilAsync(assistant, v => v.Question is not null);
+        assistant.Send("drugie");
+        assistant.Send("trzecie");
+        await UntilAsync(assistant, v => v.Queue?.Commands.Count == 2);
+
+        await assistant.StopAsync();
+        await UntilAsync(assistant, v => v.Answer is not null && v.Queue!.Paused && v.Queue.Commands.Count == 2);
+
+        // The script is empty, so the model fails and the last command waits for better times.
+        await assistant.PauseQueueAsync(false);
+        var view = await UntilAsync(assistant, v => v.Status == AssistantStatus.NoModel && v.Queue!.Paused);
+        Assert.Equal(["trzecie"], view.Queue!.Commands.Select(c => c.Text));
     }
 
     [Fact]

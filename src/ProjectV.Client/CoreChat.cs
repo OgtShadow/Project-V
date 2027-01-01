@@ -48,6 +48,34 @@ public sealed class CoreChat : IDisposable
         }
     }
 
+    /// <summary>Gives V a command that waits for its turn.</summary>
+    /// <returns>The answer when the command was done at once, otherwise null. Then the answer comes with the steps.</returns>
+    public async Task<string?> QueueAsync(string message, CancellationToken cancellationToken)
+    {
+        using var response = await _http.PostAsJsonAsync("/queue", new ChatRequest(message), cancellationToken);
+        if (response.StatusCode == HttpStatusCode.Conflict)
+            return (await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken)).GetProperty("error").GetString();
+        response.EnsureSuccessStatusCode();
+        return response.StatusCode == HttpStatusCode.Accepted ? null : (await response.Content.ReadFromJsonAsync<ChatReply>(Json, cancellationToken))!.Text;
+    }
+
+    public async Task PauseQueueAsync(bool pause, CancellationToken cancellationToken)
+    {
+        using var response = await _http.PostAsync(pause ? "/queue/pause" : "/queue/resume", null, cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
+    /// <summary>Does nothing when the command has started already.</summary>
+    /// <param name="place">New place, counted from 0. Null removes the command.</param>
+    public async Task MoveInQueueAsync(long number, int? place, CancellationToken cancellationToken)
+    {
+        using var response = place is { } to
+            ? await _http.PostAsJsonAsync($"/queue/{number}/move", new MoveRequest(to), cancellationToken)
+            : await _http.DeleteAsync($"/queue/{number}", cancellationToken);
+        if (response.StatusCode != HttpStatusCode.NotFound)
+            response.EnsureSuccessStatusCode();
+    }
+
     /// <summary>Waits until the question is answered or expires, and returns what V says next.</summary>
     public async Task<ChatReply> NextAsync(CancellationToken cancellationToken) =>
         await ReadAsync(await _http.GetAsync("/chat", cancellationToken), cancellationToken);
@@ -134,8 +162,9 @@ public sealed class CoreChat : IDisposable
     /// <summary>Listens to the core until the connection ends. Messages and notices from before come first.</summary>
     /// <param name="onNotice">Notices that were not closed yet. The same one may come twice.</param>
     /// <param name="onMessage">The newest messages. The same one may come twice, and not always in order.</param>
-    /// <param name="onSteps">What V does now. Null first when the core knows nothing. An older picture may come late.</param>
-    public async Task ListenAsync(Action<Notice> onNotice, Action<Message> onMessage, Action<TaskSteps?> onSteps, CancellationToken cancellationToken)
+    /// <param name="onSteps">What V does now, and if it has just changed. Null when the core knows nothing. An older picture may come late.</param>
+    /// <param name="onQueue">What waits. An older picture may come late.</param>
+    public async Task ListenAsync(Action<Notice> onNotice, Action<Message> onMessage, Action<TaskSteps?, bool> onSteps, Action<QueueView> onQueue, CancellationToken cancellationToken)
     {
         await using var connection = new HubConnectionBuilder()
             .WithUrl(new Uri(_http.BaseAddress!, ClientProtocol.Path), o => o.AccessTokenProvider = () => Task.FromResult<string?>(_token))
@@ -151,7 +180,8 @@ public sealed class CoreChat : IDisposable
         };
         connection.On(ClientProtocol.Notice, onNotice);
         connection.On(ClientProtocol.Message, onMessage);
-        connection.On<TaskSteps>(ClientProtocol.Steps, onSteps);
+        connection.On<TaskSteps>(ClientProtocol.Steps, task => onSteps(task, true));
+        connection.On(ClientProtocol.Queue, onQueue);
 
         await connection.StartAsync(cancellationToken);
         // After the start, so that nothing is lost between the two.
@@ -159,7 +189,8 @@ public sealed class CoreChat : IDisposable
             onNotice(notice);
         foreach (var message in await MessagesAsync(null, null, cancellationToken))
             onMessage(message);
-        onSteps(await StepsAsync(cancellationToken));
+        onSteps(await StepsAsync(cancellationToken), false);
+        onQueue((await _http.GetFromJsonAsync<QueueView>("/queue", Json, cancellationToken))!);
         await closed.Task.WaitAsync(cancellationToken);
     }
 

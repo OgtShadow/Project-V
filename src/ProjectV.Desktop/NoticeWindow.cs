@@ -31,7 +31,14 @@ internal sealed class NoticeWindow : WebWindow
     }
 
     // The window appears when the page has drawn the content, in OnContentSize.
-    public void ShowWorking(TaskSteps? task) => Show(new { kind = "working", step = task?.Steps.LastOrDefault()?.Title, stopping = task?.Phase == TaskPhase.Stopping });
+    public void ShowWorking(TaskSteps? task, QueueView? queue) => Show(new
+    {
+        kind = "working",
+        step = task?.Steps.LastOrDefault()?.Title,
+        stopping = task?.Phase == TaskPhase.Stopping,
+        next = queue is { Paused: false } ? queue.Commands.FirstOrDefault()?.Text : null,
+        waiting = queue?.Commands.Count ?? 0,
+    });
 
     /// <param name="group">Set when the answer can be undone.</param>
     public void ShowAnswer(string text, string? group = null) => Show(new { kind = "answer", text, group }, answer: true);

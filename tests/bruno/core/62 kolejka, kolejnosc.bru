@@ -1,0 +1,19 @@
+meta {
+  name: kolejka, kolejnosc
+  type: http
+  seq: 62
+}
+
+post {
+  url: {{coreUrl}}/queue/{{queued}}/move
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "place": 0 }
+}
+
+assert {
+  res.status: eq 204
+}

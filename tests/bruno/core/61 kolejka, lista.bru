@@ -1,0 +1,17 @@
+meta {
+  name: kolejka, lista
+  type: http
+  seq: 61
+}
+
+get {
+  url: {{coreUrl}}/queue
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body.paused: eq true
+  res.body.commands: isArray
+}

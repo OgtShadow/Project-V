@@ -4,7 +4,7 @@ using Microsoft.Data.Sqlite;
 
 namespace ProjectV.Core.Storage;
 
-/// <summary>SQLite file with the journal, the undo journal, the grants, the notices and the conversation.</summary>
+/// <summary>SQLite file with the journal, the undo journal, the grants, the notices, the conversation and the queue.</summary>
 public sealed class Database
 {
     /// <summary>Each entry upgrades the schema by one version. Never edit an entry that was released, add a new one.</summary>
@@ -68,6 +68,14 @@ public sealed class Database
         );
         """,
         "ALTER TABLE message ADD COLUMN group_id TEXT;",
+        """
+        CREATE TABLE queue (
+            number INTEGER PRIMARY KEY AUTOINCREMENT,
+            text   TEXT NOT NULL,
+            at     TEXT NOT NULL,
+            place  INTEGER NOT NULL
+        );
+        """,
     ];
 
     private readonly string _connectionString;

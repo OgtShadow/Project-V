@@ -52,6 +52,11 @@ public sealed class ChatService : IDisposable
         public int? Tokens { get; set; }
         public Task Run { get; set; } = Task.CompletedTask;
 
+        /// <summary>Set before the answer goes out, because the next message may come at once after it.</summary>
+        public bool Answered { get; set; }
+
+        public bool Busy => !Answered && !Run.IsCompleted;
+
         public void Dispose() => Stop.Dispose();
     }
 
@@ -94,7 +99,7 @@ public sealed class ChatService : IDisposable
         Exchange exchange;
         lock (_lock)
         {
-            if (_current is { Run.IsCompleted: false })
+            if (_current is { Busy: true })
                 return null;
             _current?.Dispose();
             exchange = _current = new Exchange(_stopping);
@@ -116,6 +121,15 @@ public sealed class ChatService : IDisposable
         return text;
     }
 
+    /// <summary>Waits until V has answered the current message.</summary>
+    public async Task UntilFreeAsync(CancellationToken cancellationToken)
+    {
+        Task run;
+        lock (_lock)
+            run = _current is { Busy: true } ? _current.Run : Task.CompletedTask;
+        await run.WaitAsync(cancellationToken);
+    }
+
     /// <summary>Waits for the next question or the answer. Null when there is nothing to wait for.</summary>
     public async Task<ChatReply?> NextAsync(CancellationToken cancellationToken)
     {
@@ -132,7 +146,7 @@ public sealed class ChatService : IDisposable
         string? asked;
         lock (_lock)
         {
-            if (_current is not { Run.IsCompleted: false } exchange)
+            if (_current is not { Busy: true } exchange)
                 return false;
             exchange.Stop.Cancel();
             _task.Stopping();
@@ -184,7 +198,9 @@ public sealed class ChatService : IDisposable
         if (_messages.Remembered().Tokens > _settings.Context * SummarizeAbove)
             _tidying = Task.Run(SummarizeQuietlyAsync, CancellationToken.None);
 
-        _task.End(complete);
+        lock (_lock)
+            exchange.Answered = true;
+        _task.End(complete, reply);
         exchange.Replies.Writer.TryWrite(reply);
         exchange.Replies.Writer.Complete();
 
@@ -199,15 +215,8 @@ public sealed class ChatService : IDisposable
     /// <returns>Null when the message is for the model.</returns>
     private async Task<string?> AnswerCommandAsync(Exchange exchange, string message)
     {
-        var words = message.ToLowerInvariant().Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
-        switch (words[0])
+        switch (message.ToLowerInvariant().Split(' ')[0])
         {
-            case BasicCommands.Search:
-                var found = words.Length == 1 ? [] : _messages.Latest(10, search: words[1]);
-                return words.Length == 1 ? "Napisz, czego szukać, np. „/szukaj dentysta”."
-                    : found.Count == 0 ? "Nie ma tego w rozmowie."
-                    : string.Join('\n', found.Select(m => $"{m.At.ToLocalTime():dd.MM.yyyy HH:mm}  {(m.Kind == MessageKind.User ? "> " : "")}{m.Text}"));
-
             case BasicCommands.NewTopic:
                 _messages.Add(MessageKind.Topic, "Nowy temat");
                 return "Zaczynamy nowy temat. Wcześniejsza rozmowa zostaje do wglądu, ale już jej nie biorę pod uwagę.";
@@ -215,6 +224,27 @@ public sealed class ChatService : IDisposable
             case BasicCommands.Summarize or "/stresc":
                 await _tidying.WaitAsync(exchange.Stop.Token);
                 return await SummarizeAsync(keep: 0, exchange.Stop.Token) ? "Rozmowa jest streszczona." : "Nie ma jeszcze czego streszczać.";
+        }
+
+        return await RunAtOnceAsync(message);
+    }
+
+    /// <summary>A command that neither needs the model nor touches what it remembers, so it may run while V does something else.</summary>
+    /// <returns>Null when the message has to wait for its turn.</returns>
+    public async Task<string?> RunAtOnceAsync(string message)
+    {
+        message = message.Trim();
+        var words = message.ToLowerInvariant().Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+        switch (words[0])
+        {
+            case BasicCommands.NewTopic or BasicCommands.Summarize or "/stresc":
+                return null;
+
+            case BasicCommands.Search:
+                var found = words.Length == 1 ? [] : _messages.Latest(10, search: words[1]);
+                return words.Length == 1 ? "Napisz, czego szukać, np. „/szukaj dentysta”."
+                    : found.Count == 0 ? "Nie ma tego w rozmowie."
+                    : string.Join('\n', found.Select(m => $"{m.At.ToLocalTime():dd.MM.yyyy HH:mm}  {(m.Kind == MessageKind.User ? "> " : "")}{m.Text}"));
         }
 
         if (await _commands.TryRunAsync(message, _stopping) is not { } answer)
@@ -337,7 +367,6 @@ public sealed class ChatService : IDisposable
 
             void Ask(ActionEntry action)
             {
-                _task.Set(step, StepState.Asking);
                 bool stopped;
                 lock (_lock)
                 {
@@ -352,9 +381,11 @@ public sealed class ChatService : IDisposable
 
                 var manifest = _tools.Find(tool)!;
                 var always = GrantStore.ScopeOf(manifest, arguments);
-                exchange.Replies.Writer.TryWrite(new(null, new ChatQuestion(
+                var question = new ChatQuestion(
                     action.Id, tool, JsonSerializer.SerializeToElement(arguments), ActionText.Title(_tools, tool, action.Arguments),
-                    action.Preview is null ? ActionText.Details(manifest, arguments) : new Dictionary<string, string>(), ActionText.Title(_tools, tool, always), manifest.Button, action.Preview, manifest.Undo is not null)));
+                    action.Preview is null ? ActionText.Details(manifest, arguments) : new Dictionary<string, string>(), ActionText.Title(_tools, tool, always), manifest.Button, action.Preview, manifest.Undo is not null);
+                _task.Set(step, StepState.Asking, question);
+                exchange.Replies.Writer.TryWrite(new(null, question));
             }
         }
 

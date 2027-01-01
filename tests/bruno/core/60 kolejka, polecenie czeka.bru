@@ -1,0 +1,24 @@
+meta {
+  name: kolejka, polecenie czeka
+  type: http
+  seq: 60
+}
+
+post {
+  url: {{coreUrl}}/queue
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "message": "polecenie z testu" }
+}
+
+script:post-response {
+  bru.setVar("queued", res.body.number);
+}
+
+assert {
+  res.status: eq 202
+  res.body.text: eq polecenie z testu
+}

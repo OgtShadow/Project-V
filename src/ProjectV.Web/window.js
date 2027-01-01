@@ -1,7 +1,7 @@
 import { send, receive, ask, element, drawing, logo, askStar, consent } from './elements.js';
 
-const [side, divider, lift, steps, askedFor, phase, stepButtons, stepList, recent, lines, found, commands, form, text, go, status, context] =
-  ['side', 'divider', 'lift', 'steps', 'asked', 'phase', 'stepButtons', 'stepList', 'recent', 'lines', 'found', 'commands', 'form', 'text', 'go', 'status', 'context'].map(id => document.getElementById(id));
+const [side, divider, lift, steps, askedFor, phase, stepButtons, stepList, above, queue, pause, queueState, queueList, recent, lines, found, commands, form, text, go, status, context] =
+  ['side', 'divider', 'lift', 'steps', 'asked', 'phase', 'stepButtons', 'stepList', 'above', 'queue', 'pause', 'queueState', 'queueList', 'recent', 'lines', 'found', 'commands', 'form', 'text', 'go', 'status', 'context'].map(id => document.getElementById(id));
 
 const states = {
   ready: 'V jest gotowy.',
@@ -82,20 +82,18 @@ receive({
 
     const atEnd = isAtEnd();
     if (view.task?.number !== before.task?.number) showSteps(view.task);
+    if (view.queue?.version !== before.queue?.version) showQueue(view.queue);
     showButton();
-    // What is always below the conversation: the question and the commands that wait.
+    // The question is always below the conversation.
     const newQuestion = view.question && view.question.actionId !== asked;
-    const queue = JSON.stringify(view.queued);
     for (const node of lines.querySelectorAll(':scope > .last')) {
-      if (node.matches('.queued') || node.dataset.action !== view.question?.actionId) node.remove();
+      if (node.dataset.action !== view.question?.actionId) node.remove();
     }
     const added = add(view.lines);
     if (newQuestion) lines.append(element('div', { class: 'card last', 'data-action': view.question.actionId }, consent(view.question)));
     asked = view.question?.actionId ?? null;
-    // The command that V does now is already above.
-    lines.append(...view.queued.map(command => element('div', { class: 'line user queued last' }, command, element('span', { class: 'muted' }, 'czeka'))));
 
-    if (atEnd && (added || newQuestion || queue !== JSON.stringify(before.queued))) toEnd();
+    if (atEnd && (added || newQuestion)) toEnd();
     if (added || before.status === 'noCore') loadRecent();
     if (before.status === 'noCore' && view.status !== 'noCore') loadCommands();
   },
@@ -122,7 +120,8 @@ let closed = null; // group of the steps that the user has closed
 /** One step needs no tile, because the answer says the same. */
 function showSteps(task) {
   const active = ['working', 'stopping'].includes(task?.phase);
-  steps.hidden = lift.hidden = !task || task.steps.length < 2 || task.group === closed;
+  steps.hidden = !task || task.steps.length < 2 || task.group === closed;
+  showAbove();
   if (steps.hidden) return;
 
   askedFor.textContent = askedFor.title = task.task;
@@ -145,6 +144,33 @@ function showSteps(task) {
   if (active) stepList.scrollTop = stepList.scrollHeight;
 }
 
+const showAbove = () => { above.hidden = lift.hidden = steps.hidden && queue.hidden; };
+
+// ---- Queue
+
+function showQueue({ paused, commands: waiting }) {
+  queue.hidden = waiting.length === 0;
+  showAbove();
+  if (queue.hidden) return;
+
+  queueState.textContent = paused ? 'Wstrzymana' : `Czeka: ${waiting.length}`;
+  pause.title = paused ? 'Wznów kolejkę' : 'Wstrzymaj kolejkę';
+  pause.setAttribute('aria-label', pause.title);
+  pause.onclick = () => send('pause', { pause: !paused });
+  pause.replaceChildren(icons[paused ? 'resume' : 'pause']());
+
+  const button = (label, icon, number, place) => element('button', {
+    class: 'button button-icon', title: label, 'aria-label': label, 'data-key': `${label} ${number}`, onclick: () => send('move', { number, place }),
+  }, icons[icon]());
+  const focused = document.activeElement?.dataset.key;
+  queueList.replaceChildren(...waiting.map(({ number, text }, i) => element('li', { class: 'row' },
+    element('span', {}, text),
+    i > 0 && button('Przesuń wyżej', 'up', number, i - 1),
+    button('Usuń z kolejki', 'remove', number, null))));
+  // The same button keeps the keyboard when its command moves.
+  if (focused) [...queueList.querySelectorAll('button')].find(node => node.dataset.key === focused)?.focus();
+}
+
 // ---- Under the conversation
 
 function showContext(use) {
@@ -159,6 +185,10 @@ function showContext(use) {
 const icons = {
   send: () => drawing('', 18, '0 0 18 18', ['', 'M9 1L16 8L14.6 9.4L10 4.8V17H8V4.8L3.4 9.4L2 8Z']),
   stop: () => drawing('', 18, '0 0 18 18', ['', 'M4 4H14V14H4Z']),
+  pause: () => drawing('', 18, '0 0 18 18', ['', 'M4 3H7.5V15H4ZM10.5 3H14V15H10.5Z']),
+  resume: () => drawing('', 18, '0 0 18 18', ['', 'M5 2.5L15 9L5 15.5Z']),
+  up: () => drawing('', 18, '0 0 18 18', ['', 'M9 5L15 11L13.6 12.4L9 7.8L4.4 12.4L3 11Z']),
+  remove: () => drawing('', 18, '0 0 18 18', ['', stepShapes.failed]),
 };
 function showButton() {
   // With a text in the field it sends, because commands can wait in the queue.
@@ -316,7 +346,7 @@ handle(divider, {
   limits: letter => [1400 * letter / innerWidth, 100 - 2200 * letter / innerWidth],
 });
 handle(lift, {
-  name: 'steps', start: null, keys: ['ArrowUp', 'ArrowDown'],
+  name: 'above', start: null, keys: ['ArrowUp', 'ArrowDown'],
   part: event => 100 * event.clientY / innerHeight,
   limits: letter => [Math.min(45, 800 * letter / innerHeight), 45],
 });

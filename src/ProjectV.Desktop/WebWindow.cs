@@ -23,6 +23,10 @@ internal abstract class WebWindow(string page, bool seeThrough) : Form
     public event Action<string, ConsentAnswer>? Answered;
     public event Action? WindowWanted;
     public event Action? StopWanted;
+    public event Action<bool>? PauseWanted;
+
+    /// <summary>Number of a waiting command and its new place. Null removes it.</summary>
+    public event Action<long, int?>? MoveWanted;
 
     /// <summary>Undo everything that was done for one answer.</summary>
     public event Action<string>? UndoWanted;
@@ -153,6 +157,12 @@ internal abstract class WebWindow(string page, bool seeThrough) : Form
                 break;
             case "stop":
                 StopWanted?.Invoke();
+                break;
+            case "pause":
+                PauseWanted?.Invoke(message.GetProperty("pause").GetBoolean());
+                break;
+            case "move":
+                MoveWanted?.Invoke(message.GetProperty("number").GetInt64(), message.GetProperty("place") is { ValueKind: JsonValueKind.Number } place ? place.GetInt32() : null);
                 break;
             case "undo":
                 UndoWanted?.Invoke(Text("group"));

@@ -1,0 +1,15 @@
+meta {
+  name: kolejka, wstrzymanie
+  type: http
+  seq: 59
+}
+
+post {
+  url: {{coreUrl}}/queue/pause
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}

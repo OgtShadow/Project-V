@@ -32,4 +32,10 @@ public enum TaskPhase
 /// <param name="Number">Grows with every change, so a client can skip an older picture that came late.</param>
 /// <param name="Group">Everything that can be undone together.</param>
 /// <param name="Task">The message of the user.</param>
-public sealed record TaskSteps(long Number, string Group, string Task, TaskPhase Phase, IReadOnlyList<Step> Steps);
+/// <param name="Question">Set while V waits for the consent of the user.</param>
+/// <param name="Answer">Set when the task has ended.</param>
+public sealed record TaskSteps(
+    long Number, string Group, string Task, TaskPhase Phase, IReadOnlyList<Step> Steps, ChatQuestion? Question = null, ChatReply? Answer = null)
+{
+    public bool Ended => Phase is TaskPhase.Done or TaskPhase.Stopped;
+}

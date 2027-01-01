@@ -29,10 +29,11 @@ addEventListener('resize', () => open && tellSize()); // another width breaks th
 const opening = (...content) => element('button', { class: 'open', title: 'Otwórz okno V', onclick: () => send('window') }, logo(22), ...content);
 
 receive({
-  working({ step, stopping }) {
+  working({ step, stopping, next, waiting }) {
     leaveAfter();
     show(
-      opening(element('span', { class: 'answer muted' }, stopping ? 'Kończę bieżący krok…' : step ?? 'Pracuję nad tym…')),
+      opening(element('span', { class: 'answer muted' }, stopping ? 'Kończę bieżący krok…' : step ?? 'Pracuję nad tym…',
+        next && `\nPotem: ${next}${waiting > 1 ? ` (razem czeka: ${waiting})` : ''}`)),
       element('div', { class: 'buttons' }, element('button', { class: 'button', disabled: stopping, onclick: () => send('stop') }, 'Zatrzymaj')));
   },
   answer({ text, group }) {

@@ -1,12 +1,13 @@
 using ProjectV.Contracts;
 using ProjectV.Core.Guard;
 using ProjectV.Core.Journal;
+using ProjectV.Core.Queue;
 using ProjectV.ModuleHost;
 
 namespace ProjectV.Core.Chat;
 
 /// <summary>Commands that work without the model. The model cannot use them, because they belong to the user.</summary>
-public sealed class BasicCommands(ActionGuard guard, UndoJournal undo, ActionJournal journal, GrantStore grants, GraphicsCard card, IToolSource tools)
+public sealed class BasicCommands(ActionGuard guard, UndoJournal undo, ActionJournal journal, GrantStore grants, GraphicsCard card, IToolSource tools, QueueStore queue)
 {
     public const string NewTopic = "/nowy", Summarize = "/streść", Search = "/szukaj";
 
@@ -18,6 +19,7 @@ public sealed class BasicCommands(ActionGuard guard, UndoJournal undo, ActionJou
         new(Search, "szuka w rozmowie, np. „/szukaj dentysta”"),
         new("/zgody", "pokazuje stałe zgody, a „/odwołaj 1” odwołuje pierwszą"),
         new("/dziennik", "pokazuje ostatnie działania"),
+        new("/kolejka", "pokazuje, co czeka; „/kolejka stop” wstrzymuje, „/kolejka start” wznawia"),
         new("/karta", "zwalnia pamięć karty graficznej, np. przed grą"),
     ];
 
@@ -35,6 +37,8 @@ public sealed class BasicCommands(ActionGuard guard, UndoJournal undo, ActionJou
             ["odwołaj" or "odwolaj", "zgodę" or "zgode", var number] => RevokeGrant(number),
             ["/odwołaj" or "/odwolaj", var number] => RevokeGrant(number),
             ["/dziennik"] => ListActions(),
+            ["/kolejka"] => ListQueue(),
+            ["/kolejka", "stop" or "start"] => PauseQueue(words[1] == "stop"),
             ["/karta"] => await card.ReleaseAsync(cancellationToken),
             [['/', ..] unknown, ..] => $"Nie znam komendy {unknown}. Są: {Help}, {Summarize}.",
             _ => null,
@@ -88,6 +92,16 @@ public sealed class BasicCommands(ActionGuard guard, UndoJournal undo, ActionJou
         }
 
         return string.Join('\n', lines);
+    }
+
+    private string ListQueue() => queue.View is { Commands.Count: > 0 } view
+        ? $"{(view.Paused ? "Kolejka jest wstrzymana:" : "W kolejce:")}\n{string.Join('\n', view.Commands.Select((c, i) => $"{i + 1}. {c.Text}"))}"
+        : "Kolejka jest pusta.";
+
+    private string PauseQueue(bool pause)
+    {
+        queue.SetPaused(pause);
+        return pause ? "Kolejka jest wstrzymana. Bieżące zadanie dokończę." : "Kolejka działa.";
     }
 
     private string ListGrants()

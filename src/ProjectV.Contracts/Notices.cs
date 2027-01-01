@@ -15,6 +15,9 @@ public static class ClientProtocol
 
     /// <summary>Core to client: <see cref="TaskSteps"/>, the whole picture after every change.</summary>
     public const string Steps = nameof(Steps);
+
+    /// <summary>Core to client: <see cref="QueueView"/>, the whole queue after every change.</summary>
+    public const string Queue = nameof(Queue);
 }
 
 /// <summary>What a module wants to tell the user without being asked, e.g. a reminder.</summary>
