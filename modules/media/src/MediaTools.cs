@@ -13,7 +13,7 @@ public sealed class MediaTools(IPlayer player, TimeSpan? startLimit = null, Time
     private readonly TimeSpan _startLimit = startLimit ?? TimeSpan.FromSeconds(12);
     private readonly TimeSpan _changeLimit = changeLimit ?? TimeSpan.FromSeconds(4);
 
-    [McpServerTool(Name = "media_status"), Description("Tells what music is playing in Spotify and how loud it is.")]
+    [McpServerTool(Name = "media_status"), Description("Tells which song is playing now and how loud it is. Use it also when the user asks what song this is: they mean the music in Spotify.")]
     public async Task<CallToolResult> Status()
     {
         if (await player.ReadAsync() is not { } state)

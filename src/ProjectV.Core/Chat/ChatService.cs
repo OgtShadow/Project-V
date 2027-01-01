@@ -52,6 +52,11 @@ public sealed class ChatService : IDisposable
         public int? Tokens { get; set; }
         public Task Run { get; set; } = Task.CompletedTask;
 
+        /// <summary>Set before the answer goes out, because the next message may come at once after it.</summary>
+        public bool Answered { get; set; }
+
+        public bool Busy => !Answered && !Run.IsCompleted;
+
         public void Dispose() => Stop.Dispose();
     }
 
@@ -94,7 +99,7 @@ public sealed class ChatService : IDisposable
         Exchange exchange;
         lock (_lock)
         {
-            if (_current is { Run.IsCompleted: false })
+            if (_current is { Busy: true })
                 return null;
             _current?.Dispose();
             exchange = _current = new Exchange(_stopping);
@@ -132,7 +137,7 @@ public sealed class ChatService : IDisposable
         string? asked;
         lock (_lock)
         {
-            if (_current is not { Run.IsCompleted: false } exchange)
+            if (_current is not { Busy: true } exchange)
                 return false;
             exchange.Stop.Cancel();
             _task.Stopping();
@@ -185,6 +190,8 @@ public sealed class ChatService : IDisposable
             _tidying = Task.Run(SummarizeQuietlyAsync, CancellationToken.None);
 
         _task.End(complete);
+        lock (_lock)
+            exchange.Answered = true;
         exchange.Replies.Writer.TryWrite(reply);
         exchange.Replies.Writer.Complete();
 

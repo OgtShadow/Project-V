@@ -20,7 +20,12 @@ const env = {
   PROJECTV_DATA: data,
   PROJECTV_MODULES: join(root, 'artifacts', 'modules'),
   WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9333',
+  WEBVIEW2_USER_DATA_FOLDER: join(data, 'web'), // the sizes of the tiles of the user stay as they are
 };
+// The files module must not see the real folders of the user.
+mkdirSync(join(data, 'modules', 'files'), { recursive: true });
+for (const name of ['Pobrane', 'OneDrive']) mkdirSync(join(data, 'trial', name), { recursive: true });
+writeFileSync(join(data, 'modules', 'files', 'folders.json'), JSON.stringify({ Pobrane: join(data, 'trial', 'Pobrane'), OneDrive: join(data, 'trial', 'OneDrive') }));
 const sleep = ms => new Promise(done => setTimeout(done, ms));
 const results = [];
 const note = (ok, what, detail = '') => {
@@ -92,8 +97,10 @@ async function page(name) {
     waiting.get(message.id)?.(message);
     waiting.delete(message.id);
   };
-  const call = (method, params = {}) => new Promise(done => {
-    waiting.set(++last, done);
+  const call = (method, params = {}) => new Promise((done, fail) => {
+    // E.g. a hidden page never gives its picture.
+    const limit = setTimeout(() => fail(new Error(`strona ${name} nie odpowiada na ${method}`)), 30000);
+    waiting.set(++last, message => { clearTimeout(limit); done(message); });
     socket.send(JSON.stringify({ id: last, method, params }));
   });
   const run = async expression => {
@@ -135,11 +142,11 @@ try {
 
   /** Sends a command from the bar and waits for the notification with the expected kind of content. */
   async function command(text, selector) {
-    const before = await window.run(`document.querySelectorAll('.line').length`);
+    const before = await window.run(`document.querySelectorAll('#lines .line').length`);
     const opened = pressShortcut();
     typeInBar(text);
     await until('schowanie paska', async () => !(await bar.visible()), 3);
-    await until('wiadomość w oknie', async () => await window.run(`document.querySelectorAll('.line').length`) > before, 5);
+    await until('wiadomość w oknie', async () => await window.run(`document.querySelectorAll('#lines .line').length`) > before, 5);
     await until(`powiadomienie po „${text}”`, async () => await notice.visible() && await notice.run(`!!document.querySelector('${selector}')`), 90);
     return opened;
   }
@@ -148,7 +155,7 @@ try {
     await until('zamknięcie powiadomienia', async () => !(await notice.visible()), 3);
   };
 
-  const first = await command('ile ramu jest zajęte?', '.answer');
+  const first = await command('ile ramu jest zajęte?', '.answer:not(.muted)');
   note(first < 300, 'pasek otwiera się prawdziwym skrótem', `${first} ms`);
   note(/\d/.test(await notice.text()), 'wynik przychodzi w powiadomieniu', (await notice.text()).split('\n')[0]);
   await notice.picture('powiadomienie');
@@ -169,7 +176,7 @@ try {
     note(null, 'Notatnik i Paint są otwarte, więc pominięte: otwieranie, pytanie o zgodę');
   } else {
     const [name, process] = program;
-    await command(`otwórz ${name}`, '.answer');
+    await command(`otwórz ${name}`, '.answer:not(.muted)');
     const opened = await until(name, async () => running(process), 10).catch(() => false);
     note(!!opened, `„otwórz ${name}” działa jak w konsoli`, (await notice.text()).split('\n')[0]);
     await closeNotice();
@@ -193,7 +200,7 @@ Start-Sleep -Milliseconds 200
 [void][W]::SetCursorPos($old.X, $old.Y)
 [W]::Front()`);
     note(after !== 'V: powiadomienie', 'kliknięcie przycisku też jej nie przejmuje');
-    await until('odpowiedź po odmowie', async () => await notice.visible() && await notice.run(`!!document.querySelector('.answer')`));
+    await until('odpowiedź po odmowie', async () => await notice.visible() && await notice.run(`!!document.querySelector('.answer:not(.muted)')`));
     note(running(process), 'po „Nie” program zostaje', (await notice.text()).split('\n')[0]);
     await closeNotice();
 
@@ -202,7 +209,7 @@ Start-Sleep -Milliseconds 200
     await notice.run(`document.querySelector('.consent .button-main').click()`);
     const closed = await until('zamknięcie programu', async () => !running(process), 20).catch(() => false);
     note(!!closed, 'po „Tak” program się zamyka');
-    await until('odpowiedź po zgodzie', async () => await notice.visible() && await notice.run(`!!document.querySelector('.answer')`));
+    await until('odpowiedź po zgodzie', async () => await notice.visible() && await notice.run(`!!document.querySelector('.answer:not(.muted)')`));
     await closeNotice();
   }
 
@@ -214,9 +221,10 @@ Start-Sleep -Milliseconds 200
   await bar.picture('pasek');
   await bar.run(`document.getElementById('logo').click()`);
   await until('okno', window.visible, 3);
-  note(!(await bar.visible()), 'logo otwiera okno i chowa pasek', `${await window.run(`document.querySelectorAll('.line').length`)} wiadomości`);
+  note(!(await bar.visible()), 'logo otwiera okno i chowa pasek', `${await window.run(`document.querySelectorAll('#lines .line').length`)} wiadomości`);
   await sleep(300);
   await window.picture('okno');
+  note(!/null|undefined/.test(await window.text()), 'w oknie nie ma technicznych dopisków');
 
   const type = value => window.run(`(() => { const t = document.getElementById('text'); t.value = ${JSON.stringify(value)}; t.dispatchEvent(new Event('input')); })()`);
   await type('/');
@@ -238,25 +246,29 @@ Start-Sleep -Milliseconds 200
   note(true, 'Esc chowa okno');
 
   // The conversation is in the core and the sizes are on the disk, so both must survive a new start of the program.
-  const count = await window.run(`document.querySelectorAll('.line').length`);
+  const count = await window.run(`document.querySelectorAll('#lines .line').length`);
   for (const p of [bar, notice, window]) p.close();
   await sleep(6000); // the browser writes the sizes to the disk after a moment
   desktop.kill();
   await sleep(3000);
   desktop = start('ProjectV.Desktop', 'net10.0-windows');
   [bar, notice, window] = [await page('bar.html'), await page('notice.html'), await page('window.html')];
-  const after = await until('rozmowa po ponownym uruchomieniu', async () => await window.run(`document.querySelectorAll('.line').length`) >= count, 10).catch(() => false);
+  const after = await until('rozmowa po ponownym uruchomieniu', async () => await window.run(`document.querySelectorAll('#lines .line').length`) >= count, 10).catch(() => false);
   note(!!after, 'rozmowa zostaje po ponownym uruchomieniu okna', `${count} wiadomości`);
   note(!(await notice.visible()), 'stara odpowiedź nie wyskakuje ponownie');
   const now = await window.run(`document.getElementById('side').offsetWidth`);
   note(now === width, 'szerokość kafelków też zostaje', `${width} i ${now} px`);
 
   // Steps: a command with a few of them gets its own tile.
+  await bar.run(`document.getElementById('logo').click()`);
+  await until('okno', window.visible, 3);
   await window.run(`(() => { const t = document.getElementById('text'); t.value = 'Sprawdź dyski, pamięć i kartę graficzną.'; t.dispatchEvent(new Event('input')); document.getElementById('form').requestSubmit(); })()`);
   const stepped = await until('kroki', () => window.run(`!document.getElementById('steps').hidden && document.getElementById('phase').textContent === 'Gotowe'`), 60).catch(() => false);
   await window.picture('kroki');
   note(!!stepped, 'kafelek pokazuje kroki zadania', await window.run(`[...document.querySelectorAll('.step')].map(s => s.innerText.replace(/\\s+/g, ' ')).join('; ')`));
   await window.run(`[...document.querySelectorAll('#steps button')].find(b => b.textContent === 'Zamknij')?.click()`);
+  await window.run(`dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`);
+  await until('schowanie okna', async () => !(await window.visible()), 3);
   if (await notice.visible()) await closeNotice();
 
   // Stop: a long answer ends at once.
@@ -267,7 +279,7 @@ Start-Sleep -Milliseconds 200
     await sleep(1500);
     const from = Date.now();
     await window.run(`document.activeElement.blur(); document.getElementById('go').click()`);
-    const stopped = await until('przerwanie', () => window.run(`[...document.querySelectorAll('.line')].at(-1).textContent.startsWith('Przerwane')`), 10).catch(() => false);
+    const stopped = await until('przerwanie', () => window.run(`[...document.querySelectorAll('#lines .line')].at(-1).textContent.startsWith('Przerwane')`), 10).catch(() => false);
     note(!!stopped, '„Zatrzymaj” przerywa odpowiedź', `${Date.now() - from} ms`);
     if (await notice.visible()) await closeNotice();
   }
@@ -279,6 +291,9 @@ Start-Sleep -Milliseconds 200
   });
   await until('przypomnienie', async () => await notice.visible() && (await notice.text()).includes('próba paska'), 100);
   await notice.picture('przypomnienie');
+  await notice.run(`document.getElementById('notice').dispatchEvent(new MouseEvent('mouseleave'))`);
+  await sleep(8000); // an answer of this length would be gone
+  note(await notice.visible(), 'przypomnienie czeka, także po zjechaniu myszą');
   await notice.run(`[...document.querySelectorAll('button')].find(b => b.textContent === 'Zrobione').click()`);
   await until('zamknięcie przypomnienia', async () => !(await notice.visible()), 3);
   const left = await until('potwierdzenie w rdzeniu', async () =>

@@ -121,6 +121,15 @@ public sealed class ChatTests : IAsyncLifetime
         Assert.Equal(32768, (int)_requests.First()["options"]!["num_ctx"]!);
     }
 
+    [Fact]
+    public async Task Next_message_may_come_right_after_the_answer()
+    {
+        // Without HTTP in between, because it would hide the moment.
+        var chat = _core.Services.GetRequiredService<ChatService>();
+        for (var i = 0; i < 300; i++)
+            Assert.NotNull(await chat.SendAsync("/zgody", default));
+    }
+
     /// <summary>The same conversation through the client of the window.</summary>
     private async Task<AssistantView> UntilAsync(Assistant assistant, Func<AssistantView, bool> condition)
     {
