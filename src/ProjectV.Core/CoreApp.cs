@@ -25,7 +25,7 @@ public sealed record CoreSettings(string Token, string DataFolder, Uri OllamaUrl
             Get("PROJECTV_TOKEN") ?? "",
             Get("PROJECTV_DATA") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ProjectV"),
             new Uri(Get("OLLAMA_BASE_URL") ?? "http://localhost:11434"),
-            Get("OLLAMA_MODEL") ?? "qwen3.5:9b",
+            Get("OLLAMA_MODEL") ?? "gemma4:12b",
             Get("OLLAMA_THINK") == "true",
             int.TryParse(Get("OLLAMA_CONTEXT") ?? "32768", out var context) && context > 0
                 ? context
