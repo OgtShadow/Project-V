@@ -6,6 +6,7 @@ Każdy skill to osobny folder z plikiem `SKILL.md`. Claude Code wczytuje je sam 
 |---|---|
 | [project-v-praca](project-v-praca/SKILL.md) | na początku każdego zadania: najpierw plan, potem osobna gałąź, testy i dokumentacja |
 | [project-v-modul](project-v-modul/SKILL.md) | przy tworzeniu, zmianie i przeglądzie modułu asystenta |
+| [project-v-front](project-v-front/SKILL.md) | przed każdą zmianą frontu: najpierw konwencja stylu i tokeny |
 | [project-v-dokumentacja](project-v-dokumentacja/SKILL.md) | po każdym ustaleniu i przed nowym etapem prac |
 
 ## Nowy skill

@@ -25,9 +25,10 @@ Dokładny kontrakt, czyli układ folderów, plik `module.json`, nazwy narzędzi,
 1. Sprawdź, czy moduł jest w zatwierdzonym planie.
 2. Opisz go w `docs/umiejetnosci/<nazwa>.md`, zanim powstanie kod: do czego służy, jakie ma narzędzia i parametry, poziom ryzyka każdego z nich, co da się cofnąć, z jakimi adresami się łączy, gdzie działa i jakie zwraca błędy. Uzyskaj zgodę użytkownika.
 3. Utwórz gałąź `modul/<nazwa>` z aktualnego `main`.
-4. Napisz moduł według kontraktu. Rdzeń sam wykrywa moduł na podstawie jego `module.json`. Jeśli trzeba zmienić kod rdzenia lub innego modułu, zatrzymaj się, bo to brak w kontrakcie. Taką zmianę planuje się i scala wcześniej, na gałęzi `core/<temat>`.
-5. Napisz testy w osobnym projekcie testowym tego modułu i uruchom wspólne testy kontraktu.
-6. Uzupełnij dokumentację o to, co wyszło inaczej, i zaktualizuj `docs/plan.md`.
+4. Utwórz moduł skryptem `scripts/new-module.ps1 <nazwa> "<opis>"`, a dla modułu z pulpitu dodaj `-RunsOn desktop`. Skrypt zakłada kod, testy, zapytania Bruno i wpisy w rozwiązaniu, a istniejący dokument modułu zostawia bez zmian.
+5. Napisz moduł według kontraktu. Rdzeń sam wykrywa moduł na podstawie jego `module.json`. Jeśli trzeba zmienić kod rdzenia lub innego modułu, zatrzymaj się, bo to brak w kontrakcie. Taką zmianę planuje się i scala wcześniej, na gałęzi `core/<temat>`.
+6. Napisz testy w osobnym projekcie testowym tego modułu i uruchom wspólne testy kontraktu. Zapytania Bruno do narzędzi modułu leżą w `tests/bruno/modules/<nazwa>/`.
+7. Uzupełnij dokumentację o to, co wyszło inaczej, i zaktualizuj `docs/plan.md`.
 
 ## Projektowanie narzędzi
 
@@ -37,6 +38,7 @@ Dokładny kontrakt, czyli układ folderów, plik `module.json`, nazwy narzędzi,
 - O zgodzie i poziomie ryzyka decyduje kod rdzenia, a nie model ani opis narzędzia.
 - Wynik mówi, co faktycznie zrobiono. Błąd mówi, co poszło nie tak i co można zrobić dalej.
 - Dziennik cofania prowadzi rdzeń, a moduł przekazuje mu dane potrzebne do cofnięcia tak, jak opisuje kontrakt. Moduł, który zmienia wiele rzeczy naraz, zapisuje je przed każdą zmianą.
+- Powtórzone wywołanie niczego nie psuje. Jeśli stan już jest taki, jak trzeba, narzędzie to mówi i nie zapisuje danych cofania.
 - Nieudane cofnięcie też musi być widoczne w dzienniku.
 
 ## Testy modułu
@@ -45,6 +47,7 @@ Dokładny kontrakt, czyli układ folderów, plik `module.json`, nazwy narzędzi,
 - Każde narzędzie: poprawne użycie, błędne argumenty i błąd systemu.
 - Każde działanie odwracalne: wykonaj, cofnij i porównaj stan z początkowym.
 - Uruchomienie modułu jako osobnego procesu i odczyt listy jego narzędzi.
+- Dwa szybkie wywołania i natychmiastowe cofnięcie, bo system może wykonać polecenie z opóźnieniem.
 - Osobno wypisz, co trzeba sprawdzić ręcznie na komputerze użytkownika.
 
 ## Przegląd przed scaleniem
