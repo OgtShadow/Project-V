@@ -70,7 +70,7 @@ Każdy moduł jest osobnym procesem z jawnym kontraktem w protokole MCP. Ten sam
 | Komponent | Odpowiedzialność |
 |---|---|
 | **Węzeł V** | łączy komputer z rdzeniem i uruchamia moduły pulpitu |
-| **Klienci** | konsola, panel z boku ekranu z ikoną w zasobniku, głos. Część węzła, tylko wejście i wyjście |
+| **Klienci** | konsola, okno czatu z ikoną w zasobniku, głos. Część węzła, tylko wejście i wyjście |
 | **Orkiestrator** | prowadzi rozmowę, wybiera ścieżkę, wywołuje narzędzia |
 | **Szybka ścieżka** | rozpoznaje częste polecenia i rutyny bez modelu |
 | **Strażnik i zgody** | sprawdza poziom ryzyka i stałe zgody, w razie potrzeby pyta |
@@ -83,7 +83,7 @@ Każdy moduł jest osobnym procesem z jawnym kontraktem w protokole MCP. Ten sam
 
 **Dlaczego węzeł nie jest usługą Windows?** Usługi działają w odizolowanej sesji i nie otworzą okna na pulpicie użytkownika. Węzeł jest więc zwykłym programem startującym po zalogowaniu.
 
-**Komunikacja.** To węzeł łączy się z rdzeniem, a nie odwrotnie, więc na Windowsie nic nie nasłuchuje. Kontener wystawia jeden port, `127.0.0.1:5780`, za tokenem. Węzeł utrzymuje jedno połączenie SignalR pod adresem `/node`: zgłasza nim swoje moduły i odbiera wywołania. Po rozłączeniu moduły węzła zostają na liście jako niedostępne, więc V może powiedzieć, że komputer nie jest połączony. (Kształt z zadania 1.3, w budowie.) Moduły rozmawiają ze swoim hostem przez MCP po stdio.
+**Komunikacja.** To węzeł łączy się z rdzeniem, a nie odwrotnie, więc na Windowsie nic nie nasłuchuje. Kontener wystawia jeden port, `127.0.0.1:5780`, za tokenem. Węzeł utrzymuje jedno połączenie SignalR pod adresem `/node`: zgłasza nim swoje moduły i odbiera wywołania. Po rozłączeniu moduły węzła zostają na liście jako niedostępne, więc V może powiedzieć, że komputer nie jest połączony. Moduły rozmawiają ze swoim hostem przez MCP po stdio.
 
 **Kolejne urządzenia.** Rdzeń może przyjąć kilka węzłów. Drugi komputer dostanie wtedy tylko węzeł, a polecenie „otwórz Spotify na laptopie” trafi we właściwe miejsce. Wymaga to wystawienia portu w sieci domowej i szyfrowania, więc zaplanujemy to osobno.
 
@@ -205,7 +205,7 @@ Ustalone: V nie pyta o zgodę na zwykłe połączenia, np. sprawdzenie pogody. Z
 - **Zgoda dotyczy dokładnie pokazanego działania.** Jeśli od podglądu zmieniły się argumenty, V pyta ponownie.
 - **Obca treść a stałe zgody.** Gdy model czyta treść dokumentu lub strony, może tam trafić na ukryte polecenie. W takim zadaniu stała zgoda na pojedyncze narzędzie nie działa i V pyta. Nie dotyczy to rutyn, które mają ustalone kroki, ani prostych danych, takich jak pogoda. Regułę zbudujemy razem z pierwszym modułem, który czyta taką treść, bo w etapie 1 żaden tego nie robi.
 - **Foldery z listy.** Moduł plików działa tylko w dozwolonych folderach. Usuwanie oznacza Kosz.
-- **Bez uprawnień administratora.** Węzeł i moduły działają na zwykłym koncie.
+- **Bez uprawnień administratora.** Węzeł i moduły działają na zwykłym koncie, a kontener rdzenia bez uprawnień roota.
 
 ## 4. Moduły
 
@@ -301,7 +301,7 @@ Cudze moduły na razie nie są dopuszczone. Zwykły proces ma uprawnienia użytk
 
 ## 5. Dane
 
-Baza SQLite leży w nazwanym wolumenie Dockera, czyli poza repozytorium i poza OneDrive. Do przenosin na inne urządzenie służy kopia wolumenu. Węzeł trzyma w `%LOCALAPPDATA%\ProjectV` tylko swoją konfigurację i token.
+Baza SQLite leży w nazwanym wolumenie Dockera `core_data`, czyli poza repozytorium i poza OneDrive. Do przenosin na inne urządzenie służy kopia wolumenu. Węzeł trzyma w `%LOCALAPPDATA%\ProjectV` tylko swoją konfigurację i token.
 
 | Tabela | Najważniejsze pola |
 |---|---|
@@ -325,7 +325,7 @@ Ustalone: do dziennika trafia wszystko, a działania odwracalne mają osobny dzi
 
 ### Przechowywanie
 
-Nagrań głosu nie zapisujemy. Rozmowy usuwamy po 30 dniach, a okres można zmienić. Pamięć zapisuje się tylko na polecenie albo po potwierdzeniu.
+Nagrań głosu nie zapisujemy. **Propozycja:** rozmowy usuwamy po 30 dniach, a okres można zmienić (pytanie P13 w [pytaniach](pytania.md)). Pamięć zapisuje się tylko na polecenie albo po potwierdzeniu.
 
 ## 6. Wdrożenie
 
@@ -381,7 +381,7 @@ Obu naraz nie uruchamiamy, bo zajmują ten sam port i kartę.
 | Model | przez Ollamę, na start Qwen3.5 9B | patrz [wybór modelu](#wybór-modelu) |
 | Wdrożenie | Docker Compose i osobny węzeł | rdzeń w kontenerze, pulpit poza nim |
 | Dane | SQLite | jeden plik, bez serwera |
-| Panel i ikona w zasobniku | WPF | dojrzałe i natywne dla Windows; do potwierdzenia w etapie 2 |
+| Okno czatu i ikona w zasobniku | WPF (**Propozycja**) | dojrzałe i natywne dla Windows; zależy od odpowiedzi na U5 w [interfejsie](interfejs.md) |
 | Mowa na tekst | Parakeet TDT 0.6B v3 lub Whisper large-v3 | patrz niżej |
 | Tekst na mowę | Piper | [cztery polskie głosy](https://huggingface.co/rhasspy/piper-voices/tree/7fb40b320b8e58e32cd7a345137cced4610b0c46/pl/pl_PL); wybór na słuch |
 | Uruchamianie mowy | sherpa-onnx | [pakiet dla .NET](https://www.nuget.org/packages/org.k2fsa.sherpa.onnx), więc może obejdzie się bez Pythona; do sprawdzenia w etapie 4 |
@@ -456,6 +456,7 @@ Stałe połączenie węzła z rdzeniem sprawdzają testy w kodzie, a nie Bruno.
 **Propozycja, etap 2.** Potrzebuje ich [interfejs](interfejs.md), a etapu 1 nie wstrzymują.
 
 - **Wiadomości od rdzenia:** postęp, pytanie o zgodę, przypomnienie i zmiana stanu idą istniejącym połączeniem węzła z rdzeniem. Nowy port nie jest potrzebny.
+- **Rozmowy:** lista rozmów, otwarcie starszej, nowa i usunięcie. Dziennik, zgody i cofanie są wspólne dla wszystkich rozmów, więc usunięcie rozmowy nie usuwa wpisów z dziennika.
 - **Kształt wyniku:** moduł może oznaczyć wynik jako tekst, listę, plan do zatwierdzenia albo listę kroków. Oznaczenie trafia do metadanych wyniku (`projectv/view`), tak jak dane do cofnięcia. Brak lub nieznana wartość oznacza tekst, więc moduły z etapu 1 działają bez zmian.
 
 ## 9. Struktura repozytorium
@@ -499,13 +500,13 @@ Project-V/
 │   ├── ProjectV.ContractTests/   wspólne testy, które przechodzi każdy moduł
 │   ├── sample-modules/sample/    moduł próbny do testów
 │   ├── bruno/                    testy endpointów, kolekcja Bruno
-│   │   ├── core/                 zapytania do rdzenia
+│   │   ├── core/                 zapytania do rdzenia i modułu próbnego
 │   │   ├── modules/<nazwa>/      zapytania do narzędzi modułu
 │   │   └── environments/         adresy, bez tokenów
 │   └── commands/                 polskie polecenia do sprawdzania modelu
 └── scripts/
     ├── new-module.ps1            tworzy szkielet modułu
-    └── dev.ps1                   uruchamia rdzeń i węzeł do pracy
+    └── dev.ps1                   tworzy .env z losowym tokenem, uruchamia rdzeń i węzeł
 ```
 
 ### Kto od kogo zależy
@@ -538,6 +539,7 @@ Moduł widzi tylko `ModuleSdk`. Rdzeń i węzeł nie mają odwołania do żadneg
 
 - **Gdzie szukać:** to, co V potrafi, jest w `modules/`, a to, jak działa, w `src/`.
 - **Nowy moduł:** `scripts/new-module.ps1 <nazwa>` tworzy katalog modułu, dokument w `docs/umiejetnosci/` i zapytania w `tests/bruno/modules/`, a projekty dopisuje do `ProjectV.sln`. To jedyny wspólny plik, który zmienia gałąź modułu.
+- **Praca na co dzień:** `scripts/dev.ps1` uruchamia rdzeń i węzeł, a z opcją `-Sample` także moduł próbny.
 - **Nazwy:** kod i nazwy plików z kodem po angielsku, dokumentacja po polsku. Katalog modułu, pole `name` i początek nazw narzędzi są takie same, np. `apps` i `apps_open`.
 - **Katalog `.claude/`** zawiera tylko skille i ustawienia Claude Code. Kopie robocze projektu leżą poza nim.
 - **`.gitignore`** obejmuje wyniki kompilacji, także `artifacts/`, `.env`, `*.local.json`, lokalne bazy i dzienniki. Sprawdzamy go w każdym zadaniu. Baza i dzienniki leżą w wolumenie Dockera, poza repozytorium.

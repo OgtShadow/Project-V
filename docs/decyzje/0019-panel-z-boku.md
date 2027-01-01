@@ -1,7 +1,7 @@
 # 0019. Główne okno to stały panel z boku ekranu
 
 - Data: 2027-01-01
-- Stan: przyjęta
+- Stan: zastąpiona przez [0021](0021-okno-czatu.md)
 
 ## Kontekst
 V potrzebuje widocznej aplikacji, a nie tylko konsoli.

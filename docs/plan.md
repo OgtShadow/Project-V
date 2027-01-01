@@ -8,7 +8,7 @@
 
 | Umiejętność | Moduł | Etap | Stan |
 |---|---|---|---|
-| System modułów | rdzeń | 1 | w toku: 1.1 i 1.2 czekają na scalenie, trwa 1.3 |
+| System modułów | rdzeń | 1 | w toku: 1.1–1.3 czekają na scalenie, trwa 1.4 |
 | Programy | `apps` | 1 | zaplanowane |
 | System | `system` | 1, odczyt; 3, reszta | zaplanowane |
 | Pliki | `files` | 2 | do zaplanowania |
@@ -48,10 +48,10 @@ Fundament: rdzeń w Dockerze, węzeł w Windows, rozmowa w konsoli, stałe zgody
 
 **Sprawdzian etapu:** zadanie 1.6. Jeśli dodanie drugiego modułu wymaga zmiany w rdzeniu, fundament nie jest gotowy.
 
-**Stan:** plan przyjęty ([decyzja 0015](decyzje/0015-architektura-i-plan-etapu-1.md)). [Struktura repozytorium](architektura.md#9-struktura-repozytorium) też jest przyjęta. Użytkownik dał zgodę na start 2027-01-01. Zadanie 1.1 jest gotowe na gałęzi `core/module-system` i czeka na scalenie: na Windowsie przeszły 34 testy, a 2 testy portów działają tylko na Linuksie. Zadanie 1.2 jest gotowe na gałęzi `core/guard-journal` i czeka na scalenie po 1.1: na Windowsie przeszły 53 testy, a 2 testy portów działają tylko na Linuksie. W toku jest zadanie 1.3. Istnieje prototyp rozmowy i otwierania programów, który przechodzi 11 testów na Linuksie, ale nie był budowany na Windowsie ani sprawdzony z prawdziwym modelem. Posłuży jako materiał do zadań 1.1, 1.4 i 1.5.
+**Stan:** plan przyjęty ([decyzja 0015](decyzje/0015-architektura-i-plan-etapu-1.md)). [Struktura repozytorium](architektura.md#9-struktura-repozytorium) też jest przyjęta. Użytkownik dał zgodę na start 2027-01-01. Zadanie 1.1 jest gotowe na gałęzi `core/module-system` i czeka na scalenie: na Windowsie przeszły 34 testy, a 2 testy portów działają tylko na Linuksie. Zadanie 1.2 jest gotowe na gałęzi `core/guard-journal` i czeka na scalenie po 1.1: na Windowsie przeszły 53 testy, a 2 testy portów działają tylko na Linuksie. Zadanie 1.3 jest gotowe na gałęzi `core/docker-node` i czeka na scalenie po 1.2: na Windowsie z Dockerem przeszły 62 testy i 37 zapytań Bruno, a węzeł wrócił około sekundy po restarcie rdzenia. W toku jest zadanie 1.4. Istnieje prototyp rozmowy i otwierania programów, który przechodzi 11 testów na Linuksie, ale nie był budowany na Windowsie ani sprawdzony z prawdziwym modelem. Posłuży jako materiał do zadań 1.1, 1.4 i 1.5.
 
 ## Etap 2. Codzienny pomocnik
-V działa w tle, ma stały panel z boku ekranu i ikonę w zasobniku ([0019](decyzje/0019-panel-z-boku.md), [0020](decyzje/0020-ciemny-wyglad.md)). Szczegóły i proponowany podział na zadania opisuje [interfejs](interfejs.md). Dochodzą moduły plików, przypomnień i muzyki, szybka ścieżka bez modelu oraz rozszerzony zestaw testowych poleceń po polsku.
+V działa w tle, ma okno czatu i ikonę w zasobniku ([0021](decyzje/0021-okno-czatu.md), [0020](decyzje/0020-ciemny-wyglad.md)). Szczegóły i proponowany podział na zadania opisuje [interfejs](interfejs.md). Dochodzą moduły plików, przypomnień i muzyki, szybka ścieżka bez modelu oraz rozszerzony zestaw testowych poleceń po polsku.
 - **Gotowe, gdy:** porządkowanie folderu pokazuje plan przed zmianą, „cofnij” przywraca pliki, przypomnienie przeżywa restart komputera, a model trafia we właściwe narzędzie w co najmniej 90% poleceń testowych (próg do ustalenia po pierwszym pomiarze).
 
 ## Etap 3. Pamięć i inicjatywa

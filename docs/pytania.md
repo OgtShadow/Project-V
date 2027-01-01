@@ -7,7 +7,7 @@
 | Nr | Propozycja | Rozważana alternatywa |
 |---|---|---|
 | R12 | Zadania interfejsu w etapie 2 według rozdziału 7 [interfejsu](interfejs.md) | inny podział lub kolejność |
-| R5 | Panel w etapie 2, głos w etapie 4 | najpierw głos: efektowniej, ale błędy mowy i modelu trudno wtedy rozróżnić |
+| R5 | Okno czatu w etapie 2, głos w etapie 4 | najpierw głos: efektowniej, ale błędy mowy i modelu trudno wtedy rozróżnić |
 | R6 | Home Assistant na osobnym, stale włączonym urządzeniu | na tym samym komputerze: taniej, ale dom przestaje działać po jego wyłączeniu |
 | R8 | Zatwierdzony tryb zapisuje się jako rutyna i działa później bez modelu | model układa kroki za każdym razem: elastyczniej, ale wolniej i mniej przewidywalnie |
 
@@ -19,7 +19,8 @@
 | P5 | Jakie foldery V może porządkować? | 2 |
 | P6 | Czy poza Spotify jest inny program do muzyki? | 2 |
 | P10 | Co dokładnie otwierają i zamykają tryb pracy i tryb gry? | 3 |
-| U2, U4 | Skrót klawiszowy i to, co zostaje po zwinięciu panelu: pytania opisuje [interfejs](interfejs.md) | 2 |
+| U2, U5 | Skrót klawiszowy oraz czy podobieństwo do Claude i Ollamy dotyczy tylko układu, czy też technologii: pytania opisuje [interfejs](interfejs.md) | 2 |
+| P13 | Czy rozmowy mają znikać po 30 dniach? Przy liście rozmów lepiej trzymać je, dopóki użytkownik ich nie usunie | 2 |
 | P7 | Jakie słowo ma wybudzać asystenta? Samo „V” jest za krótkie, lepsze byłyby 2 do 4 sylab | 4 |
 | P8 | Jakie urządzenia są w domu i czy działa już Home Assistant? | 5 |
 

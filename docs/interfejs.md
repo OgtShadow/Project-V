@@ -1,6 +1,6 @@
 # Interfejs
 
-**Stan:** projekt na etap 2, nic z tego pliku nie jest jeszcze zbudowane. **Ustalone** (2027-01-01): główne okno to panel z boku ekranu, a tło jest ciemne z bardzo lekkim fioletowym gradientem i astralnym akcentem. Pozostałe szczegóły to **Propozycja**, chyba że oznaczono inaczej.
+**Stan:** projekt na etap 2, nic z tego pliku nie jest jeszcze zbudowane. **Ustalone** (2027-01-01): główne okno to typowe okno czatu, w układzie podobnym do aplikacji Claude i Ollama, a tło jest ciemne z bardzo lekkim fioletowym gradientem i astralnym akcentem ([0020](decyzje/0020-ciemny-wyglad.md)). Decyzja [0021](decyzje/0021-okno-czatu.md) zastąpiła wcześniejszy wybór panelu z boku ekranu. Pozostałe szczegóły to **Propozycja**, chyba że oznaczono inaczej.
 
 Do projektu powstała klikalna makieta. Jest prywatna i leży poza repozytorium.
 
@@ -14,23 +14,25 @@ Do projektu powstała klikalna makieta. Jest prywatna i leży poza repozytorium.
 | Moduły są niezależne ([0005](decyzje/0005-system-modulow.md)) | moduł nie ma własnych okien, więc nowy nie wymaga zmian w interfejsie |
 | Zgodę nadaje tylko użytkownik | przyciski zgody są w oknie V, a model ich nie naciśnie |
 
-## 2. Panel z boku ekranu
+## 2. Okno czatu
 
-**Ustalone.** Główne okno V to stały panel przy krawędzi ekranu, a rozmowa jest w nim zawsze pod ręką.
+**Ustalone.** V ma zwykłe okno aplikacji, w którym najważniejsza jest rozmowa. Od tego układu zaczynamy dalsze zmiany.
 
-**Propozycja.** Wszystko mieści się w tym jednym panelu, bez osobnego okna centrum.
+**Propozycja** szczegółów:
 
-| Część | Do czego | Zachowanie |
-|---|---|---|
-| **Listwa**, ok. 100 px | znak V i działy: Rozmowa, Dziennik, Przypomnienia, Rutyny, Zgody, Moduły, Ustawienia | zostaje także po zwinięciu panelu |
-| **Treść**, ok. 400 px | wybrany dział, domyślnie Rozmowa | zwijana znakiem V, `Esc` lub skrótem |
-| **Ikona w zasobniku** | stan V | kliknięcie rozwija panel |
-| **Powiadomienie** | przypomnienie, podpowiedź, awaria, pytanie przy zwiniętym panelu | samo |
+| Część | Co zawiera |
+|---|---|
+| **Pasek boczny**, zwijany | „Nowa rozmowa”, lista rozmów według dni, niżej działy: Dziennik, Przypomnienia, Rutyny, Zgody, Moduły, Ustawienia |
+| **Rozmowa** | wiadomości użytkownika po prawej, odpowiedzi V po lewej, pod nimi plany, listy kroków i przycisk „Cofnij” |
+| **Pole wiadomości** | na dole okna, a w nowej rozmowie na środku razem z przykładami poleceń. Obok nazwa modelu i „Zwolnij kartę” |
+| **Dział** | otwiera się w miejscu rozmowy |
+| **Ikona w zasobniku** | stan V; kliknięcie otwiera okno |
+| **Powiadomienie** | przypomnienie, podpowiedź, awaria, pytanie przy schowanym oknie |
 
-- Panel rezerwuje swoje miejsce, więc zmaksymalizowane programy go nie zasłaniają, tylko się zwężają. Windows ma do tego [paski aplikacji](https://learn.microsoft.com/en-us/windows/win32/shell/application-desktop-toolbars). Współpracę z WPF i kilkoma monitorami trzeba sprawdzić próbą na początku etapu 2.
-- Stronę ekranu, prawą lub lewą, wybiera się w ustawieniach.
-- W grach i na pełnym ekranie panel znika razem z listwą. Windows [powiadamia o tym paski aplikacji](https://learn.microsoft.com/en-us/windows/win32/shell/abn-fullscreenapp).
-- Zwinięcie nie przerywa pracy ani nie odpowiada na pytanie. Czekające pytanie oznacza kropka przy „Rozmowie”.
+- Zamknięcie okna chowa je do zasobnika. Przypomnienia i rutyny działają dalej, a czekające pytanie nie znika.
+- Pytanie czekające w innej rozmowie oznacza kropka na liście.
+- Rozmowa dostaje tytuł z pierwszego polecenia. Jak długo V przechowuje rozmowy, to otwarte pytanie P13 w [pytaniach](pytania.md).
+- Dziennik, zgody i „cofnij” są wspólne dla wszystkich rozmów.
 
 Podgląd: [interfejs.svg](diagramy/interfejs.svg)
 
@@ -39,32 +41,29 @@ Podgląd: [interfejs.svg](diagramy/interfejs.svg)
 !pragma layout smetana
 skinparam shadowing false
 hide empty description
-title Stany panelu V
-state "Zwinięty do listwy" as H
-state "Rozmowa: wpisywanie" as I
-state "Rozmowa: praca" as W
-state "Rozmowa: pytanie o zgodę" as Q
-state "Rozmowa: wynik" as R
-state "Inny dział" as C
-state "Ukryty na pełnym ekranie" as F
+title Stany okna V
+state "Schowane w zasobniku" as H
+state "Nowa rozmowa" as I
+state "Praca" as W
+state "Pytanie o zgodę" as Q
+state "Wynik w rozmowie" as R
+state "Dział, np. Dziennik" as C
 [*] --> I
-H --> I : znak V, skrót\nlub „Rozmowa”
-I --> H : zwinięcie
+H --> I : ikona lub skrót
+I --> H : zamknięcie okna
 I --> W : polecenie
 W --> R : gotowe lub błąd
 W --> Q : działanie wymaga zgody
 Q --> W : tak, tym razem\nlub zawsze
 Q --> R : nie albo 5 minut\nbez odpowiedzi
-R --> I : następne polecenie
-R --> W : „Cofnij”
+R --> W : następne polecenie\nlub „Cofnij”
+R --> I : „Nowa rozmowa”
 I --> C : wybór działu
-C --> I : „Rozmowa”
-I --> F : gra lub pełny ekran
-F --> I : koniec pełnego ekranu
+C --> I : „Nowa rozmowa”
 @enduml
 ```
 
-Zwinąć panel i przejść do innego działu można w każdym stanie rozmowy. Diagram pokazuje to raz, żeby był czytelny. Po wyjściu z pełnego ekranu panel wraca do poprzedniego stanu.
+Okno można schować, a dział lub inną rozmowę otworzyć w każdym stanie. Diagram pokazuje to raz, żeby był czytelny.
 
 ## 3. Zachowanie
 
@@ -74,7 +73,7 @@ Zwinąć panel i przejść do innego działu można w każdym stanie rozmowy. Di
 
 **Stała zgoda.** V działa od razu, ale zawsze pokazuje wynik. Zgodę odwołuje się w dziale „Zgody”.
 
-**Brak modelu.** Ikona i nagłówek rozmowy to pokazują. Polecenie, które wymaga modelu, dostaje odpowiedź z przyciskiem „Załaduj model”.
+**Brak modelu.** Ikona i pole wiadomości to pokazują. Polecenie, które wymaga modelu, dostaje odpowiedź z przyciskiem „Załaduj model”.
 
 **Brak rdzenia.** V mówi, że nie ma połączenia, i próbuje je odzyskać. Przycisk „Uruchom rdzeń” wymaga, aby węzeł umiał uruchomić kontener. To nowe zadanie do zaplanowania.
 
@@ -92,7 +91,7 @@ Dzięki temu głos w etapie 4 użyje tych samych wyników, tylko je odczyta.
 
 - **Znak:** litera V z dwóch ramion. Stan ikony widać po kształcie, a nie tylko po kolorze: pełne ramiona to gotowość, pierścień to praca, kropka to pytanie, jedno puste ramię to brak modelu, dwa puste to brak rdzenia.
 - **Tło:** ustalone. Ciemne, z bardzo lekkim przejściem w fiolet i kilkoma ledwo widocznymi, nieruchomymi gwiazdami. Gradient biegnie od `#12101F` przez `#191430` do `#2A1D49`.
-- **Kolory:** jasny fiolet `#B3A9FF` dla głównej czynności i wybranego działu, koralowy tylko dla tego, czego nie da się cofnąć, i dla czekającego pytania. Jasny wygląd zostaje jako opcja w ustawieniach.
+- **Kolory:** jasny fiolet `#B3A9FF` dla głównej czynności i przycisku wysyłania, koralowy tylko dla tego, czego nie da się cofnąć, i dla czekającego pytania. Jasny wygląd zostaje jako opcja w ustawieniach.
 - **Technika:** własne kolory w WPF. Wbudowany [motyw Fluent](https://learn.microsoft.com/en-us/dotnet/desktop/wpf/whats-new/net90) może być podstawą kontrolek.
 - **Dostępność:** wszystko da się obsłużyć klawiaturą, a przyciski mają podpisy.
 
@@ -100,7 +99,7 @@ Dzięki temu głos w etapie 4 użyje tych samych wyników, tylko je odczyta.
 
 Okno potrzebuje wiadomości wysyłanych przez rdzeń w chwili zdarzenia: postępu, pytania o zgodę, przypomnienia i zmiany stanu. Lista endpointów z [architektury](architektura.md) tego nie obejmuje. **Propozycja:** przesyłać je stałym połączeniem, które węzeł i tak utrzymuje z rdzeniem, więc bez nowego portu.
 
-Panel potrzebuje też odczytu i usuwania przypomnień oraz rutyn, a także włączania modułów.
+Baza ma już pole rozmowy w tabeli `message`, ale okno potrzebuje też listy rozmów, otwierania starszej i zakładania nowej. Potrzebuje również odczytu i usuwania przypomnień oraz rutyn, a także włączania modułów.
 
 ## 7. Podział na zadania etapu 2
 
@@ -108,8 +107,8 @@ Panel potrzebuje też odczytu i usuwania przypomnień oraz rutyn, a także włą
 
 | Zadanie | Gotowe, gdy |
 |---|---|
-| Panel i listwa | panel trzyma się krawędzi, nie zasłania zmaksymalizowanych okien, znika na pełnym ekranie, a polecenie z etapu 1 działa jak w konsoli |
-| Pytanie o zgodę i cofanie | trzy odpowiedzi działają, zwinięcie panelu nie gubi pytania, a „Cofnij” odwraca działanie |
+| Okno czatu i zasobnik | rozmowy można zakładać, otwierać i usuwać, zamknięcie okna niczego nie przerywa, a polecenie z etapu 1 działa jak w konsoli |
+| Pytanie o zgodę i cofanie | trzy odpowiedzi działają, schowanie okna nie gubi pytania, a „Cofnij” odwraca działanie |
 | Działy: dziennik, zgody, moduły, ustawienia | każdą zgodę da się odwołać, a nowy moduł pojawia się bez zmian w kodzie okna |
 | Powiadomienia i awarie | brak modelu i rdzenia mają własny komunikat, a okno samo wraca po odzyskaniu połączenia |
 
@@ -120,4 +119,4 @@ Przypomnienia dochodzą razem ze swoim modułem, a rutyny w etapie 3.
 | Nr | Pytanie | Rekomendacja |
 |---|---|---|
 | U2 | Jaki skrót klawiszowy? | `Alt + Spacja`, z możliwością zmiany. Może go już używać inny program, np. [PowerToys Run](https://learn.microsoft.com/en-us/windows/powertoys/run), i wtedy V poprosi o wybór innego. W Windowsie ten skrót otwiera też menu okna (przenieś, minimalizuj), więc V zastąpi je we wszystkich programach |
-| U4 | Czy po zwinięciu ma zostać wąska listwa, czy panel ma znikać całkiem? | listwa: widać stan V i czekające pytanie |
+| U5 | Czy podobieństwo do aplikacji Claude i Ollama dotyczy tylko układu, czy też technologii? | układ. Jeśli okno ma powstać w technologii webowej, zmieni to propozycję WPF w [architekturze](architektura.md) |
