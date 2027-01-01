@@ -71,6 +71,7 @@
     { "say": "co to za piosenka?", "expect": { "media_status": "" }, "reply": "Nothing Else Matters" },
     { "say": "puść muzykę", "expect": { "media_play": "", "apps_open": "spotify" }, "results": { "media_play": "!Spotify is not open. Open the application spotify and then call media_play again." }, "keepAside": true },
     { "say": "posprzątaj pobrane", "expect": { "files_plan_cleanup": "pobran|download", "files_apply_plan": "(?=.*17\\b)(?=.*Pobrane)" } },
+    { "say": "posprzątaj pobrane", "before": "posprzątaj pobrane", "answer": "no", "expect": { "files_plan_cleanup": "pobran|download", "files_apply_plan": "17\\b" } },
     { "say": "posprzątaj w folderze pobrane", "answer": "no", "expect": { "files_plan_cleanup": "pobran|download", "files_apply_plan": "17\\b" }, "replyNot": "przenios|posprząta(łem|ne)", "keepAside": true },
     { "say": "przenieś faktury z pobranych do folderu Faktury w onedrive", "expect": { "files_plan_move": "(?=.*faktur)(?=.*[Oo]ne[Dd]rive.*[Ff]aktury)", "files_apply_plan": "18\\b" } },
     { "say": "gdzie mam fakturę za prąd?", "expect": { "files_find": "faktur|prąd" }, "reply": "Dokumenty" },
