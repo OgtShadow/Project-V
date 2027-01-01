@@ -1,6 +1,7 @@
 using System.Text.Json;
 using ModelContextProtocol.Protocol;
 using ProjectV.Contracts;
+using ProjectV.Core.Chat;
 using ProjectV.Core.Guard;
 using ProjectV.Core.Journal;
 using ProjectV.Core.Modules;
@@ -21,7 +22,7 @@ public static class Endpoints
         {
             Node = nodes.Info is { } node ? new { node.Name, nodes.Online } : null,
             Modules = local.Modules.Select(m => Describe(m.Manifest, m.Tools, available: true))
-                .Concat((nodes.Info?.Modules ?? []).Select(m => Describe(m.Manifest, m.Tools.Select(ReadTool), nodes.Online))),
+                .Concat((nodes.Info?.Modules ?? []).Select(m => Describe(m.Manifest, NodeRegistry.ReadTools(m), nodes.Online))),
             Failures = local.Failures.Select(f => new NodeModuleFailure(f.Module, f.Reason)).Concat(nodes.Info?.Failures ?? []),
         });
 
@@ -46,6 +47,34 @@ public static class Endpoints
                 : Results.Conflict(new { Error = "To działanie nie czeka na odpowiedź." });
         });
 
+        // A reply with a question is 202: answer it with /actions/{id}/decision and then GET the next reply.
+        app.MapPost("/chat", async (ChatRequest request, ChatService chat, CancellationToken cancellationToken) =>
+        {
+            if (string.IsNullOrWhiteSpace(request.Message))
+                return Results.BadRequest(new { Error = "message nie może być puste" });
+            try
+            {
+                return await chat.SendAsync(request.Message, request.ConversationId, cancellationToken) is { } reply
+                    ? Reply(reply)
+                    : Results.Conflict(new { Error = "V odpowiada jeszcze na poprzednią wiadomość." });
+            }
+            catch (KeyNotFoundException)
+            {
+                return Results.NotFound();
+            }
+        });
+        app.MapGet("/chat/{id}", async (string id, ChatService chat, CancellationToken cancellationToken) =>
+        {
+            try
+            {
+                return await chat.NextAsync(id, cancellationToken) is { } reply ? Reply(reply) : Results.NoContent();
+            }
+            catch (KeyNotFoundException)
+            {
+                return Results.NotFound();
+            }
+        });
+
         app.MapGet("/actions", (ActionJournal journal, int? count) => journal.Latest(Math.Clamp(count ?? 50, 1, 500)));
         app.MapGet("/actions/{id}", (string id, ActionJournal journal) => OrNotFound(journal.Find(id)));
 
@@ -63,9 +92,10 @@ public static class Endpoints
         app.MapDelete("/grants/{id}", (string id, GrantStore grants) => grants.Revoke(id) ? Results.NoContent() : Results.NotFound());
     }
 
-    private static IResult OrNotFound(object? value) => value is null ? Results.NotFound() : Results.Ok(value);
+    private static IResult Reply(ChatReply reply) =>
+        Results.Json(reply, statusCode: reply.Question is null ? StatusCodes.Status200OK : StatusCodes.Status202Accepted);
 
-    private static Tool ReadTool(JsonElement tool) => tool.Deserialize<Tool>(ModelContextProtocol.McpJsonUtilities.DefaultOptions)!;
+    private static IResult OrNotFound(object? value) => value is null ? Results.NotFound() : Results.Ok(value);
 
     private static object Describe(ModuleManifest module, IEnumerable<Tool> tools, bool available) => new
     {

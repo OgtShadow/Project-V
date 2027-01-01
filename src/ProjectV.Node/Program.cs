@@ -3,7 +3,7 @@ using ProjectV.Contracts;
 using ProjectV.ModuleHost;
 using ProjectV.Node;
 
-Console.OutputEncoding = System.Text.Encoding.UTF8;
+Console.InputEncoding = Console.OutputEncoding = System.Text.Encoding.UTF8;
 
 if (Environment.GetEnvironmentVariable("PROJECTV_TOKEN") is not { Length: > 0 } token)
 {
@@ -23,5 +23,13 @@ using var terminate = PosixSignalRegistration.Create(PosixSignal.SIGTERM, Stop);
 
 var core = new Uri(Environment.GetEnvironmentVariable("PROJECTV_CORE_URL") is { Length: > 0 } url ? url : NodeProtocol.DefaultCoreUrl);
 await using var modules = await ModuleStartup.LoadAsync(RunsOn.Desktop, Console.Out);
-await new NodeClient(core, token, modules, Console.Out).RunAsync(stop.Token);
+var node = new NodeClient(core, token, modules, Console.Out).RunAsync(stop.Token);
+if (!Console.IsInputRedirected)
+{
+    using var chat = new ConsoleChat(core, token, Console.In, Console.Out);
+    await Task.WhenAny(node, chat.RunAsync(stop.Token));
+    stop.Cancel();
+}
+
+await node;
 return 0;

@@ -1,4 +1,4 @@
-# Starts the core in Docker and the node on this computer. Stop the node with Ctrl+C.
+# Starts the core in Docker and the node with the chat on this computer. "exit" or Ctrl+C stops the node.
 #   scripts/dev.ps1            node with your modules
 #   scripts/dev.ps1 -Sample    node with the sample module, for the Bruno collection
 # ASCII only, because Windows PowerShell reads files without BOM as ANSI.
@@ -14,7 +14,13 @@ function Invoke-Step([scriptblock]$Command) {
 
 if (-not (Test-Path .env)) {
     $new = [guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')
-    Set-Content .env "PROJECTV_TOKEN=$new" -Encoding ascii
+    $settings = @("PROJECTV_TOKEN=$new")
+    # With one model in Ollama there is nothing to choose.
+    if (Get-Command ollama -ErrorAction SilentlyContinue) {
+        $models = @(ollama list | Select-Object -Skip 1 | ForEach-Object { ($_ -split '\s+')[0] } | Where-Object { $_ })
+        if ($models.Count -eq 1) { $settings += "OLLAMA_MODEL=$($models[0])" }
+    }
+    Set-Content .env $settings -Encoding ascii
     Write-Host 'Created .env with a random token.'
 }
 

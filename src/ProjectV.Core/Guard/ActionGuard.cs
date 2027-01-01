@@ -24,7 +24,8 @@ public sealed record ActionOutcome(string ActionId, ActionState State, string Te
 public sealed class ActionGuard(
     IToolSource tools, IApprover approver, GrantStore grants, ActionJournal journal, UndoJournal undo, TimeSpan? answerTimeout = null)
 {
-    private static readonly JsonSerializerOptions Json = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+    /// <summary>Keeps Polish letters readable in the journal and in questions.</summary>
+    public static readonly JsonSerializerOptions Json = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     private readonly TimeSpan _answerTimeout = answerTimeout ?? TimeSpan.FromMinutes(5);
 

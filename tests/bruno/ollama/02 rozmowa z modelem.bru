@@ -1,0 +1,21 @@
+meta {
+  name: rozmowa z modelem
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{coreUrl}}/chat
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "message": "Użyj narzędzia sample_echo z tekstem żółw i podaj wynik." }
+}
+
+assert {
+  res.status: eq 200
+  res.body.modelAvailable: eq true
+  res.body.text: contains żółw
+}

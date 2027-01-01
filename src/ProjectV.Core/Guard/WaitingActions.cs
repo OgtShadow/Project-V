@@ -21,30 +21,48 @@ public sealed class UserQuestions : IApprover
         _questions.TryRemove(actionId, out var question) && question.TrySetResult(answer);
 }
 
-/// <summary>Runs actions for clients that do not want to hold a request open while the user thinks.</summary>
+/// <summary>Runs actions and lets a client of the user answer the questions.</summary>
 public sealed class WaitingActions(ActionGuard guard, UserQuestions questions, IHostApplicationLifetime lifetime)
 {
-    private readonly ConcurrentDictionary<string, Task<ActionOutcome>> _running = new();
+    private readonly ConcurrentDictionary<string, TaskCompletionSource<ActionOutcome>> _asked = new();
 
-    /// <summary>Returns when the action has finished or when it waits for the user.</summary>
+    /// <summary>For clients that do not want to hold a request open: returns when the action has finished or waits for the user.</summary>
     public async Task<ActionOutcome> RunAsync(ActionRequest request)
     {
-        var waiting = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-        // A client that disconnects must not stop an action halfway.
-        var run = guard.RunAsync(request, action => waiting.TrySetResult(action.Id), lifetime.ApplicationStopping);
-        if (await Task.WhenAny(run, waiting.Task) == run)
-            return await run;
+        var waiting = new TaskCompletionSource<ActionOutcome>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var run = RunToEndAsync(request, action =>
+            waiting.TrySetResult(new ActionOutcome(action.Id, ActionState.Waiting, "Działanie czeka na zgodę.")));
+        return await await Task.WhenAny(run, waiting.Task);
+    }
 
-        var id = await waiting.Task;
-        _running[id] = run;
-        _ = run.ContinueWith(_ => _running.TryRemove(id, out Task<ActionOutcome>? _), TaskScheduler.Default);
-        return new ActionOutcome(id, ActionState.Waiting, "Działanie czeka na zgodę.");
+    /// <param name="onWaiting">Called when the action waits for the user. From then on <see cref="AnswerAsync"/> accepts the answer.</param>
+    public async Task<ActionOutcome> RunToEndAsync(ActionRequest request, Action<ActionEntry> onWaiting)
+    {
+        string? asked = null;
+        ActionOutcome? outcome = null;
+        try
+        {
+            // A client that disconnects must not stop an action halfway.
+            return outcome = await guard.RunAsync(request, action =>
+            {
+                asked = action.Id;
+                _asked[asked] = new(TaskCreationOptions.RunContinuationsAsynchronously);
+                onWaiting(action);
+            }, lifetime.ApplicationStopping);
+        }
+        finally
+        {
+            if (asked is not null && _asked.TryRemove(asked, out var finished))
+            {
+                if (outcome is null)
+                    finished.TrySetCanceled();
+                else
+                    finished.TrySetResult(outcome);
+            }
+        }
     }
 
     /// <returns>The result of the action, or null when it does not wait for an answer.</returns>
-    public async Task<ActionOutcome?> AnswerAsync(string actionId, Answer answer)
-    {
-        _running.TryGetValue(actionId, out var run);
-        return run is not null && questions.TryAnswer(actionId, answer) ? await run : null;
-    }
+    public async Task<ActionOutcome?> AnswerAsync(string actionId, Answer answer) =>
+        _asked.TryGetValue(actionId, out var finished) && questions.TryAnswer(actionId, answer) ? await finished.Task : null;
 }

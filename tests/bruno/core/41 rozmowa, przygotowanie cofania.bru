@@ -1,0 +1,19 @@
+meta {
+  name: rozmowa, przygotowanie cofania
+  type: http
+  seq: 41
+}
+
+post {
+  url: {{coreUrl}}/tools/sample_set
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "value": "rozmowa" }
+}
+
+assert {
+  res.status: eq 200
+}

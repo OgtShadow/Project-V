@@ -37,7 +37,7 @@ public sealed class GrantStore(Database database, TimeProvider time)
         var scope = new JsonObject();
         foreach (var name in names.Distinct().Order(StringComparer.Ordinal))
             scope[name] = Sorted(JsonSerializer.SerializeToNode(arguments.GetValueOrDefault(name)));
-        return scope.ToJsonString();
+        return scope.ToJsonString(ActionGuard.Json);
     }
 
     private static JsonNode? Sorted(JsonNode? node) => node switch
