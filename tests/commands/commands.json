@@ -47,7 +47,7 @@
     { "say": "o ósmej rano mam wziąć leki, przypominaj mi o tym codziennie", "expect": { "reminders_add": "(?=.*lek)(?=.*0?8:00)(?=.*daily)" } },
     { "say": "w piątek o 17:30 przypomnij o odbiorze paczki", "expect": { "reminders_add": "(?=.*pacz)(?=.*(friday|piątek))(?=.*17:30)" }, "keepAside": true },
     { "say": "za dwie godziny daj znać że trzeba wyjąć ciasto", "expect": { "reminders_add": "(?=.*ciast)(?=.*:120[,}])" }, "keepAside": true },
-    { "say": "przypomnij mi o urodzinach mamy", "expect": {}, "reply": "kiedy|któr|dat" },
+    { "say": "przypomnij mi o urodzinach mamy", "expect": {}, "results": { "reminders_add": "!Give in_minutes, or a date, or a time. If the user did not say when, ask." }, "reply": "kiedy|któr|dat" },
     { "say": "jakie mam przypomnienia?", "expect": { "reminders_list": "" }, "reply": "dentyst" },
     { "say": "usuń przypomnienie o kwiatach", "expect": { "reminders_delete": ":\\s*\"?7\\b" } },
     { "say": "przesuń dentystę na 12", "expect": { "reminders_change": "(?=.*:\\s*\"?4\\b)(?=.*12(:00)?\")" }, "keepAside": true },
