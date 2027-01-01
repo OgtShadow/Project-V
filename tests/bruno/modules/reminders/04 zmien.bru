@@ -1,0 +1,25 @@
+meta {
+  name: zmien
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{coreUrl}}/tools/reminders_change
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "id": {{reminderId}}, "time": "19:30" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.state: eq done
+  res.body.text: contains 19:30
+}
+
+script:post-response {
+  bru.setVar("changedAction", res.body.actionId);
+}

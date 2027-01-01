@@ -1,0 +1,26 @@
+meta {
+  name: dodaj
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{coreUrl}}/tools/reminders_add
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "text": "próba z Bruno", "date": "tomorrow", "time": "18:00", "repeat": "weekly" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.state: eq done
+  res.body.text: contains próba z Bruno
+}
+
+script:post-response {
+  bru.setVar("reminderId", Number(res.body.text.match(/set\. (\d+):/)[1]));
+  bru.setVar("addedAction", res.body.actionId);
+}

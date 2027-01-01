@@ -1,0 +1,17 @@
+meta {
+  name: cofnij zmiane
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{coreUrl}}/undo/{{changedAction}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body.state: eq done
+  res.body.text: contains 18:00
+}

@@ -1,0 +1,21 @@
+meta {
+  name: lista
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{coreUrl}}/tools/reminders_list
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 200
+  res.body.state: eq done
+  res.body.text: contains próba z Bruno
+}

@@ -37,13 +37,14 @@ if (only is not null)
 var output = Directory.CreateDirectory(Path.Combine(Repository.Root, "artifacts", "commands")).FullName;
 
 await using var own = await ModuleRegistry.LoadAsync(Path.Combine(Repository.Root, "artifacts", "modules"), RunsOn.Desktop);
+await using var inCore = await ModuleRegistry.LoadAsync(Path.Combine(Repository.Root, "artifacts", "modules"), RunsOn.Core);
 await using var sample = await ModuleRegistry.LoadAsync(Repository.SampleModules, RunsOn.Desktop);
 
 var summary = new StringBuilder("| Model | Zaliczone | Polecenia odłożone | Zawsze dobrze | Mediana | Najwolniejsze |\n|---|---|---|---|---|---|\n");
 foreach (var model in args.Skip(1))
 {
     Console.WriteLine($"\n{model}");
-    using var tester = new Tester(new ScriptedTools([own, sample], set.Results), ollama, model);
+    using var tester = new Tester(new ScriptedTools([own, inCore, sample], set.Results), ollama, model);
     // Loads the model, so that the first command is measured like the others.
     await tester.RunAsync(new Command("cześć", []));
 

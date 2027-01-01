@@ -1,0 +1,20 @@
+meta {
+  name: nie ma przypomnienia
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{coreUrl}}/tools/reminders_delete
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "id": {{reminderId}} }
+}
+
+assert {
+  res.status: eq 200
+  res.body.state: eq failed
+}

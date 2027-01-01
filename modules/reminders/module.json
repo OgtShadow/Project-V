@@ -1,0 +1,16 @@
+{
+  "name": "reminders",
+  "version": "1.0.0",
+  "description": "Przypomnienia o wybranej porze, także powtarzane",
+  "runsOn": "core",
+  "command": "ProjectV.Modules.Reminders",
+  "timeoutSeconds": 10,
+  "network": [],
+  "tools": {
+    "reminders_list": { "risk": 0 },
+    "reminders_add": { "risk": 1, "undo": "reminders_restore" },
+    "reminders_change": { "risk": 1, "undo": "reminders_restore" },
+    "reminders_delete": { "risk": 1, "undo": "reminders_restore" },
+    "reminders_restore": { "risk": 1 }
+  }
+}

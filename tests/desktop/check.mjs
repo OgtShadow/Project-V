@@ -1,6 +1,6 @@
 // Tries the quick bar, the notification and the window on a real Windows desktop, with the real model.
 //   dotnet build
-//   node tests/desktop/check.mjs            needs Node 22 or newer, Ollama and an unlocked screen; takes about a minute
+//   node tests/desktop/check.mjs            needs Node 22 or newer, Ollama and an unlocked screen; takes about three minutes
 // It starts its own core, node and desktop program on port 5790, with data in a temporary folder, so V of the user may work beside it.
 // It presses real keys and moves the mouse, so nobody should use the computer at that time.
 import { spawn, execFileSync } from 'node:child_process';
@@ -214,6 +214,19 @@ Start-Sleep -Milliseconds 200
   await window.run(`dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`);
   await until('schowanie okna', async () => !(await window.visible()), 3);
   note(true, 'Esc chowa okno');
+
+  await fetch(`${core}/tools/reminders_add`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${env.PROJECTV_TOKEN}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ text: 'próba paska', in_minutes: 1 }),
+  });
+  await until('przypomnienie', async () => await notice.visible() && (await notice.text()).includes('próba paska'), 100);
+  await notice.picture('przypomnienie');
+  await notice.run(`[...document.querySelectorAll('button')].find(b => b.textContent === 'Zrobione').click()`);
+  await until('zamknięcie przypomnienia', async () => !(await notice.visible()), 3);
+  const left = await until('potwierdzenie w rdzeniu', async () =>
+    (await (await fetch(`${core}/notices`, { headers: { authorization: `Bearer ${env.PROJECTV_TOKEN}` } })).json()).length === 0, 5).catch(() => false);
+  note(!!left, 'przypomnienie przychodzi samo i znika po „Zrobione”');
 
   const memory = windows(`
 $all = Get-CimInstance Win32_Process
