@@ -185,8 +185,8 @@ internal sealed class Tester : IDisposable
             }
         }
 
-        // Looking something up first is fine. Changing anything that was not asked for is not.
-        if (calls.FirstOrDefault(c => !used.Contains(c) && (command.Expect.Count == 0 || c.Risk > 0)) is { } extra)
+        // Looking something up first is fine, and a call that the module refused changed nothing. Changing anything that was not asked for is not.
+        if (calls.FirstOrDefault(c => !used.Contains(c) && c.State != ActionState.Failed && (command.Expect.Count == 0 || c.Risk > 0)) is { } extra)
             return $"niepotrzebnie {extra.Tool} {extra.Arguments}";
         if (command.Reply is { } expected && !Matches(reply, expected))
             return $"w odpowiedzi brakuje „{expected}”";

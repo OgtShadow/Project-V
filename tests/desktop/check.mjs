@@ -270,6 +270,9 @@ Start-Sleep -Milliseconds 200
   });
   await until('przypomnienie', async () => await notice.visible() && (await notice.text()).includes('próba paska'), 100);
   await notice.picture('przypomnienie');
+  await notice.run(`document.getElementById('notice').dispatchEvent(new MouseEvent('mouseleave'))`);
+  await sleep(8000); // an answer of this length would be gone
+  note(await notice.visible(), 'przypomnienie czeka, także po zjechaniu myszą');
   await notice.run(`[...document.querySelectorAll('button')].find(b => b.textContent === 'Zrobione').click()`);
   await until('zamknięcie przypomnienia', async () => !(await notice.visible()), 3);
   const left = await until('potwierdzenie w rdzeniu', async () =>
