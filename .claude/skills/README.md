@@ -16,4 +16,4 @@ Każdy skill to osobny folder z plikiem `SKILL.md`. Claude Code wczytuje je sam 
 
 Nie wpisuj tu haseł, tokenów ani prywatnych danych, bo repozytorium jest publiczne.
 
-To skille dla Claude Code, który pomaga budować projekt. Umiejętności samego asystenta są w `src/`.
+To skille dla Claude Code, który pomaga budować projekt. Moduły samego asystenta mają osobny folder, opisany w `docs/architektura.md`.

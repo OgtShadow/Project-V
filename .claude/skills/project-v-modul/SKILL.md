@@ -7,11 +7,11 @@ description: Tworzenie, zmiana i przegląd modułu (umiejętności) asystenta Pr
 
 Cel: dodanie modułu ma być proste i nie wymagać zmian w innych modułach.
 
-Dokładny kontrakt, czyli format konfiguracji, poziomy ryzyka i protokół, opisuje `docs/architektura.md`. Przeczytaj go przed pracą. Jeśli ten skill mówi co innego, zgłoś to i nie zgaduj. Zanim zaczniesz, zastosuj też skill `project-v-praca`.
+Dokładny kontrakt, czyli układ folderów, plik `module.json`, nazwy narzędzi, poziomy ryzyka i cofanie, opisuje rozdział „Moduły” w `docs/architektura.md`. Przeczytaj go przed pracą. Jeśli ten skill mówi co innego, zgłoś to i nie zgaduj. Zanim zaczniesz, zastosuj też skill `project-v-praca`.
 
 ## Zasady ustalone z użytkownikiem
 
-1. **Niezależność.** Moduł jest obiektowo niezależny. Nie odwołuje się do klas, plików ani danych innego modułu. Moduły mogą najwyżej udostępniać sobie narzędzia.
+1. **Niezależność.** Moduł jest obiektowo niezależny. Nie odwołuje się do klas, plików ani danych innego modułu. Moduły mogą najwyżej udostępniać sobie narzędzia, a cudze narzędzie moduł wywołuje zawsze przez rdzeń.
 2. **Model wybiera narzędzia.** Moduł udostępnia konkretne narzędzia, a model dobiera je do polecenia. Złożone zadanie, np. „zaczynam pracę”, to połączenie narzędzi z wielu modułów, a nie moduł, który zna pozostałe.
 3. **Lokalnie.** Moduł nie wysyła danych na zewnątrz bez powodu i nie otwiera połączeń przychodzących, jeśli zadanie tego nie wymaga. Każdy wyjątek ma w dokumentacji modułu powód, adres docelowy i zakres danych.
 4. **Wszystko w dzienniku.** Każde działanie jest zapisywane. Działania, które da się cofnąć, trafiają do osobnego dziennika cofania razem z danymi potrzebnymi do cofnięcia. Pozostałe są tylko logowane.
@@ -23,8 +23,8 @@ Dokładny kontrakt, czyli format konfiguracji, poziomy ryzyka i protokół, opis
 1. Sprawdź, czy moduł jest w zatwierdzonym planie.
 2. Opisz go w `docs/umiejetnosci/<nazwa>.md`, zanim powstanie kod: do czego służy, jakie ma narzędzia i parametry, poziom ryzyka każdego z nich, co da się cofnąć, czego potrzebuje z sieci i jakie zwraca błędy. Uzyskaj zgodę użytkownika.
 3. Utwórz gałąź `modul/<nazwa>` z aktualnego `main`.
-4. Napisz moduł według kontraktu. Rdzeń ma się o nim dowiedzieć z konfiguracji. Jeśli trzeba zmienić kod rdzenia lub innego modułu, zatrzymaj się, bo to brak w kontrakcie i wymaga osobnego ustalenia.
-5. Napisz testy w osobnym projekcie testowym tego modułu.
+4. Napisz moduł według kontraktu. Rdzeń sam wykrywa moduł na podstawie jego `module.json`. Jeśli trzeba zmienić kod rdzenia lub innego modułu, zatrzymaj się, bo to brak w kontrakcie. Taką zmianę planuje się i scala wcześniej, na gałęzi `core/<temat>`.
+5. Napisz testy w osobnym projekcie testowym tego modułu i uruchom wspólne testy kontraktu.
 6. Uzupełnij dokumentację o to, co wyszło inaczej, i zaktualizuj `docs/plan.md`.
 
 ## Projektowanie narzędzi
@@ -34,7 +34,8 @@ Dokładny kontrakt, czyli format konfiguracji, poziomy ryzyka i protokół, opis
 - Nie twórz narzędzia, które wykonuje dowolne polecenie systemowe albo otwiera dowolną ścieżkę.
 - O zgodzie i poziomie ryzyka decyduje kod rdzenia, a nie model ani opis narzędzia.
 - Wynik mówi, co faktycznie zrobiono. Błąd mówi, co poszło nie tak i co można zrobić dalej.
-- Dane do cofnięcia zapisz, zanim zmienisz stan. Cofnięcie, które się nie udało, też musi być widoczne w dzienniku.
+- Dziennik cofania prowadzi rdzeń, a moduł przekazuje mu dane potrzebne do cofnięcia tak, jak opisuje kontrakt. Moduł, który zmienia wiele rzeczy naraz, zapisuje je przed każdą zmianą.
+- Nieudane cofnięcie też musi być widoczne w dzienniku.
 
 ## Testy modułu
 
@@ -46,8 +47,8 @@ Dokładny kontrakt, czyli format konfiguracji, poziomy ryzyka i protokół, opis
 
 ## Przegląd przed scaleniem
 
-- Czy moduł da się usunąć z konfiguracji, a reszta dalej działa?
-- Czy gałąź zmienia tylko ten moduł, jego testy, dokumentację, konfigurację i plik rozwiązania?
+- Czy po usunięciu modułu reszta dalej działa?
+- Czy gałąź zmienia tylko ten moduł, jego testy, dokumentację, wpis w planie i plik rozwiązania?
 - Czy jest jakiekolwiek połączenie sieciowe, którego nie opisuje dokumentacja?
 - Czy każde działanie zostawia ślad we właściwym dzienniku?
-- Czy testy przechodzą, a dokumentacja zgadza się z kodem?
+- Czy testy modułu i wspólne testy kontraktu przechodzą, a dokumentacja zgadza się z kodem?

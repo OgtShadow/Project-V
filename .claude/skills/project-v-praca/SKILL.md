@@ -20,7 +20,7 @@ Czytanie, sprawdzanie i przygotowanie planu nie wymagają zgody.
 
 ## W trakcie
 
-- Każdy moduł ma własną gałąź: `modul/<nazwa>`. Zmiany niezwiązane z modułem, np. w dokumentacji ogólnej, dostają osobną gałąź.
+- Każdy moduł ma własną gałąź: `modul/<nazwa>`. Zmiany rdzenia idą na `core/<temat>`, a sama dokumentacja na `docs/<temat>`.
 - Gałąź zaczynaj od aktualnego `main`. Na `main` nic nie zapisuj bezpośrednio i nie używaj `--force`.
 - Trzymaj się zaplanowanego zakresu. Nowy pomysł wpisz do `docs/pytania.md` jako propozycję, zamiast dokładać go do bieżącej zmiany.
 - Jeśli praca wymaga zmiany rdzenia lub innego modułu, zatrzymaj się i uzupełnij plan.
