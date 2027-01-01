@@ -69,6 +69,16 @@ public sealed class WindowsDesktop : IDesktop
 
     public bool IsOpen(InstalledApp app) => WindowsOf(app).Count > 0;
 
+    public void Show(InstalledApp app)
+    {
+        const int restore = 9; // SW_RESTORE
+        if (WindowsOf(app) is not [var window, ..])
+            return;
+        if (IsIconic(window))
+            ShowWindow(window, restore);
+        SetForegroundWindow(window);
+    }
+
     public void RequestClose(InstalledApp app)
     {
         const uint close = 0x0010; // WM_CLOSE
@@ -168,6 +178,15 @@ public sealed class WindowsDesktop : IDesktop
 
     [DllImport("user32.dll")]
     private static extern bool IsWindowVisible(nint window);
+
+    [DllImport("user32.dll")]
+    private static extern bool IsIconic(nint window);
+
+    [DllImport("user32.dll")]
+    private static extern bool ShowWindow(nint window, int command);
+
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(nint window);
 
     [DllImport("user32.dll", EntryPoint = "GetWindowTextLengthW")]
     private static extern int GetWindowTextLength(nint window);

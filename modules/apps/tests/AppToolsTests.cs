@@ -38,6 +38,10 @@ public class AppToolsTests
             Open.Add(app.Name);
         }
 
+        public void Show(InstalledApp app)
+        {
+        }
+
         public bool IsOpen(InstalledApp app) => Open.Contains(app.Name);
 
         public void RequestClose(InstalledApp app)
@@ -99,6 +103,7 @@ public class AppToolsTests
     {
         var opened = await _tools.Open("spotify", default);
         Assert.Null(UndoName(await _tools.Open("spotify", default)));
+        Assert.Single(_desktop.Launched);
 
         Assert.Null((await _tools.Close(UndoName(opened)!, default)).IsError);
         Assert.Empty(_desktop.Open);

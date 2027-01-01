@@ -8,6 +8,9 @@ public interface IDesktop
     /// <summary>True when the application has a visible window.</summary>
     bool IsOpen(InstalledApp app);
 
+    /// <summary>Restores the window and brings it to the front. Windows may only highlight it on the taskbar.</summary>
+    void Show(InstalledApp app);
+
     /// <summary>Asks the windows to close. Never ends a process by force.</summary>
     void RequestClose(InstalledApp app);
 }

@@ -35,11 +35,14 @@ public sealed class AppTools(AppList apps, IDesktop desktop)
             if (app is null)
                 return problem!;
 
-            var wasOpen = desktop.IsOpen(app);
-            desktop.Launch(app);
-            if (wasOpen)
-                return ToolResult.Success($"{app.Name} was already open, so it was brought to the front.");
+            // Launching again could open a second window, or open the program once more after it was closed.
+            if (desktop.IsOpen(app))
+            {
+                desktop.Show(app);
+                return ToolResult.Success($"{app.Name} is already open.");
+            }
 
+            desktop.Launch(app);
             var visible = await WaitAsync(() => desktop.IsOpen(app), OpenLimit, cancellationToken);
             return ToolResult.Undoable(
                 visible ? $"Opened {app.Name}." : $"Started {app.Name}. Its window has not appeared yet.", new { name = app.Id });
