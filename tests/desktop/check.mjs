@@ -20,6 +20,7 @@ const env = {
   PROJECTV_DATA: data,
   PROJECTV_MODULES: join(root, 'artifacts', 'modules'),
   WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9333',
+  WEBVIEW2_USER_DATA_FOLDER: join(data, 'web'), // the sizes of the tiles of the user stay as they are
 };
 // The files module must not see the real folders of the user.
 mkdirSync(join(data, 'modules', 'files'), { recursive: true });
