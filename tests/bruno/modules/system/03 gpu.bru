@@ -1,0 +1,21 @@
+meta {
+  name: gpu
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{coreUrl}}/tools/system_gpu
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 200
+  res.body.state: eq done
+  res.body.text: contains memory used
+}

@@ -1,0 +1,14 @@
+{
+  "name": "system",
+  "version": "1.0.0",
+  "description": "Stan komputera: dyski, pamięć i karta graficzna",
+  "runsOn": "desktop",
+  "command": "ProjectV.Modules.System",
+  "timeoutSeconds": 30,
+  "network": [],
+  "tools": {
+    "system_disks": { "risk": 0 },
+    "system_memory": { "risk": 0 },
+    "system_gpu": { "risk": 0 }
+  }
+}

@@ -1,0 +1,21 @@
+meta {
+  name: disks
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{coreUrl}}/tools/system_disks
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 200
+  res.body.state: eq done
+  res.body.text: contains free
+}
