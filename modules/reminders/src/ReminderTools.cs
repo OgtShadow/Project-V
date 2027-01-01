@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
+using ProjectV.Contracts;
 using ProjectV.ModuleSdk;
 
 namespace ProjectV.Modules.Reminders;
@@ -19,7 +20,8 @@ public sealed class ReminderTools(ReminderStore store, TimeProvider time)
     public CallToolResult List()
     {
         var all = store.All;
-        return ToolResult.Success(all.Count == 0 ? "There are no reminders." : string.Join("\n", all.Select(r => r.Describe())));
+        return ToolResult.WithUpcoming(all.Count == 0 ? "There are no reminders." : string.Join("\n", all.Select(r => r.Describe())),
+            all.Select(r => new Upcoming(r.Text, new DateTimeOffset(r.Due, time.LocalTimeZone.GetUtcOffset(r.Due)))));
     }
 
     [McpServerTool(Name = "reminders_add"), Description("Sets a reminder. V will tell the user at that time.")]

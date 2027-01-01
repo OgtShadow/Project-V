@@ -4,7 +4,7 @@
 
 ## Zakres
 
-Przypomnienia o wybranej porze, jednorazowe i powtarzane. Gdy przychodzi pora, V sam się odzywa.
+Przypomnienia o wybranej porze, jednorazowe i powtarzane. Gdy przychodzi pora, V sam się odzywa. Najbliższe przypomnienia widać w oknie, w „Dzisiaj”, jako „Nadchodzi”.
 
 ## Narzędzia
 

@@ -33,6 +33,15 @@ public static class ToolResult
         return result;
     }
 
+    /// <summary>For the tool named as "upcoming" in module.json.</summary>
+    /// <param name="text">The same for the model.</param>
+    public static CallToolResult WithUpcoming(string text, IEnumerable<Upcoming> upcoming)
+    {
+        var result = Success(text);
+        result.Meta = new JsonObject { [Upcoming.MetadataKey] = JsonSerializer.SerializeToNode(upcoming, JsonSerializerOptions.Web) };
+        return result;
+    }
+
     private static CallToolResult WithUndo(CallToolResult result, object undoArguments)
     {
         result.Meta = new JsonObject

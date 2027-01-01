@@ -21,6 +21,8 @@ public sealed class MessageStore
     /// <summary>1 GB. Only conversations are deleted by themselves, the oldest first (decision 0029).</summary>
     public const long DefaultLimit = 1L << 30;
 
+    private const string LimitSetting = "chat_limit";
+
     private readonly Database _database;
     private readonly TimeProvider _time;
     private readonly object _lock = new();
@@ -30,13 +32,32 @@ public sealed class MessageStore
     {
         (_database, _time) = (database, time);
         _size = Count();
+        Limit = database.Setting(LimitSetting) is { } limit ? long.Parse(limit, CultureInfo.InvariantCulture) : DefaultLimit;
     }
 
     /// <summary>Every new message, in order.</summary>
     public event Action<Message>? Added;
 
     /// <summary>How many characters the conversations may take.</summary>
-    public long Limit { get; set; } = DefaultLimit;
+    public long Limit { get; set; }
+
+    public long Size { get { lock (_lock) return _size; } }
+
+    /// <summary>A lower limit deletes the oldest messages at once, without a question (decision 0029).</summary>
+    public void ChangeLimit(long limit)
+    {
+        bool deleted;
+        lock (_lock)
+        {
+            _database.SetSetting(LimitSetting, limit.ToString(CultureInfo.InvariantCulture));
+            Limit = limit;
+            deleted = _size > limit;
+            if (deleted)
+                DeleteOldest();
+        }
+        if (deleted)
+            _database.Shrink();
+    }
 
     /// <param name="turn">Null when the model does not need to know about it.</param>
     /// <param name="covers">For a summary: the last message that it replaces.</param>

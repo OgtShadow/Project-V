@@ -51,6 +51,16 @@ internal sealed class ChatWindow : WebWindow
         "typing" => await _assistant.TypingAsync(),
         "recent" => await _assistant.RecentAsync(),
         "undo" => await _assistant.UndoAsync(details.GetProperty("action").GetString()!),
+        "upcoming" => await _assistant.AskAsync(HttpMethod.Get, "/upcoming"),
+        "journal" => await _assistant.AskAsync(HttpMethod.Get, $"/actions?count={details.GetProperty("count").GetInt32()}&undoable={details.GetProperty("undoable").GetRawText()}"),
+        "grants" => await _assistant.AskAsync(HttpMethod.Get, "/grants"),
+        "revoke" => await _assistant.AskAsync(HttpMethod.Delete, $"/grants/{details.GetProperty("id").GetString()}"),
+        "modules" => await _assistant.AskAsync(HttpMethod.Get, "/modules"),
+        "storage" => await _assistant.AskAsync(HttpMethod.Get, "/chat/storage"),
+        "limit" => await _assistant.AskAsync(HttpMethod.Put, "/chat/storage", new { limit = details.GetProperty("limit").GetInt64() }),
+        "card" => await _assistant.AskAsync(HttpMethod.Get, "/card"),
+        "release" => await _assistant.AskAsync(HttpMethod.Post, "/card/release"),
+        "disk" => new DriveInfo(Path.GetPathRoot(Environment.SystemDirectory)!) is var disk ? new { name = disk.Name.TrimEnd('\\'), free = disk.AvailableFreeSpace } : null,
         _ => await base.AskedAsync(what, details),
     };
 

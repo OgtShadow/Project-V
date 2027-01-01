@@ -134,6 +134,18 @@ public sealed class CoreChat : IDisposable
         return response.StatusCode == HttpStatusCode.NoContent ? null : await response.Content.ReadFromJsonAsync<TaskSteps>(Json, cancellationToken);
     }
 
+    /// <summary>For the sections of the window, which show what the core says as it is.</summary>
+    /// <returns>Null when there is no such thing any more.</returns>
+    public async Task<JsonElement?> AskAsync(HttpMethod method, string path, object? body, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(method, path) { Content = body is null ? null : JsonContent.Create(body) };
+        using var response = await _http.SendAsync(request, cancellationToken);
+        if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.NoContent)
+            return null;
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<ChatCommand>> CommandsAsync(CancellationToken cancellationToken) =>
         (await _http.GetFromJsonAsync<List<ChatCommand>>("/chat/commands", cancellationToken))!;
 

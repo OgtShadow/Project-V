@@ -673,6 +673,45 @@ public sealed class ChatTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Lower_limit_deletes_the_oldest_messages_gives_the_place_back_and_stays_after_a_restart()
+    {
+        var store = _core.Services.GetRequiredService<MessageStore>();
+        var text = new string('x', 1 << 20);
+        for (var i = 0; i < 60; i++)
+            store.Add(MessageKind.User, text);
+        var file = Directory.GetFiles(Path.Combine(_folder, "data"), "*.db").Single();
+        using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
+
+        await Assert.ThrowsAsync<HttpRequestException>(() => chat.AskAsync(HttpMethod.Put, "/chat/storage", new { limit = 1000 }, default));
+        var storage = (await chat.AskAsync(HttpMethod.Put, "/chat/storage", new { limit = 50 << 20 }, default))!.Value;
+
+        Assert.Equal(47 << 20, storage.GetProperty("used").GetInt64());
+        Assert.InRange(new FileInfo(file).Length, 47 << 20, 50 << 20);
+        await _core.StopAsync();
+        await _core.DisposeAsync();
+        await StartCoreAsync();
+        Assert.Equal(50 << 20, _core.Services.GetRequiredService<MessageStore>().Limit);
+    }
+
+    [Fact]
+    public async Task Sections_show_what_is_coming_and_what_can_be_undone()
+    {
+        using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
+        async Task<List<JsonElement>> GetAsync(string path) => [.. (await chat.AskAsync(HttpMethod.Get, path, null, default))!.Value.EnumerateArray()];
+        foreach (var value in new[] { "a", "b" })
+            await chat.RunToolAsync("sample_set", JsonSerializer.SerializeToElement(new { value }), default);
+
+        Assert.Equal("b", Assert.Single(await GetAsync("/upcoming")).GetProperty("title").GetString());
+        var all = await GetAsync("/actions");
+        Assert.Equal(["available", "available"], all.Select(a => a.GetProperty("undo").GetString()));
+        Assert.Equal(all[1].GetProperty("id").GetString(), Assert.Single(await GetAsync($"/actions?before={all[0].GetProperty("id")}")).GetProperty("id").GetString());
+
+        Assert.Null(await chat.UndoAsync(all[0].GetProperty("id").GetString()!, default));
+        Assert.Single(await GetAsync("/actions?undoable=true"));
+        Assert.Contains(await GetAsync("/actions"), a => a.GetProperty("undo").GetString() == "undone");
+    }
+
+    [Fact]
     public async Task Button_under_an_answer_undoes_all_that_was_done_for_it()
     {
         ModelCalls("sample_set", new() { ["value"] = "a" });

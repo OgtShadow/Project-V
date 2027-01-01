@@ -48,7 +48,9 @@ public static class SampleTools
     private static string ValueFile => Path.Combine(AppContext.BaseDirectory, "value.txt");
 
     [McpServerTool(Name = "sample_read"), Description("Returns the stored value.")]
-    public static string Read() => File.Exists(ValueFile) ? File.ReadAllText(ValueFile) : "";
+    public static CallToolResult Show() => ToolResult.WithUpcoming(Read(), Read() is "" ? [] : [new Upcoming(Read(), DateTimeOffset.UnixEpoch)]);
+
+    private static string Read() => File.Exists(ValueFile) ? File.ReadAllText(ValueFile) : "";
 
     [McpServerTool(Name = "sample_set"), Description("Stores a value. Can be undone.")]
     public static CallToolResult Set(string value)

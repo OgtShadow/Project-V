@@ -202,6 +202,8 @@ public sealed class RemindersTests : IDisposable
         Assert.Contains("Nothing to change", Text(same));
         Assert.Null(same.Meta);
         Assert.Equal("1: dentysta, Friday 2027-01-01 20:05", Text(_tools.List()));
+        var upcoming = Assert.Single(_tools.List().Meta![Upcoming.MetadataKey].Deserialize<List<Upcoming>>(JsonSerializerOptions.Web)!);
+        Assert.Equal(("dentysta", new DateTime(2027, 1, 1, 20, 5, 0)), (upcoming.Title, upcoming.At.DateTime));
     }
 
     [Fact]

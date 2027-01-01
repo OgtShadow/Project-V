@@ -1,0 +1,17 @@
+meta {
+  name: miejsce na rozmowe
+  type: http
+  seq: 71
+}
+
+get {
+  url: {{coreUrl}}/chat/storage
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body.limit: eq 1073741824
+  res.body.used: isNumber
+}

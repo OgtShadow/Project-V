@@ -1,4 +1,5 @@
-import { send, receive, ask, element, drawing, logo, askStar, consent } from './elements.js';
+import { send, receive, ask, element, drawing, redraw, logo, askStar, consent } from './elements.js';
+import { refreshSection, showWaiting } from './sections.js';
 import { typing, plain } from './typing.js';
 
 const [side, divider, lift, steps, askedFor, phase, stepButtons, stepList, above, queue, pause, queueState, queueList, recent, lines, found, commands, form, text, go, status, context] =
@@ -98,7 +99,11 @@ receive({
     // A plan is read from its beginning, so a question that does not fit shows its top first.
     const card = newQuestion && lines.querySelector(':scope > .last');
     if (card && card.offsetHeight > lines.clientHeight) card.scrollIntoView();
-    if (added || before.status === 'noCore') loadRecent();
+    showWaiting(view.question, () => lines.querySelector(':scope > .last')?.scrollIntoView());
+    if (added || before.status === 'noCore') {
+      loadRecent();
+      refreshSection();
+    }
     if (before.status === 'noCore' && view.status !== 'noCore') loadCommands();
   },
   show({ draft }) {
@@ -108,6 +113,7 @@ receive({
       typed();
     }
     text.focus();
+    refreshSection();
   },
 });
 
@@ -175,13 +181,10 @@ function showQueue({ paused, commands: waiting }) {
   const button = (label, icon, number, place) => element('button', {
     class: 'button button-icon', title: label, 'aria-label': label, 'data-key': `${label} ${number}`, onclick: () => send('move', { number, place }),
   }, icons[icon]());
-  const focused = document.activeElement?.dataset.key;
-  queueList.replaceChildren(...waiting.map(({ number, text, consent: state }, i) => element('li', { class: 'row' },
+  redraw(queueList, ...waiting.map(({ number, text, consent: state }, i) => element('li', { class: 'row' },
     element('span', {}, text, element('span', { class: 'muted' }, `\n${consents[state]}`)),
     i > 0 && button('Przesuń wyżej', 'up', number, i - 1),
     button('Usuń z kolejki', 'remove', number, null))));
-  // The same button keeps the keyboard when its command moves.
-  if (focused) [...queueList.querySelectorAll('button')].find(node => node.dataset.key === focused)?.focus();
 }
 
 // ---- Under the conversation
@@ -316,10 +319,10 @@ async function loadRecent() {
   const groups = new Set(done.map(entry => entry.groupId));
   for (const button of document.querySelectorAll('[data-undo]')) button.hidden = !groups.has(button.dataset.undo);
   if (atEnd) toEnd(); // the buttons take some space
-  recent.replaceChildren(...done.length
+  redraw(recent, ...done.length
     ? done.slice(0, 10).map(entry => element('li', { class: 'row' },
       element('span', { title: time.format(new Date(entry.at)) }, entry.title),
-      element('button', { class: 'button', onclick: event => { event.currentTarget.disabled = true; undo(entry.actionId); } }, 'Cofnij')))
+      element('button', { class: 'button', 'data-key': entry.actionId, onclick: event => { event.currentTarget.disabled = true; undo(entry.actionId); } }, 'Cofnij')))
     : [element('li', { class: 'muted' }, 'Tu pojawi się to, co da się cofnąć.')]);
 }
 
@@ -327,6 +330,8 @@ async function undo(id) {
   await ask('undo', { action: id });
   loadRecent();
 }
+// The journal can undo too.
+addEventListener('undone', loadRecent);
 
 /**
  * A handle between two tiles. The size is kept as a part of the window.
@@ -355,6 +360,7 @@ function handle(node, { name, start, keys, part, limits }) {
   });
   addEventListener('resize', () => apply(saved()));
   apply(saved());
+  addEventListener('layout', () => { localStorage.removeItem(name); apply(start); });
 }
 // The smallest sizes are counted in letters, so that the text stays readable.
 handle(divider, {

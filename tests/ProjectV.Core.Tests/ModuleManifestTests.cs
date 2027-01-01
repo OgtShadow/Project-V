@@ -39,6 +39,7 @@ public class ModuleManifestTests
     [InlineData("\"risk\": 1", "\"risk\": 1, \"scope\": []", "scope")]
     [InlineData("\"risk\": 1", "\"risk\": 3", "risk")]
     [InlineData("\"risk\": 1", "\"ryzyko\": 1", "ryzyko")]
+    [InlineData("\"network\"", "\"upcoming\": \"files_missing\", \"network\"", "upcoming")]
     [InlineData("desktop", "moon", "runsOn")]
     [InlineData("\"network\"", "\"timeoutSeconds\": 0, \"network\"", "timeoutSeconds")]
     [InlineData("[\"api.example.org\"]", "null", "network")]

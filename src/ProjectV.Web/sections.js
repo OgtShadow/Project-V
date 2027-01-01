@@ -1,0 +1,148 @@
+// The left side of the window: Dzisiaj, Dziennik and Ustawienia. Every list comes from the core, so a new module appears here without a change.
+import { ask, send, element, redraw, setLook } from './elements.js';
+
+const pages = { today: loadToday, journal: loadJournal, settings: loadSettings };
+const at = id => document.getElementById(id);
+const moment = new Intl.DateTimeFormat('pl', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const time = new Intl.DateTimeFormat('pl', { hour: '2-digit', minute: '2-digit' });
+const day = new Intl.DateTimeFormat('pl', { weekday: 'long', day: 'numeric', month: 'long' });
+
+let current = 'today';
+function open(name) {
+  current = name;
+  for (const button of document.querySelectorAll('[data-section]')) button.setAttribute('aria-current', button.dataset.section === name);
+  for (const page of Object.keys(pages)) at(page).hidden = page !== name;
+  refreshSection();
+}
+for (const button of document.querySelectorAll('[data-section]')) button.addEventListener('click', () => open(button.dataset.section));
+
+/** Something has happened, so what is on the screen may be out of date. */
+export const refreshSection = () => pages[current]();
+
+/** A row: what it is, a note under it and the buttons. */
+const row = (title, note, ...controls) => element('li', { class: 'row' },
+  element('span', { class: 'text' }, element('span', {}, title), note && element('span', { class: 'muted' }, note)), ...controls);
+const button = (label, key, onclick, attributes = {}) => element('button', { class: 'button', 'data-key': key, onclick, ...attributes }, label);
+const nothing = text => element('li', { class: 'muted' }, text);
+
+// ---- Dzisiaj. "Ostatnio zrobione" is in window.js, because the conversation needs the same list.
+
+export function showWaiting(question, show) {
+  at('waiting').hidden = !question;
+  at('waitingFor').textContent = question?.title ?? '';
+  at('showQuestion').onclick = show;
+}
+
+async function loadToday() {
+  const coming = await ask('upcoming') ?? [];
+  at('coming').hidden = coming.length === 0;
+  redraw(at('upcoming'), ...coming.map(({ title, at }) => row(title, when(new Date(at)))));
+}
+
+function when(date) {
+  const midnight = new Date().setHours(0, 0, 0, 0);
+  const days = Math.round((new Date(date).setHours(0, 0, 0, 0) - midnight) / 864e5); // a day may have 23 or 25 hours
+  return `${['dzisiaj', 'jutro'][days] ?? day.format(date)}, ${time.format(date)}`;
+}
+// The nearest one passes by itself.
+setInterval(() => { if (current === 'today' && !document.hidden) loadToday(); }, 60_000);
+
+// ---- Dziennik
+
+const page = 30;
+let undoable = false, shown = page;
+const states = { waiting: 'czeka na zgodę', running: 'w toku', done: 'zrobione', failed: 'nie udało się', declined: 'bez zgody' };
+const decisions = { once: 'za Twoją zgodą', always: 'za Twoją zgodą', standingGrant: 'stała zgoda', undo: 'cofnięcie', expired: 'bez odpowiedzi' };
+
+at('filters').append(...[['Wszystko', false], ['Da się cofnąć', true]].map(([label, value]) =>
+  element('button', { class: 'button', 'aria-pressed': `${value === undoable}`, onclick: event => {
+    for (const other of at('filters').children) other.setAttribute('aria-pressed', other === event.currentTarget);
+    [undoable, shown] = [value, page];
+    loadJournal();
+  } }, label)));
+at('more').addEventListener('click', () => { shown += page; loadJournal(); });
+
+async function loadJournal() {
+  // One more than needed tells if there are older ones.
+  const entries = await ask('journal', { count: shown + 1, undoable }) ?? [];
+  at('more').hidden = entries.length <= shown || shown >= 480;
+  redraw(at('entries'), ...entries.length
+    ? entries.slice(0, shown).map(entry => row(entry.title,
+      [moment.format(new Date(entry.createdAt)), entry.undo === 'undone' ? 'cofnięte' : states[entry.state], entry.state !== 'declined' || entry.decision === 'expired' ? decisions[entry.decision] : null].filter(Boolean).join(' · '),
+      entry.undo === 'available' && button('Cofnij', entry.id, async event => {
+        event.currentTarget.disabled = true;
+        await ask('undo', { action: entry.id });
+        dispatchEvent(new Event('undone'));
+        loadJournal();
+      })))
+    : [nothing(undoable ? 'Nie ma nic do cofnięcia.' : 'Dziennik jest pusty.')]);
+}
+
+// ---- Ustawienia
+
+const MB = 2 ** 20, limits = [100, 250, 500, 1024, 2048, 5120, 10240, 20480].map(size => size * MB);
+const size = bytes => bytes >= 1024 * MB ? `${(bytes / 1024 / MB).toLocaleString('pl', { maximumFractionDigits: 1 })} GB`
+  : bytes >= MB ? `${Math.round(bytes / MB)} MB` : 'mniej niż 1 MB';
+
+function loadSettings() {
+  // Each part comes when it is ready, so that Ollama that does not answer does not hold the rest.
+  loadGrants();
+  loadComputer();
+  ask('storage').then(showStorage);
+  showView();
+  loadModules();
+}
+
+async function loadGrants() {
+  const grants = await ask('grants') ?? [];
+  redraw(at('grants'), ...grants.length
+    ? grants.map(grant => row(grant.title, `od ${moment.format(new Date(grant.grantedAt))}`, button('Odwołaj', grant.id, async event => {
+      event.currentTarget.disabled = true;
+      await ask('revoke', { id: grant.id });
+      loadGrants();
+    })))
+    : [nothing('Nie ma stałych zgód. Nadasz ją przyciskiem „Zawsze”, gdy V o coś zapyta.')]);
+}
+
+async function loadComputer() {
+  const [card, disk] = await Promise.all([ask('card'), ask('disk')]);
+  const used = card?.used;
+  redraw(at('computer'),
+    row('Karta graficzna', used == null ? 'Ollama nie odpowiada.' : used ? 'Model V zajmuje pamięć karty.' : 'Model V nie zajmuje teraz karty.',
+      used && button('Zwolnij kartę', 'card', async event => {
+        event.currentTarget.disabled = true;
+        await ask('release');
+        loadComputer();
+      }, { title: 'Przed grą. Model wczyta się sam przy następnym poleceniu.' })),
+    disk && row(`Dysk ${disk.name}`, `wolne ${size(disk.free)}`));
+}
+
+function showStorage(storage) {
+  if (!storage) return;
+  const change = limit => async () => showStorage(await ask('limit', { limit }));
+  const lower = limits.filter(limit => limit < storage.limit).at(-1), higher = limits.find(limit => limit > storage.limit);
+  redraw(at('storage'), row('Limit miejsca', `Rozmowa zajmuje ${size(storage.used)}. Po dojściu do limitu znikają najstarsze wiadomości.`,
+    element('span', { class: 'stepper' },
+      button('−', 'lower', change(lower), { 'aria-label': 'Zmniejsz limit', disabled: !lower }),
+      element('span', { role: 'status' }, size(storage.limit)),
+      button('+', 'higher', change(higher), { 'aria-label': 'Zwiększ limit', disabled: !higher }))));
+}
+
+function showView() {
+  const dark = document.documentElement.dataset.theme === 'dark';
+  redraw(at('view'),
+    row('Wygląd', dark ? 'ciemny' : 'jasny', button(dark ? 'Włącz jasny' : 'Włącz ciemny', 'look', () => { setLook(dark ? 'light' : 'dark'); showView(); })),
+    row('Układ', 'Uchwyty między częściami okna zmieniają ich rozmiar.', button('Przywróć', 'layout', () => dispatchEvent(new Event('layout')))),
+    row('Szybki pasek', 'Win + Alt + V'),
+    row('Zamknięcie okna', 'V działa dalej, przy zegarze.', button('Schowaj', 'hide', () => send('hide'))));
+}
+
+async function loadModules() {
+  const { modules, failures } = await ask('modules') ?? { modules: [], failures: [] };
+  redraw(at('modules'),
+    ...failures.map(({ module, reason }) => row(module, `Nie działa: ${reason}`)),
+    ...modules.map(module => row(module.description,
+      `${module.available ? '' : 'Komputer nie jest połączony. '}${module.network.length ? `Łączy się z: ${module.network.join(', ')}` : 'Bez internetu'}`)));
+}
+
+open('today');

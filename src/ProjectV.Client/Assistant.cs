@@ -120,6 +120,20 @@ public sealed class Assistant(CoreChat core) : IDisposable
         }
     }
 
+    /// <summary>For the sections of the window.</summary>
+    /// <returns>Null when the core does not answer.</returns>
+    public async Task<object?> AskAsync(HttpMethod method, string path, object? body = null)
+    {
+        try
+        {
+            return await core.AskAsync(method, path, body, _stop.Token);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>Undoes everything that was done for one answer. The result is the next thing that V says.</summary>
     public async Task UndoGroupAsync(string group)
     {

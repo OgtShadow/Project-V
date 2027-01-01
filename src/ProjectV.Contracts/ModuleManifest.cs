@@ -30,6 +30,14 @@ public sealed partial record ToolManifest(
     public const string FingerprintMetadataKey = "projectv/fingerprint";
 }
 
+/// <summary>Something that will happen, for the list "Nadchodzi".</summary>
+/// <param name="Title">In the language of the user.</param>
+public sealed record Upcoming(string Title, DateTimeOffset At)
+{
+    /// <summary>Key in the result metadata where the tool puts the list.</summary>
+    public const string MetadataKey = "projectv/upcoming";
+}
+
 /// <summary>Content of module.json. Parse reports every problem at once, so the author fixes them in one go.</summary>
 public sealed partial record ModuleManifest
 {
@@ -47,6 +55,9 @@ public sealed partial record ModuleManifest
     public IReadOnlyList<string> Network { get; init; } = [];
     public IReadOnlyList<string> Uses { get; init; } = [];
     public IReadOnlyList<string> Folders { get; init; } = [];
+    /// <summary>Tool of this module that only reads, works without arguments and returns with its text a list of <see cref="Upcoming"/>.</summary>
+    public string? Upcoming { get; init; }
+
     public IReadOnlyDictionary<string, ToolManifest> Tools { get; init; } = new Dictionary<string, ToolManifest>();
 
     private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
@@ -105,6 +116,9 @@ public sealed partial record ModuleManifest
 
         foreach (var tool in Uses.Where(IsOwnTool))
             yield return $"uses: „{tool}” to własne narzędzie modułu";
+
+        if (Upcoming is { } upcoming && (!Tools.TryGetValue(upcoming, out var tells) || tells is not { Risk: 0 }))
+            yield return $"upcoming „{upcoming}” musi wskazywać narzędzie tego modułu z risk 0";
 
         if (Tools.Count == 0)
             yield return "moduł nie ma żadnego narzędzia";

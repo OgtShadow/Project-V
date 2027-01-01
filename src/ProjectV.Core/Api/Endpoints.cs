@@ -13,8 +13,13 @@ namespace ProjectV.Core.Api;
 
 public sealed record Decision(Answer? Answer);
 
+/// <param name="Limit">Bytes that the conversations may take.</param>
+public sealed record StorageLimit(long Limit);
+
 public static class Endpoints
 {
+    private const long LowestLimit = 50L << 20, HighestLimit = 100L << 30;
+
     public static void MapApi(this IEndpointRouteBuilder app)
     {
         app.MapGet(Token.PublicPath, async (NodeRegistry nodes, ModelCheck model) =>
@@ -95,11 +100,11 @@ public static class Endpoints
         app.MapGet("/messages", (MessageStore messages, long? before, int? count, string? search, MessageKind? kind) =>
             messages.Latest(Math.Clamp(count ?? 50, 1, 200), before, search, kind));
 
-        app.MapGet("/actions", (ActionJournal journal, IToolSource tools, int? count) =>
-            journal.Latest(Math.Clamp(count ?? 50, 1, 500)).Select(a => new
+        app.MapGet("/actions", (ActionJournal journal, IToolSource tools, int? count, string? before, bool? undoable) =>
+            journal.Latest(Math.Clamp(count ?? 50, 1, 500), before, undoable ?? false).Select(a => new
             {
                 a.Id, a.GroupId, a.Source, a.Tool, a.Arguments, Title = ActionText.Title(tools, a.Tool, a.Arguments),
-                a.Risk, a.State, a.Decision, a.Result, a.CreatedAt, a.FinishedAt,
+                a.Risk, a.State, a.Decision, a.Result, a.CreatedAt, a.FinishedAt, a.Undo,
             }));
         app.MapGet("/actions/{id}", (string id, ActionJournal journal) => OrNotFound(journal.Find(id)));
 
@@ -120,12 +125,46 @@ public static class Endpoints
                 : Results.Conflict(new { Error = "Tego działania nie da się już cofnąć." });
         });
 
+        app.MapGet("/upcoming", async (ModuleRegistry local, NodeRegistry nodes, IToolSource tools, CancellationToken cancellationToken) =>
+        {
+            var modules = local.Modules.Select(m => m.Manifest).Concat(nodes.Online ? nodes.Info!.Modules.Select(m => m.Manifest) : []);
+            var lists = await Task.WhenAll(modules.Where(m => m.Upcoming is not null).Select(m => UpcomingAsync(tools, m.Upcoming!, cancellationToken)));
+            return lists.SelectMany(l => l).OrderBy(u => u.At).Take(20);
+        });
+
+        app.MapGet("/chat/storage", (MessageStore messages) => new { messages.Limit, Used = messages.Size });
+        app.MapPut("/chat/storage", (StorageLimit request, MessageStore messages) =>
+        {
+            if (request.Limit is < LowestLimit or > HighestLimit)
+                return Results.BadRequest(new { Error = "limit musi być od 50 MB do 100 GB, w bajtach" });
+            messages.ChangeLimit(request.Limit);
+            return Results.Ok(new { messages.Limit, Used = messages.Size });
+        });
+
+        // Null: Ollama does not answer.
+        app.MapGet("/card", async (GraphicsCard card, CancellationToken cancellationToken) => new { Used = await card.IsUsedAsync(cancellationToken) });
+        app.MapPost("/card/release", async (GraphicsCard card, CancellationToken cancellationToken) => new { Text = await card.ReleaseAsync(cancellationToken) });
+
         app.MapGet("/notices", (NoticeStore notices) => notices.Unseen());
         app.MapPost("/notices/{id}/seen", (string id, NoticeStore notices) => notices.MarkSeen(id) ? Results.NoContent() : Results.NotFound());
 
         app.MapGet("/grants", (GrantStore grants, IToolSource tools) =>
             grants.Active().Select(g => new { g.Id, g.Tool, g.Scope, Title = ActionText.Title(tools, g.Tool, g.Scope), g.GrantedAt }));
         app.MapDelete("/grants/{id}", (string id, GrantStore grants) => grants.Revoke(id) ? Results.NoContent() : Results.NotFound());
+    }
+
+    /// <summary>A module that fails is left out, because the list is only a help. Nothing is done, so nothing goes to the journal.</summary>
+    private static async Task<IReadOnlyList<Upcoming>> UpcomingAsync(IToolSource tools, string tool, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var result = await tools.CallAsync(tool, new Dictionary<string, object?>(), cancellationToken).WaitAsync(TimeSpan.FromSeconds(3), cancellationToken);
+            return result.Meta?[Upcoming.MetadataKey].Deserialize<List<Upcoming>>(JsonSerializerOptions.Web) ?? [];
+        }
+        catch (Exception ex) when (ex is ModuleException or TimeoutException or JsonException)
+        {
+            return [];
+        }
     }
 
     private static IResult Reply(ChatReply reply) =>
@@ -139,6 +178,7 @@ public static class Endpoints
         module.Version,
         module.Description,
         module.RunsOn,
+        module.Network,
         Available = available,
         Tools = tools.Select(t => new
         {

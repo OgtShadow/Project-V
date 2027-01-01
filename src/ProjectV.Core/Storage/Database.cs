@@ -4,7 +4,7 @@ using Microsoft.Data.Sqlite;
 
 namespace ProjectV.Core.Storage;
 
-/// <summary>SQLite file with the journal, the undo journal, the grants, the notices, the conversation and the queue.</summary>
+/// <summary>SQLite file with the journal, the undo journal, the grants, the notices, the conversation, the queue and the settings.</summary>
 public sealed class Database
 {
     /// <summary>Each entry upgrades the schema by one version. Never edit an entry that was released, add a new one.</summary>
@@ -76,6 +76,12 @@ public sealed class Database
             place  INTEGER NOT NULL
         );
         """,
+        """
+        CREATE TABLE setting (
+            name  TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+        );
+        """,
     ];
 
     private readonly string _connectionString;
@@ -103,6 +109,19 @@ public sealed class Database
         while (reader.Read())
             rows.Add(read(reader));
         return rows;
+    }
+
+    public string? Setting(string name) =>
+        Query("SELECT value FROM setting WHERE name = $name", row => row.GetString(0), ("$name", name)).SingleOrDefault();
+
+    public void SetSetting(string name, string value) =>
+        Execute("INSERT INTO setting (name, value) VALUES ($name, $value) ON CONFLICT (name) DO UPDATE SET value = $value", ("$name", name), ("$value", value));
+
+    /// <summary>Gives the freed place back to the system. Takes a while with a big file.</summary>
+    public void Shrink()
+    {
+        Execute("VACUUM");
+        Query("PRAGMA wal_checkpoint(TRUNCATE)", _ => 0);
     }
 
     private SqliteConnection Open()

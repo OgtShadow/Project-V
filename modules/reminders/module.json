@@ -6,6 +6,7 @@
   "command": "ProjectV.Modules.Reminders",
   "timeoutSeconds": 10,
   "network": [],
+  "upcoming": "reminders_list",
   "tools": {
     "reminders_list": { "title": "Lista przypomnień", "risk": 0 },
     "reminders_add": { "title": "Przypomnienie: {text}", "risk": 1, "undo": "reminders_restore" },

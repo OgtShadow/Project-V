@@ -118,7 +118,7 @@ V działa w tle. Otwiera się szybkim paskiem, a pełne okno ma kafelki i jeden 
 | 2.8 | Kolejka poleceń w rdzeniu i w oknie, po 2.4 | dwa zadania zlecone z paska wykonują się po kolei, a kolejkę da się zmienić, wstrzymać i wznowić, także po restarcie |
 | 2.9 | Wygoda pisania, po 2.3 | szkic, historia i podpowiadanie końcówki działają w pasku i w czacie bez modelu |
 
-**Stan:** 2.1 [mieści się w progach](architektura.md#próba-szybkiego-paska), do obejrzenia. Zadania 2.2 i 2.11 są napisane, trwa ich próba na docelowym komputerze.
+**Stan:** 2.1 [mieści się w progach](architektura.md#próba-szybkiego-paska), do obejrzenia. 2.2 działa na docelowym komputerze (gałąź `core/quick-bar`), do obejrzenia. 2.3, 2.4, 2.5, 2.8 i 2.10–2.13 są napisane i przechodzą testy, a próby na docelowym komputerze trwają lub czekają w kolejce. 2.9 w toku.
 
 **Zadania modułów** (ustalone 2027-01-01, zakres według [0028](decyzje/0028-moduly-etapu-2.md)). Nie zależą od interfejsu, więc mogą powstawać równolegle z nim. Narzędzia i błędy każdego modułu opisze jego plik w `umiejetnosci/`, zanim powstanie kod.
 
@@ -159,7 +159,7 @@ Dokumenty i ekran. Kolejność wybierzemy na podstawie tego, czego zabraknie w c
 
 ## Warunek dla modułów czytających obcą treść
 
-Pierwszy moduł, który czyta treść dokumentów lub stron, musi przynieść ze sobą regułę „obca treść a stałe zgody” z [architektury](architektura.md). Według obecnego planu będzie to `documents` albo `screen` w etapie 6. Jeśli wcześniej `files` zacznie czytać zawartość plików, warunek dotyczy jego.
+Pierwszy moduł, który czyta treść dokumentów lub stron, musi przynieść ze sobą regułę „obca treść a stałe zgody” z [architektury](architektura.md). Według obecnego planu będzie to `documents` albo `screen` w etapie 6. Warunek dotyczy też wcześniej: modułu `files`, jeśli zacznie czytać zawartość plików, i pierwszego modułu, który wysyła coś w imieniu użytkownika, np. `discord` w etapie 3. Same nazwy plików mogą zawierać ukryte polecenie, a taki moduł pozwoliłby wynieść dane.
 
 ## Największe ryzyka
 

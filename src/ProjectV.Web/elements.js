@@ -24,6 +24,15 @@ receive({
   },
 });
 
+// The look is common to all pages, and the others learn about a change at once.
+const look = () => { document.documentElement.dataset.theme = localStorage.getItem('theme') ?? 'dark'; };
+export function setLook(theme) {
+  localStorage.setItem('theme', theme);
+  look();
+}
+addEventListener('storage', look);
+look();
+
 export const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 /** Text always goes in as text, never as HTML, because the model or a file could have written it. */
@@ -36,6 +45,13 @@ export function element(tag, attributes = {}, ...children) {
   // The core sends null for what is missing, and the browser would write it as a word.
   node.append(...children.filter(child => child !== false && child != null));
   return node;
+}
+
+/** Draws a list again. The button that had the keyboard keeps it, if it is still there (data-key). */
+export function redraw(list, ...rows) {
+  const focused = list.contains(document.activeElement) && document.activeElement.dataset.key;
+  list.replaceChildren(...rows);
+  if (focused) [...list.querySelectorAll('button')].find(node => node.dataset.key === focused)?.focus();
 }
 
 export function drawing(className, size, viewBox, ...paths) {

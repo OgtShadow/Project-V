@@ -5,6 +5,7 @@
   "runsOn": "desktop",
   "command": "ProjectV.Modules.Sample",
   "timeoutSeconds": 2,
+  "upcoming": "sample_read",
   "tools": {
     "sample_echo": { "risk": 0 },
     "sample_environment": { "risk": 0 },

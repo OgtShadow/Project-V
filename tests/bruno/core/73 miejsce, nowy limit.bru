@@ -1,0 +1,20 @@
+meta {
+  name: miejsce, nowy limit
+  type: http
+  seq: 73
+}
+
+put {
+  url: {{coreUrl}}/chat/storage
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "limit": 1073741824 }
+}
+
+assert {
+  res.status: eq 200
+  res.body.limit: eq 1073741824
+}

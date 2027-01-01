@@ -7,10 +7,51 @@
 <link rel="stylesheet" href="elements.css">
 <link rel="stylesheet" href="window.css">
 <div id="tiles">
-  <aside id="side" aria-label="Dzisiaj">
-    <h1>Dzisiaj</h1>
-    <h2>Ostatnio zrobione</h2>
-    <ul id="recent"></ul>
+  <aside id="side" aria-label="Działy">
+    <nav id="sections" aria-label="Działy">
+      <button class="section" data-section="today">Dzisiaj</button>
+      <button class="section" data-section="journal">Dziennik</button>
+      <button class="section" data-section="settings">Ustawienia</button>
+    </nav>
+    <div id="today" class="section-page">
+      <section id="waiting" class="tile" hidden>
+        <h2>Czeka na Ciebie</h2>
+        <div class="row"><span id="waitingFor"></span><button id="showQuestion" class="button button-main">Pokaż</button></div>
+      </section>
+      <section id="coming" class="tile" hidden>
+        <h2>Nadchodzi</h2>
+        <ul id="upcoming" class="list"></ul>
+      </section>
+      <section class="tile">
+        <h2>Ostatnio zrobione</h2>
+        <ul id="recent" class="list"></ul>
+      </section>
+    </div>
+    <div id="journal" class="section-page" hidden>
+      <section class="tile">
+        <h1>Dziennik</h1>
+        <p class="muted">Wszystko, co V zrobił, także odmowy i błędy.</p>
+        <div id="filters" class="buttons"></div>
+        <ul id="entries" class="list"></ul>
+        <button id="more" class="button" hidden>Pokaż starsze</button>
+      </section>
+    </div>
+    <div id="settings" class="section-page" hidden>
+      <section class="tile">
+        <h1>Ustawienia</h1>
+        <h2>Zgody</h2>
+        <p class="muted">O to V już nie pyta. Każde działanie nadal trafia do dziennika.</p>
+        <ul id="grants" class="list"></ul>
+        <h2>Komputer</h2>
+        <ul id="computer" class="list"></ul>
+        <h2>Rozmowa</h2>
+        <ul id="storage" class="list"></ul>
+        <h2>Okno</h2>
+        <ul id="view" class="list"></ul>
+        <h2>Moduły</h2>
+        <ul id="modules" class="list"></ul>
+      </section>
+    </div>
   </aside>
   <div id="divider" class="divider" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Szerokość lewej części" title="Przeciągnij, aby zmienić szerokość. Dwuklik ją przywraca."></div>
   <div id="now">
