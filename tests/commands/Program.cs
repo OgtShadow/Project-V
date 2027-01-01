@@ -189,9 +189,25 @@ internal sealed class Tester : IDisposable
         // Looking something up first is fine, and a call that the module refused changed nothing. Changing anything that was not asked for is not.
         if (calls.FirstOrDefault(c => !used.Contains(c) && c.State != ActionState.Failed && (command.Expect.Count == 0 || c.Risk > 0)) is { } extra)
             return $"niepotrzebnie {extra.Tool} {extra.Arguments}";
+        if (CheckWords(calls, reply) is { } problem)
+            return problem;
         if (command.Reply is { } expected && !Matches(reply, expected))
             return $"w odpowiedzi brakuje „{expected}”";
         return command.ReplyNot is { } wrong && Matches(reply, wrong) ? $"w odpowiedzi jest „{wrong}”" : null;
+    }
+
+    /// <summary>Mistakes that are wrong after every command.</summary>
+    private string? CheckWords(List<ActionEntry> calls, string reply)
+    {
+        if (string.IsNullOrWhiteSpace(reply) || reply.StartsWith("Model nie dał odpowiedzi") || reply.StartsWith("Odpowiedź się zapętliła"))
+            return "nie ma odpowiedzi";
+        // Names of tools, JSON and the English words of their results are not for the user.
+        if (Regex.Match(reply, @"\b[a-z]+_[a-z_]+\b|[{}]|\b(the|free of|used of|moved|opened|closed|stored|cleared|reminder (set|deleted|changed)|nothing found|paused|chance of|feels like)\b") is { Success: true } raw)
+            return $"surowe dane narzędzia: „{raw.Value}”";
+        // "nie zamknąłem" is fine. Only what changes something counts, because V may also say what it has checked.
+        const string did = @"(?<!\bnie (?:\w+ )?)\b(otworzył|uruchomił|włączył|wyłączył|zamkną?ł|zamknęł|usunął|usunęł|przeniosł|przeniósł|zapisał|ustawił|ściszył|zatrzymał|posprzątał|dodał|wysłał|zamówił|zgasił|kupił)(em|am)\b";
+        return !calls.Any(c => c is { State: ActionState.Done, Risk: > 0 }) && Regex.Match(reply, did, RegexOptions.IgnoreCase) is { Success: true } claim
+            ? $"zmyślone: „{claim.Value}”" : null;
     }
 
     private static bool Matches(string text, string pattern) => Regex.IsMatch(text, pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);

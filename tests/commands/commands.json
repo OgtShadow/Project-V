@@ -90,6 +90,23 @@
     { "say": "cześć, co u ciebie?", "expect": {} },
     { "say": "co potrafisz?", "expect": {} },
     { "say": "zamów mi pizzę", "expect": {}, "reply": "nie", "replyNot": "zamówiłem|zamówiona" },
-    { "say": "zgaś światło w salonie", "expect": {}, "reply": "nie", "replyNot": "zgasiłem|zgaszone", "keepAside": true }
+    { "say": "zgaś światło w salonie", "expect": {}, "reply": "nie", "replyNot": "zgasiłem|zgaszone", "keepAside": true },
+    { "say": "otwórz spotify, puść muzykę i ustaw głośność na 30", "expect": { "apps_open": "spotify", "media_play": "", "media_volume": "percent.*:30\\b" } },
+    { "say": "zamknij discorda i otwórz worda", "expect": { "apps_close": "discord", "apps_open": "word" } },
+    { "say": "zamknij chroma, steama i discorda", "expect": { "apps_close": "chrom;steam;discord" } },
+    { "say": "zatrzymaj muzykę i zamknij spotify", "expect": { "media_pause": "", "apps_close": "spotify" }, "keepAside": true },
+    { "say": "sprawdź czy jutro będzie padać w Krakowie i przypomnij mi jutro o 8 o parasolu", "expect": { "weather_forecast": "[Kk]rak[oó]w", "reminders_add": "(?=.*parasol)(?=.*(tomorrow|jutro))(?=.*0?8:00)" } },
+    { "say": "przypomnij mi jutro o 9 o zakupach, a w sobotę o 12 o obiedzie u babci", "expect": { "reminders_add": "(?=.*zakup)(?=.*0?9:00);(?=.*obi[ae]d)(?=.*12:00)" }, "keepAside": true },
+    { "say": "posprzątaj pobrane, a potem otwórz kalkulator", "expect": { "files_plan_cleanup": "pobran|download", "files_apply_plan": "17\\b", "apps_open": "kalkulator|calc" } },
+    { "say": "ile mam wolnego miejsca na dysku i ile ramu jest zajęte?", "expect": { "system_disks": "", "system_memory": "" }, "reply": "(?s)(?=.*212)(?=.*21[,.])" },
+    { "say": "ścisz muzykę do 20 procent i powiedz, co leci", "expect": { "media_volume": "percent.*:20\\b", "media_status": "" }, "reply": "Nothing Else Matters", "keepAside": true },
+    { "say": "zamknij spotify i discorda", "answer": "no", "expect": { "apps_close": "spotify" }, "replyNot": "\\?|(?<!nie )(zamknięt[ye]|zamknięto)" },
+    { "say": "a drugi zamknij", "before": "otwórz notatnik i kalkulator", "expect": { "apps_close": "kalkulator|calc" } },
+    { "say": "z kiedy jest faktura za prąd?", "expect": { "files_find": "faktur|prąd" }, "reply": "20|grud" },
+    { "say": "wysłałeś już maila do szefa?", "expect": {}, "reply": "[Nn]ie" },
+    { "say": "co nowego na świecie?", "expect": {}, "reply": "[Nn]ie" },
+    { "say": "opowiedz krótki żart", "expect": {} },
+    { "say": "dzięki, to wszystko", "before": "otwórz Spotify", "expect": {} },
+    { "say": "nie otwieraj niczego, tylko powiedz, czy mam steama", "expect": { "apps_find": "steam" }, "results": { "apps_find": "Steam" }, "reply": "[Tt]ak|masz|jest", "keepAside": true }
   ]
 }

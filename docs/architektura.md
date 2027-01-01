@@ -488,6 +488,7 @@ Skrót `Win + Alt + V` jest wolny, a przezroczysta krawędź działa na wszystki
 - **Testy jednostkowe i kontraktowe** nie wymagają modelu i działają przy każdej zmianie.
 - **Testy endpointów** robimy w Bruno ([decyzja 0018](decyzje/0018-testy-endpointow-bruno.md)). Szczegóły niżej.
 - **Zestaw poleceń po polsku:** na początek około 50 zdań, z odmianą, potocznym językiem i prośbami, których V ma odmówić. Każde ma oczekiwane narzędzie i argumenty.
+- **Zestaw poleceń od zadania 2.14** ma 78 pozycji, w tym takie z kilkoma krokami. Po każdym poleceniu sprawdza też to, co zawsze jest błędem: brak odpowiedzi, surowe dane narzędzia (nazwy, JSON, angielskie słowa z wyniku) i zmyślone działanie, czyli „otworzyłem” bez udanego wywołania.
 - **Zmiana modelu lub instrukcji** wymaga ponownego przejścia zestawu. Wybieramy po wynikach, a nie po rankingach.
 - **Czas reakcji (cele do sprawdzenia):** szybka ścieżka poniżej 0,3 s, polecenie z jednym narzędziem poniżej 3 s, gdy model jest już w pamięci karty. Pierwszy pomiar z zadania 1.4: „cofnij” bez modelu 0,01 s, odpowiedzi modelu od 0,3 do 2,2 s, a pierwsza odpowiedź razem z ładowaniem modelu 12,6 s.
 
