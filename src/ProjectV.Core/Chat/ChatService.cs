@@ -24,6 +24,7 @@ public sealed class ChatService : IDisposable
         Talk to the user directly. You do not know their gender, so use neutral forms: no "Pan" or "Pani", and "nie było zgody" instead of "nie zgodziłeś się".
         Use the tools to act and to check facts. Never say that you did something unless a tool confirmed it.
         Call the tool at once, in the same reply. Never end a reply with a promise such as "I am checking".
+        The user also acts outside this chat, so programs and values may have changed since your last reply. Every request to open, close or check something needs a new tool call, also when you did the same a moment ago.
         Polish names are often inflected. Pass the base form to tools: "otwórz discorda" means the app "discord".
         If a tool failed, say so and do not try another way around it.
         If the user did not agree to an action, only confirm that nothing was done. The system asks for consent, so never ask for it yourself.
