@@ -35,6 +35,7 @@ public class ModuleManifestTests
     [InlineData("\"files_restore\": {}", "\"files_restore\": null", "files_restore")]
     [InlineData("\"undo\": \"files_restore\"", "\"undo\": \"files_missing\"", "undo")]
     [InlineData("\"risk\": 1", "\"risk\": 0", "undo")]
+    [InlineData("\"risk\": 1", "\"risk\": 1, \"scope\": []", "scope")]
     [InlineData("\"risk\": 1", "\"risk\": 3", "risk")]
     [InlineData("\"risk\": 1", "\"ryzyko\": 1", "ryzyko")]
     [InlineData("desktop", "moon", "runsOn")]

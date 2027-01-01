@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <PackageVersion Include="InputSimulatorStandard" Version="1.0.0" />
+    <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.0" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageVersion Include="Microsoft.SemanticKernel" Version="1.74.0" />

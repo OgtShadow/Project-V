@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using ProjectV.ModuleSdk;
 
@@ -25,5 +26,29 @@ public static class SampleTools
     {
         Environment.Exit(1);
         return "";
+    }
+
+    // The value is kept in a file, so it survives a restart of the module.
+    private static string ValueFile => Path.Combine(AppContext.BaseDirectory, "value.txt");
+
+    [McpServerTool(Name = "sample_read"), Description("Returns the stored value.")]
+    public static string Read() => File.Exists(ValueFile) ? File.ReadAllText(ValueFile) : "";
+
+    [McpServerTool(Name = "sample_set"), Description("Stores a value. Can be undone.")]
+    public static CallToolResult Set(string value)
+    {
+        var previous = Read();
+        File.WriteAllText(ValueFile, value);
+        return ToolResult.Undoable($"Stored {value}.", new { previous, current = value });
+    }
+
+    [McpServerTool(Name = "sample_restore"), Description("Restores the previous value, unless it has changed since.")]
+    public static CallToolResult Restore(string previous, string current)
+    {
+        if (Read() != current)
+            return ToolResult.Error("The value has changed since, so it was left as it is.");
+
+        File.WriteAllText(ValueFile, previous);
+        return ToolResult.Success($"Restored {previous}.");
     }
 }

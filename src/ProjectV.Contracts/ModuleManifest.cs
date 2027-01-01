@@ -8,9 +8,14 @@ namespace ProjectV.Contracts;
 public enum RunsOn { Core, Desktop }
 
 /// <summary>Risk 0: read only, 1: reversible, 2: irreversible or affecting many things. No value means 2.</summary>
-public sealed record ToolManifest(int Risk = ToolManifest.HighestRisk, string? Undo = null)
+/// <param name="Undo">Tool of the same module that reverses this one.</param>
+/// <param name="Scope">Arguments that limit a standing grant, e.g. "folder". No value means all arguments.</param>
+public sealed record ToolManifest(int Risk = ToolManifest.HighestRisk, string? Undo = null, IReadOnlyList<string>? Scope = null)
 {
     public const int HighestRisk = 2;
+
+    /// <summary>Key in the result metadata where a tool puts the arguments for its undo tool.</summary>
+    public const string UndoMetadataKey = "projectv/undo";
 }
 
 /// <summary>Content of module.json. Parse reports every problem at once, so the author fixes them in one go.</summary>
@@ -102,6 +107,9 @@ public sealed partial record ModuleManifest
 
             if (settings.Risk is < 0 or > ToolManifest.HighestRisk)
                 yield return $"narzędzie „{tool}”: risk musi być od 0 do {ToolManifest.HighestRisk}";
+
+            if (settings.Scope is { Count: 0 })
+                yield return $"narzędzie „{tool}”: scope nie może być puste, bo zgoda objęłaby każde wywołanie";
 
             if (settings.Undo is null)
                 continue;
