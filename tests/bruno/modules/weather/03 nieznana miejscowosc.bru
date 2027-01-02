@@ -1,0 +1,20 @@
+meta {
+  name: nieznana miejscowosc
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{coreUrl}}/tools/weather_now
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "place": "Nibylandia Dolna Wielka" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.state: eq failed
+}

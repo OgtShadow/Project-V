@@ -70,7 +70,7 @@ Każdy moduł jest osobnym procesem z jawnym kontraktem w protokole MCP. Ten sam
 | Komponent | Odpowiedzialność |
 |---|---|
 | **Węzeł V** | łączy komputer z rdzeniem i uruchamia moduły pulpitu |
-| **Klienci** | konsola, szybki pasek i okno z ikoną w zasobniku, głos. Część węzła, tylko wejście i wyjście |
+| **Klienci** | konsola, szybki pasek i okno z ikoną w zasobniku, głos. Programy w Windows, tylko wejście i wyjście |
 | **Orkiestrator** | prowadzi rozmowę, wybiera ścieżkę, wywołuje narzędzia |
 | **Szybka ścieżka** | rozpoznaje częste polecenia i rutyny bez modelu |
 | **Strażnik i zgody** | sprawdza poziom ryzyka i stałe zgody, w razie potrzeby pyta |
@@ -203,8 +203,8 @@ Ustalone: V nie pyta o zgodę na zwykłe połączenia, np. sprawdzenie pogody. Z
 
 - **Poziom zapisuje się w `module.json`, a nie ustala go model ani serwer MCP.** Plik przechodzi przegląd w pull requeście, a użytkownik może poziom zmienić w swojej konfiguracji. Narzędzie bez poziomu dostaje 2. Prototyp ufa dziś oznaczeniu „tylko odczyt” podawanemu przez serwer, więc zmieniamy to w etapie 1.
 - **Zgoda dotyczy dokładnie pokazanego działania.** Jeśli od podglądu zmieniły się argumenty, V pyta ponownie.
-- **Obca treść a stałe zgody.** Gdy model czyta treść dokumentu lub strony, może tam trafić na ukryte polecenie. W takim zadaniu stała zgoda na pojedyncze narzędzie nie działa i V pyta. Nie dotyczy to rutyn, które mają ustalone kroki, ani prostych danych, takich jak pogoda. Regułę zbudujemy razem z pierwszym modułem, który czyta taką treść, bo w etapie 1 żaden tego nie robi.
-- **Foldery z listy.** Moduł plików działa tylko w dozwolonych folderach: Pobrane i OneDrive ([0028](decyzje/0028-moduly-etapu-2.md)). Usuwanie oznacza Kosz.
+- **Obca treść a stałe zgody.** Gdy model czyta treść dokumentu lub strony, może tam trafić na ukryte polecenie. W takim zadaniu stała zgoda na pojedyncze narzędzie nie działa i V pyta. Nie dotyczy to rutyn, które mają ustalone kroki, ani prostych danych, takich jak pogoda. Regułę zbudujemy razem z pierwszym modułem, który czyta taką treść, bo w etapach 1 i 2 żaden tego nie robi. Nazwy plików też są obcym tekstem, ale ryzyko jest małe: moduł `files` niczego nie usuwa ani nie wysyła, wykonuje tylko pokazany plan i da się go cofnąć. Zanim jednak dojdzie moduł, który wysyła coś na zewnątrz, reguła musi już działać.
+- **Foldery z listy.** Moduł plików działa tylko w dozwolonych folderach: Pobrane i OneDrive ([0028](decyzje/0028-moduly-etapu-2.md)). Na razie niczego nie usuwa, nawet do Kosza.
 - **Bez uprawnień administratora.** Węzeł i moduły działają na zwykłym koncie, a kontener rdzenia bez uprawnień roota.
 
 ## 4. Moduły
@@ -237,15 +237,18 @@ tests/bruno/modules/<nazwa>/    zapytania do narzędzi modułu
   "description": "Wyszukiwanie i porządkowanie plików",
   "runsOn": "desktop",
   "command": "ProjectV.Modules.Files",
-  "timeoutSeconds": 30,
+  "timeoutSeconds": 300,
   "network": [],
-  "uses": [],
-  "folders": ["%USERPROFILE%\\Downloads"],
+  "folders": ["Pobrane", "OneDrive"],
   "tools": {
-    "files_find": { "risk": 0 },
-    "files_plan_cleanup": { "risk": 0 },
-    "files_apply_plan": { "risk": 2, "undo": "files_undo_plan", "scope": ["folder"] },
-    "files_undo_plan": { "risk": 1 }
+    "files_find": { "risk": 0, "title": "Szukanie plików: {name}" },
+    "files_plan_cleanup": { "risk": 0, "title": "Plan porządków w folderze {folder}" },
+    "files_show_plan": { "risk": 0, "title": "Pokazanie planu" },
+    "files_apply_plan": {
+      "risk": 2, "title": "Przeniesienie plików z folderu {folder}", "button": "Przenieś",
+      "preview": "files_show_plan", "undo": "files_undo_plan", "scope": ["folder"]
+    },
+    "files_undo_plan": { "risk": 1, "title": "Przywrócenie plików z planu nr {plan}" }
   }
 }
 ```
@@ -254,6 +257,15 @@ tests/bruno/modules/<nazwa>/    zapytania do narzędzi modułu
 - Nieznane pole jest błędem, więc literówka nie zamieni się po cichu w wartość domyślną.
 - `runsOn` ma wartość `core` (kontener rdzenia) albo `desktop` (węzeł w Windows). Domyślnie `core`, bo taki moduł łatwiej wdrożyć.
 - `network` to lista adresów, z którymi moduł się łączy, np. `["api.example.org"]`.
+- Od etapu 2 narzędzie ma też opis dla użytkownika. Przykład wyżej jest skrócony, a całość jest w `modules/files/module.json`:
+  - `title`: polski opis, także z parametrami. Zapis `{change:+}` pokazuje liczbę ze znakiem, np. „+20”. Testy kontraktu go wymagają.
+  - `button`: napis na przycisku zgody, tylko dla poziomu 2.
+  - `preview`: narzędzie poziomu 0, którego tekst pokazuje pytanie o zgodę. Plan opisuje więc moduł, a nie model, i model nie może go przekręcić.
+- `phrases` (etap 2, opcjonalne, tylko przy narzędziach, które coś robią) to gotowe zdania z argumentami, np. `"ciszej": { "change": -20 }`. To **szybka ścieżka**: takie zdanie, napisane słowo w słowo, V wykonuje od razu, bez modelu. Zgoda, dziennik i cofanie działają bez zmian.
+  - Jeden argument może pochodzić ze zdania: `"głośność {percent}"`. Liczba działa zawsze, a dowolny tekst, np. `"zamknij {name}"`, dopiero wtedy, gdy model nie odpowiada, bo model lepiej rozumie odmianę i złożone polecenia.
+  - Zdanie z kilkoma czynnościami („i”, „potem”, przecinek) zawsze czeka na model. Gdy gotowe zdanie się nie uda, np. Spotify jest zamknięte, próbuje jeszcze model.
+  - W pamięci rozmowy zostaje wywołanie narzędzia, więc model wie, co się stało.
+- `upcoming` (etap 2, opcjonalne) wskazuje narzędzie poziomu 0 bez parametrów, które razem z tekstem zwraca listę „co i kiedy” (`ToolResult.WithUpcoming`). Dział „Dzisiaj” pokazuje ją jako „Nadchodzi”. Rdzeń nie wie więc nic o przypomnieniach, a kalendarz w przyszłości dołączy tak samo.
 - `undo` wskazuje narzędzie tego samego modułu. Po działaniu, także przerwanym w połowie, moduł zwraca w metadanych wyniku (`projectv/undo`) argumenty potrzebne do cofnięcia. Trafiają one do dziennika cofania, a model ich nie widzi. Moduł, który zmienia wiele rzeczy naraz, zapisuje dane do cofnięcia przed każdą zmianą, więc po awarii w połowie da się odwrócić to, co już zrobił.
 - **Propozycja:** `scope` to opcjonalna lista argumentów, które ograniczają stałą zgodę, np. `["folder"]`. Bez tego pola, albo gdy w wywołaniu brakuje takiego argumentu, zgoda obejmuje tylko wywołanie z identycznymi argumentami. Moduł sam sprawdza, czy reszta argumentów mieści się w zakresie, np. czy plan 17 dotyczy tego folderu. Pusta lista jest błędem.
 - Para `files_plan_cleanup` i `files_apply_plan` to wzorzec dla większych zmian. Pierwsze narzędzie tylko liczy i zwraca identyfikator planu, drugie wykonuje dokładnie ten plan. Model nie przepisuje listy 84 plików, więc nie może się w niej pomylić.
@@ -305,10 +317,11 @@ Baza SQLite leży w nazwanym wolumenie Dockera `core_data`, czyli poza repozytor
 
 | Tabela | Najważniejsze pola |
 |---|---|
-| `message` (etap 2) | rozmowa, autor, treść, czas |
+| `message` (etap 2) | numer, rodzaj (użytkownik, V, streszczenie, nowy temat), treść, czas, to, co pamięta model (z użyciem narzędzi), tokeny, zakres streszczenia, rozmiar |
 | `action` | identyfikator korelacji, źródło, narzędzie, argumenty, poziom, decyzja, wynik |
 | `undo_entry` | działanie, którego dotyczy, narzędzie i argumenty cofnięcia, grupa, stan: dostępne, cofnięte, nieaktualne |
 | `grant` | zadanie, zakres, kiedy nadano, czy odwołano |
+| `notice` (etap 2) | powiadomienie modułu, treść, przycisk, czy je zamknięto |
 | `task_queue` (etap 2, **Propozycja**) | polecenie, kolejność, stan: czeka, w toku, zakończone, pominięte; czas dodania |
 | `memory` | treść, skąd pochodzi, kiedy zapisano |
 | `schedule` | termin lub reguła, działanie, ostatnie wykonanie |
@@ -333,13 +346,10 @@ Nagrań głosu nie zapisujemy. W ustawieniach jest limit miejsca na zapisy, a po
 Ustalone zasady limitu:
 
 - Na start 1 GB.
-- Samo usuwa się tylko to, co jest czatem. Zgody, pamięć, rutyny i wszystkie inne dane usuwa wyłącznie użytkownik.
+- Samo usuwa się tylko to, co jest czatem. Najstarsze wiadomości znikają po cichu, bez uprzedzania. Nie są już w kontekście, więc rozmowa na tym nie traci.
+- Zgody, pamięć, rutyny i wszystkie inne dane usuwa wyłącznie użytkownik. Limit nie obejmuje więc dzienników.
 
-**Propozycja szczegółów:**
-
-- Limit dotyczy czatu, a pierwsze znikają najstarsze wiadomości. Ustawienia pokazują, ile zajęto, a przy 90% V uprzedza.
-- Dzienniki nie wliczają się do limitu. Ustawienia pokazują ich rozmiar osobno, a użytkownik może usunąć starsze wpisy.
-- Usunięcie samych wierszy nie zmniejsza pliku SQLite, więc V po porządkach oddaje miejsce systemowi.
+**Propozycja:** po osiągnięciu limitu znika naraz najstarsze 5% wiadomości. SQLite używa zwolnionego miejsca ponownie, więc plik dalej nie rośnie. Miejsce wraca do systemu dopiero wtedy, gdy użytkownik zmniejszy limit tak, że coś trzeba usunąć. Limit mierzy teksty rozmowy, więc plik na dysku może być trochę większy.
 
 ## 6. Wdrożenie
 
@@ -464,11 +474,25 @@ Ustalone: V budzi zwrot, np. „hej V”, a pracę zaczyna dopiero po rozpoznani
 
 **Propozycja:** dwa etapy. Lekki model stale czeka na zwrot, a po nim mowa na tekst zapisuje kilka sekund. Gdy w tekście nie ma zwrotu albo polecenia, V po cichu wraca do czekania i niczego nie zapisuje. Wtedy pierwszy etap może być czuły, a pomyłki odsiewa drugi. Próba przed etapem 4: 50 wywołań każdego zwrotu i kilka godzin zwykłych rozmów oraz filmów w tle. Cel to co najmniej 90% wykrytych i najwyżej jedna fałszywa reakcja dziennie.
 
+### Próba szybkiego paska
+
+Zmierzone w zadaniu 2.1 na docelowym komputerze: Windows 11, WebView2 Runtime 159, trzy ekrany 1920×1080, z czego jeden w skali 150%.
+
+| Co | Wynik |
+|---|---|
+| Otwarcie od odebrania skrótu do narysowania paska (próg 300 ms) | mediana 24 ms, najwolniej 27 ms z 20 prób, pierwsze 183 ms, po 5 minutach przerwy 19 ms |
+| Animacja podczas pisania | 144 klatki na sekundę, najdłuższa przerwa 7,2 ms |
+| Pamięć | 141 MB po starcie w ukryciu, 193 MB w ukryciu po 5 minutach, 221 MB po otwarciu |
+| Start w tle | 447 ms |
+
+Skrót `Win + Alt + V` jest wolny, a przezroczysta krawędź działa na wszystkich ekranach. Wystarcza zwykłe okno Windows Forms z WebView2, bez WPF. Do sprawdzenia ręcznie zostają: prawdziwe naciśnięcie skrótu, pasek nad innymi programami i grami oraz dłuższa przerwa. Na białym tle krawędź wygląda szaro, co poprawi zadanie 2.2.
+
 ## 8. Testy i jakość
 
 - **Testy jednostkowe i kontraktowe** nie wymagają modelu i działają przy każdej zmianie.
 - **Testy endpointów** robimy w Bruno ([decyzja 0018](decyzje/0018-testy-endpointow-bruno.md)). Szczegóły niżej.
 - **Zestaw poleceń po polsku:** na początek około 50 zdań, z odmianą, potocznym językiem i prośbami, których V ma odmówić. Każde ma oczekiwane narzędzie i argumenty.
+- **Zestaw poleceń od zadania 2.14** ma 78 pozycji, w tym takie z kilkoma krokami. Po każdym poleceniu sprawdza też to, co zawsze jest błędem: brak odpowiedzi, surowe dane narzędzia (nazwy, JSON, angielskie słowa z wyniku) i zmyślone działanie, czyli „otworzyłem” bez udanego wywołania.
 - **Zmiana modelu lub instrukcji** wymaga ponownego przejścia zestawu. Wybieramy po wynikach, a nie po rankingach.
 - **Czas reakcji (cele do sprawdzenia):** szybka ścieżka poniżej 0,3 s, polecenie z jednym narzędziem poniżej 3 s, gdy model jest już w pamięci karty. Pierwszy pomiar z zadania 1.4: „cofnij” bez modelu 0,01 s, odpowiedzi modelu od 0,3 do 2,2 s, a pierwsza odpowiedź razem z ładowaniem modelu 12,6 s.
 
@@ -489,17 +513,31 @@ Jedna kolekcja leży w `tests/bruno/`. Otwiera się ją w aplikacji Bruno, a te 
 | `GET /modules` | moduły, ich narzędzia i błędy wczytywania |
 | `POST /tools/{nazwa}` | wywołanie narzędzia bez modelu: `200` z wynikiem albo `202` z identyfikatorem działania, które czeka na zgodę |
 | `POST /actions/{id}/decision` | odpowiedź użytkownika: `once`, `always` albo `no`; po zgodzie zwraca wynik wykonanego działania |
-| `GET /actions`, `GET /actions/{id}` | dziennik działań oraz stan i wynik jednego działania |
+| `GET /actions`, `GET /actions/{id}` | dziennik działań oraz stan i wynik jednego działania; od etapu 2 także `before` (starsze niż podane działanie), `undoable=true` i pole `undo` |
 | `GET /undo`, `POST /undo/{id}` | dziennik cofania i cofnięcie |
+| `POST /undo/groups/{id}` (etap 2) | cofa razem wszystko, co zrobiono w jednej odpowiedzi |
 | `GET /grants`, `DELETE /grants/{id}` | stałe zgody i ich odwołanie |
-| `POST /chat` | wiadomość do V: `message` i `conversationId` (bez niego zaczyna się nowa rozmowa) |
-| `GET /chat/{conversationId}` | czeka na następne pytanie o zgodę albo odpowiedź |
+| `POST /chat` | wiadomość do V: `message` |
+| `GET /chat` | czeka na następne pytanie o zgodę albo odpowiedź |
+| `POST /chat/stop` (etap 2) | przerywa bieżącą odpowiedź lub zadanie; `409`, gdy V nic nie robi |
+| `GET /chat/context` (etap 2) | zajęta i cała pojemność kontekstu |
+| `GET /chat/commands` (etap 2) | lista komend po `/` |
+| `GET /chat/steps` (etap 2) | kroki najnowszego polecenia; `204`, gdy jeszcze żadnego nie było |
+| `GET /queue`, `POST /queue` (etap 2) | kolejka i dodanie polecenia; okno wysyła tędy polecenia, a `/chat` zostaje dla konsoli |
+| `DELETE /queue/{nr}`, `POST /queue/{nr}/move` (etap 2) | usunięcie polecenia i zmiana kolejności |
+| `POST /queue/pause`, `POST /queue/resume` (etap 2) | wstrzymanie i wznowienie |
+| `GET /messages` (etap 2) | starsze wiadomości i wyszukiwanie: `before`, `count`, `search`, `kind` (`kind=User` daje historię poleceń do podpowiedzi) |
+| `GET /upcoming` (etap 2) | co nadchodzi, zebrane z modułów, które to zgłaszają |
+| `GET /chat/storage`, `PUT /chat/storage` (etap 2) | miejsce zajęte przez rozmowę i limit w bajtach, od 50 MB do 100 GB |
+| `GET /card`, `POST /card/release` (etap 2) | czy model zajmuje kartę graficzną i jej zwolnienie |
+| `GET /notices` (etap 2) | powiadomienia, których użytkownik jeszcze nie zamknął |
+| `POST /notices/{id}/seen` (etap 2) | oznacza powiadomienie jako zamknięte |
 
 Wszystkie poza `/health` wymagają tokenu i działają tylko na `127.0.0.1`. **Propozycja, zgoda przez HTTP.** Działanie poziomu 2 bez stałej zgody czeka 5 minut, a potem wygasa jako odrzucone. Odpowiedź dotyczy dokładnie tego działania i tych argumentów. Druga odpowiedź na to samo działanie dostaje `409`. Zgodę może przysłać tylko klient z tokenem: model nie ma do tego narzędzia, a moduły nie dostają tokenu. Dzięki temu Bruno sprawdza całą ścieżkę: pytanie, zgodę jednorazową, stałą, odmowę i wygaśnięcie.
 
-**Propozycja, rozmowa przez HTTP.** `POST /chat` zwraca `200` z odpowiedzią albo `202` z pytaniem o zgodę: identyfikator działania, narzędzie, argumenty i to, co obejmie „zawsze”. Klient odpowiada przez `POST /actions/{id}/decision`, a potem woła `GET /chat/{conversationId}`. `409` oznacza, że V jeszcze odpowiada, a `204`, że nic nie czeka. Pole `modelAvailable` mówi, czy model odpowiedział.
+**Propozycja, rozmowa przez HTTP.** `POST /chat` zwraca `200` z odpowiedzią albo `202` z pytaniem o zgodę: identyfikator działania, narzędzie, argumenty i to, co obejmie „zawsze”. Klient odpowiada przez `POST /actions/{id}/decision`, a potem woła `GET /chat`. Rozmowa jest jedna, więc nie ma identyfikatora. `409` oznacza, że V jeszcze odpowiada, a `204`, że nic nie czeka. Pole `modelAvailable` mówi, czy model odpowiedział.
 
-**Propozycja, polecenia bez modelu.** Rdzeń sam obsługuje: „cofnij” (ostatnie działanie), „cofnij wszystko” (wszystko, co zrobiono dla ostatniej wiadomości), „pokaż zgody” i „odwołaj zgodę 1”. Model nie może ich wywołać.
+**Propozycja, polecenia bez modelu.** Zdania z modułów opisuje [szybka ścieżka](#plik-modulejson). Rdzeń sam obsługuje też pytanie „która godzina?” oraz: „cofnij” (ostatnie działanie), „cofnij wszystko” (wszystko, co zrobiono dla ostatniej wiadomości), „pokaż zgody” i „odwołaj zgodę 1”. Model nie może ich wywołać.
 
 Stałe połączenie węzła z rdzeniem sprawdzają testy w kodzie, a nie Bruno.
 
@@ -507,13 +545,23 @@ Stałe połączenie węzła z rdzeniem sprawdzają testy w kodzie, a nie Bruno.
 
 **Propozycja, etap 2.** Potrzebuje ich [interfejs](interfejs.md), a etapu 1 nie wstrzymują.
 
-- **Wiadomości od rdzenia:** postęp, pytanie o zgodę, przypomnienie i zmiana stanu idą istniejącym połączeniem węzła z rdzeniem. Nowy port nie jest potrzebny.
+- **Wiadomości od rdzenia:** postęp, pytanie o zgodę, przypomnienie i zmiana stanu idą stałym połączeniem okna z rdzeniem, na tym samym porcie i z tym samym tokenem. Okno ma własne połączenie `/events`, bo działa osobno od węzła. Mówi w nim tylko rdzeń, a okno odpowiada przez HTTP.
+- **Powiadomienia modułów:** moduł w rdzeniu może odezwać się pierwszy. Powiadomienie czeka w rdzeniu, aż użytkownik je zamknie, więc przypomnienie nie ginie przy wyłączonym oknie. Przycisk pod nim wywołuje tylko narzędzia tego samego modułu, przez strażnika i dziennik. Widać jedno naraz, a odpowiedzi i pytania o zgodę mają pierwszeństwo. Moduły w Windows jeszcze tego nie potrafią: dojdzie to z pierwszym, który będzie tego potrzebował.
+- **Dane modułu:** każdy moduł ma własny folder.
+- **Czas:** strefę ustawia `PROJECTV_TIMEZONE` w `.env`, domyślnie `Europe/Warsaw`. Model nie liczy dat: przekazuje słowa, np. „jutro”, a termin wylicza moduł.
 - **Historia:** wczytywanie starszych wiadomości i wyszukiwanie w nich. Usunięcie wiadomości nie usuwa wpisów z dziennika.
-- **Kontekst:** ile go zajęto i kiedy powstało streszczenie. Czekające pytania i kroki w toku trzyma rdzeń, więc streszczenie ich nie gubi.
-- **Zadanie z wielu kroków:** lista kroków, postęp i zatrzymanie po bieżącym kroku.
+- **Odmowa:** liczy się tylko dla swojej wiadomości. W pamięci modelu zastępuje ją krótka notatka, co zrobiono, a na co nie było zgody, bo model potrafił powtórzyć dawne „nie było zgody” zamiast zapytać jeszcze raz. Użytkownik widzi rozmowę bez zmian.
+- **Kontekst:** ile go zajęto i kiedy powstało streszczenie. Powyżej 80% V streszcza po odpowiedzi, a 4 ostatnie wymiany zostają dosłownie. Próg może się zmienić po pomiarze. Czekające pytania i kroki w toku trzyma rdzeń, więc streszczenie ich nie gubi.
+- **Zadanie z wielu kroków:** lista kroków, postęp i zatrzymanie po bieżącym kroku. Krok jest w toku, czeka na zgodę, zrobiony, nieudany albo bez zgody. Łącznej liczby kroków nie widać, bo model wybiera następny dopiero po poprzednim. Kroki są w pamięci rdzenia, a trwały ślad ma dziennik. „Zatrzymaj” kończy też zwykłą odpowiedź. Czekające pytanie liczy się wtedy jako odmowa, a V mówi, co już zrobiono.
 - **Kolejka poleceń:** działa według ustalonych zasad ([0027](decyzje/0027-kolejka-i-wygoda-pisania.md)). Propozycją jest sposób wykonania: trzyma ją rdzeń w SQLite i wykonuje jedno zadanie naraz. Okno może ją odczytać, zmienić kolejność, usunąć polecenie, wstrzymać ją i wznowić. Po restarcie jest wstrzymana, a zadanie przerwane w połowie nie rusza samo od nowa, bo część kroków mogła się już wykonać. Zgoda jednorazowa nigdy nie obejmuje całej kolejki.
-- **Zgoda z wyprzedzeniem (Propozycja):** przy dodawaniu zadania rdzeń przygotowuje plan i zapisuje jego skrót razem ze zgodą. Przed startem układa plan ponownie. Zgodny skrót oznacza start, a inny nowe pytanie. Gdy planu nie da się ułożyć wcześniej, bo następny krok zależy od wyniku poprzedniego, V pyta dopiero w trakcie. Taka zgoda nie wygasa po 5 minutach, lecz znika razem z zadaniem.
-- **Kształt wyniku:** moduł może oznaczyć wynik jako tekst, listę, plan do zatwierdzenia albo listę kroków. Oznaczenie trafia do metadanych wyniku (`projectv/view`), tak jak dane do cofnięcia. Brak lub nieznana wartość oznacza tekst, więc moduły z etapu 1 działają bez zmian.
+- **Zgoda z wyprzedzeniem (Propozycja techniczna):** gdy V jest zajęty, rdzeń przy dodawaniu polecenia układa plan na próbę. Wolny V zaczyna od razu, więc planu nie potrzebuje. Model dostaje polecenie, odczyty działają naprawdę, a działania poziomu 1 i 2 są tylko zapisywane.
+  - **Zgoda:** V pyta o zapisane działania, które jej wymagają. Przy wykonaniu zgoda obowiązuje tylko wtedy, gdy narzędzie, zakres i odcisk planu są takie same. W innym razie V pyta ponownie.
+  - **Odcisk planu:** moduł liczy go z pełnego planu, bo numer planu za każdym razem jest inny, a podgląd pokazuje tylko liczby i przykłady. Narzędzie bez odcisku porównuje się po wszystkich argumentach i tekście podglądu.
+  - **Krótkie polecenie:** samo pytanie albo jedno działanie poziomu 0 lub 1. Wykonuje się od razu, a gdy próba dała już odpowiedź, V jej używa i nie pyta modelu drugi raz. Działanie poziomu 1 potwierdza rdzeń własnymi słowami („Zrobione: …”), bo model odpowiadał, zanim cokolwiek się stało.
+  - **Gdy planu nie da się ułożyć do końca**, bo następny krok zależy od wyniku poprzedniego, V pyta o to, co już wie, a o resztę dopiero w trakcie.
+  - **Ważność:** taka zgoda działa raz, nie wygasa po 5 minutach i znika razem z zadaniem albo przy restarcie. Próba nie trafia do rozmowy. W dzienniku są tylko jej odczyty, ze źródłem „plan”, bo naprawdę się odbyły. Gdy próba się nie uda, V zapyta przy starcie zadania.
+  - **Koszt:** drugie przejście modelu, kilka sekund. Gdy model pracuje nad innym zadaniem, próba czeka na jego wolną chwilę.
+- **Kształt wyniku:** ustalone są cztery. Moduł głównie wykonuje zadania, więc przed zadaniem pokazuje plan do zatwierdzenia, w trakcie listę kroków, a na końcu tekst albo listę. **Propozycja:** oznaczenie trafia do metadanych wyniku (`projectv/view`), tak jak dane do cofnięcia. Brak lub nieznana wartość oznacza tekst, więc moduły z etapu 1 działają bez zmian.
 
 ## 9. Struktura repozytorium
 
@@ -565,6 +613,14 @@ Project-V/
     ├── new-module.ps1            tworzy szkielet modułu
     └── dev.ps1                   tworzy .env z losowym tokenem, uruchamia rdzeń i węzeł
 ```
+
+**Propozycja, etap 2.** Dochodzą trzy katalogi:
+
+- `src/ProjectV.Desktop/`: program w Windows ze skrótem, zasobnikiem, powiadomieniami i oknem. Działa osobno od węzła i rozmawia tylko z rdzeniem, więc błąd interfejsu nie zatrzyma węzła ani modułów.
+- `src/ProjectV.Web/`: strony i `tokens.css`, wspólne dla programu w Windows i innych urządzeń w przyszłości. Zwykłe HTML, CSS i JavaScript, bez frameworka i kroku budowania.
+- `src/ProjectV.Client/`: mała biblioteka z obsługą rozmowy, wspólna dla konsoli i okna.
+
+Kod próby leży w `trials/quick-bar/`, poza `ProjectV.sln`, i znika po zadaniu 2.2.
 
 ### Kto od kogo zależy
 

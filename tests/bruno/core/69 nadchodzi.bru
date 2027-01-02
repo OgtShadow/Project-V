@@ -1,0 +1,16 @@
+meta {
+  name: nadchodzi
+  type: http
+  seq: 69
+}
+
+get {
+  url: {{coreUrl}}/upcoming
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body: isArray
+}

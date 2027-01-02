@@ -27,5 +27,6 @@ Rdzeń musi przechowywać kolejkę. W planie są to zadania 2.8 i 2.9. Szczegó�
 - Zadania idą po jednym, a krótkie polecenia wykonują się od razu, poza kolejką.
 - V pyta o zgodę już przy dodawaniu zadania, a ponownie przed startem tylko wtedy, gdy plan się zmienił. Dzięki temu kolejka nie utknie, gdy użytkownik odejdzie od komputera. Uzupełnia to decyzję [0012](0012-stale-zgody.md).
 - Odmowa pomija tylko to jedno zadanie, a „Zatrzymaj” przerywa bieżące i wstrzymuje resztę.
+- Zadanie, które wciąż czeka na odpowiedź, przepuszcza następne. Przy każdym widać, czy zgoda już jest.
 - Po restarcie kolejka czeka na wznowienie.
 - Kroki i kolejka to dwa osobne kafelki nad czatem.

@@ -46,15 +46,25 @@ Fundament: rdzeń w Dockerze, węzeł w Windows, rozmowa w konsoli, stałe zgody
 | 1.6 | Szablon modułu i moduł `system`, tylko odczyt: dysk, pamięć, karta | `core/module-template`, `modul/system` | moduł `system` działa, a jego gałąź nie zmienia ani jednego pliku rdzenia |
 | 1.7 | Porównanie modeli i próba całości na Windowsie, 30 poleceń po polsku | `core/stage-1-check` | wyniki dwóch modeli z [architektury](architektura.md#wybór-modelu) zapisane, model wybrany |
 
-**Do zestawu w zadaniu 1.7.** Próby z prawdziwym modelem pokazały trzy błędy, które zestaw ma wychwytywać:
+**Do zestawu w zadaniu 1.7.** Próby z prawdziwym modelem pokazały pięć błędów, które zestaw ma wychwytywać:
 
 | Błąd | Po poprawce instrukcji |
 |---|---|
 | model zapowiada sprawdzenie, ale nie używa narzędzia (2 z 11 prób) | 10 z 10 prób poprawnych; w pełnym zestawie 2 błędy w 150 próbach Qwena |
 | po odmowie jeszcze raz prosi o zgodę własnymi słowami | 5 z 5 prób poprawnych |
 | zwraca się „Pan”, choć nie zna płci użytkownika | 1 błąd w 150 próbach Qwena |
+| odpowiada z pamięci rozmowy zamiast sprawdzić: Notatnik zamknięto ręcznie, a V twierdził, że już działa | powtórzone „otwórz notatnik”: przed poprawką 1 z 10, po niej 10 z 10 |
+| zapętla się: raz pisał przez 3 min 10 s, ponad 7400 tokenów, a V w tym czasie nie odpowiadał na nic innego | limit długości odpowiedzi; w pomiarze ani razu nie był potrzebny, więc sprawdza go tylko test w kodzie |
 
-Zestaw ma 30 poleceń, a 5 z nich jest odłożonych i nie służy do poprawiania instrukcji. Każde polecenie powtarzamy co najmniej 5 razy dla każdego modelu.
+Zestaw miał w zadaniu 1.7 30 poleceń, a 5 z nich jest odłożonych i nie służy do poprawiania instrukcji. Każde polecenie powtarzamy co najmniej 5 razy dla każdego modelu.
+
+**Poprawki po etapie 1.** Pierwszą zgłosił użytkownik podczas prób, a drugą pokazał pomiar.
+
+**Nieaktualny stan** (gałąź `core/fresh-state`). Instrukcje modelu mówią, że stan komputera może zmienić się poza rozmową, więc każda prośba o otwarcie, zamknięcie lub sprawdzenie wymaga nowego użycia narzędzia. Zestaw rośnie do 34 poleceń: cztery nowe powtarzają wcześniejszą prośbę. Gotowe, gdy nowe polecenia przechodzą na Gemmie 4 12B, a wynik starych się nie pogorszył. **Propozycja**, jeśli sama instrukcja nie wystarczy: rdzeń oznacza starsze wyniki narzędzi w rozmowie jako nieaktualne.
+
+**Limit odpowiedzi** (gałąź `core/answer-limit`, na podstawie poprzedniej). Jedna odpowiedź modelu ma najwyżej 1024 tokeny. Po jej przekroczeniu V mówi, że przerwał, bo odpowiedź była za długa. Gotowe, gdy test przechodzi, a pełny zestaw poleceń nie wypada gorzej na Gemmie.
+
+**Stan obu poprawek:** gotowe, czekają na zgodę na scalenie. Gemma 4 12B: nowe polecenia 40 z 40, pełny zestaw 170 ze 170.
 
 **Sprawdzian etapu:** zadanie 1.6. Jeśli dodanie drugiego modułu wymaga zmiany w rdzeniu, fundament nie jest gotowy.
 
@@ -70,7 +80,7 @@ Zestaw ma 30 poleceń, a 5 z nich jest odłożonych i nie służy do poprawiania
 | 1.6 | na `main` | testy i 3 zapytania Bruno przeszły, a narzędzia podają prawdziwe wartości; moduł nie zmienił żadnego pliku rdzenia |
 | 1.7 | na `main`, model wybrany | [Gemma 12B 150 ze 150, Qwen 147 ze 150](architektura.md#wybór-modelu). Lżejsza Gemma 4 E4B: 139 ze 150. Wybrana Gemma 12B ([0034](decyzje/0034-gemma-4-12b.md)). Bielik pominięty ([0026](decyzje/0026-bez-bielika.md)) |
 
-Użytkownik zgodził się na scalenie całego etapu. Do jego zamknięcia brakuje jednego: testy na GitHubie nie przechodzą na `main`. GitHub używa już .NET SDK 11, a projekt SDK 10. Poprawka przypina wersję w `global.json`, na gałęzi `core/ci-fix` wszystko przechodzi, a scalenie czeka na zgodę użytkownika. Dwa testy portów działają tylko na Linuksie.
+**Etap 1 jest zamknięty 2027-01-01.** Cały kod jest na `main`, a testy na GitHubie przechodzą na Linuksie i Windowsie. Wersję .NET SDK przypina `global.json`. Dwa testy portów działają tylko na Linuksie.
 
 ## Etap 2. Codzienny pomocnik
 **Ustalone:** budowa interfejsu zaczyna się po całym etapie 1 ([0022](decyzje/0022-okno-po-etapie-1.md)).
@@ -80,19 +90,49 @@ V działa w tle. Otwiera się szybkim paskiem, a pełne okno ma kafelki i jeden 
 
 **Ustalone:** front korzysta wyłącznie z tokenów opisanych w [konwencji stylu](styl.md) ([0032](decyzje/0032-front-na-tokenach.md)). Dotyczy to każdego zadania 2.2–2.9. Plik `tokens.css` i jego miejsce w repozytorium ustala zadanie 2.1, a w 2.2 powstaje automatyczny test, który odrzuca wartości wpisane poza nim.
 
+**Praca pod nieobecność użytkownika** (od 2027-01-01). Użytkownik zlecił start etapu 2, gdy tylko scalenie etapu 1 i testy przejdą, z testowaniem i bez zbędnych pytań. Dlatego:
+
+- Gdy czegoś nie ustalono, obowiązuje **Propozycja** z dokumentacji, a gdy jej nie ma, najprostsze rozwiązanie, które da się cofnąć. Taki wybór trafia do listy niżej.
+- Zadania powstają na swoich gałęziach. Etap 2 trafia na `main` dopiero po zgodzie użytkownika.
+- Testy porządkowania plików działają tylko na folderach próbnych, nigdy na prawdziwych Pobranych ani OneDrive.
+- Zadanie, które wymaga oka użytkownika, dostaje stan „do obejrzenia”, a praca idzie dalej.
+
+**Na powrót użytkownika:**
+
+- 2.1: nacisnąć prawdziwy skrót i sprawdzić pasek nad innymi programami i grą.
+- 2.2: obejrzeć działający pył i go przyjąć.
+- Zgoda na scalenie poprawek `core/fresh-state` i `core/answer-limit`.
+- Zgoda na scalenie gotowych zadań etapu 2.
+
+**Wybory podjęte bez użytkownika**, do potwierdzenia lub zmiany. Opisują je [architektura](architektura.md) i [interfejs](interfejs.md):
+
+- Cisza obejmuje każdy pełny ekran, więc także film, a nie tylko grę.
+- Modułu nie da się jeszcze wyłączyć z okna.
+- Kafelki w „Dzisiaj” stoją jeden pod drugim, a wybór połowy szerokości czeka na rutyny w etapie 3.
+- Działu „Rutyny” nie ma do etapu 3, a Ustawienia to jedna strona bez podstron.
+- Bez modelu działają też gotowe zdania modułów, np. „ciszej”. Zdania z dowolną nazwą, np. „zamknij …”, działają tak tylko wtedy, gdy model nie odpowiada.
+- Przy braku rdzenia okno proponuje uruchomienie Docker Desktop, a przy braku modelu Ollamy.
+- Pogoda pamięta pierwszą podaną miejscowość i zmienia ją tylko na prośbę.
+
 **Zadania interfejsu** (ustalone 2027-01-01):
 
 | Nr | Zadanie | Gotowe, gdy |
 |---|---|---|
 | 2.1 | Próba techniczna | pasek z WebView2 otwiera się skrótem w mniej niż 0,3 s, także po dłuższej przerwie, przezroczysta, rozmyta krawędź nad innym programem działa płynnie, a zużycie pamięci jest zmierzone |
 | 2.2 | Szybki pasek i zasobnik | polecenie z etapu 1 wpisane w pasku działa jak w konsoli, wynik przychodzi w powiadomieniu, logo otwiera okno, a schowanie paska niczego nie przerywa. Użytkownik obejrzał działający pył i go przyjął |
-| 2.3 | Okno z czatem | ciągła rozmowa, wyszukiwanie, komendy i streszczanie działają, polecenia z paska trafiają do tej samej rozmowy, a rozmiary kafelków zostają po ponownym uruchomieniu |
+| 2.3 | Okno z czatem | ciągła rozmowa, wyszukiwanie, komendy i streszczanie działają, polecenia z paska trafiają do tej samej rozmowy, a rozmiary kafelków zostają po ponownym uruchomieniu. **Propozycja:** „Zatrzymaj” przerywa też zwykłą odpowiedź, nie tylko zadanie z krokami |
 | 2.4 | Kafelek z krokami | postęp widać na żywo, a zadanie da się zatrzymać i cofnąć |
 | 2.5 | Pytanie o zgodę i cofanie | trzy odpowiedzi działają w oknie i w powiadomieniu, schowanie okna nie gubi pytania, a „Cofnij” odwraca działanie |
 | 2.6 | Działy: Dzisiaj, Dziennik, Ustawienia z modułami i zgodami | każdą zgodę da się odwołać, „Zwolnij kartę” usuwa model z pamięci karty, a nowy moduł pojawia się bez zmian w kodzie okna |
 | 2.7 | Żywe tło, cisza w grze i awarie | w pełnym ekranie przechodzą tylko pytania o zgodę, brak modelu i rdzenia mają własny komunikat, a okno samo wraca po odzyskaniu połączenia |
 | 2.8 | Kolejka poleceń w rdzeniu i w oknie, po 2.4 | dwa zadania zlecone z paska wykonują się po kolei, a kolejkę da się zmienić, wstrzymać i wznowić, także po restarcie |
 | 2.9 | Wygoda pisania, po 2.3 | szkic, historia i podpowiadanie końcówki działają w pasku i w czacie bez modelu |
+
+**Stan:** wszystkie zadania etapu 2 są napisane i przechodzą testy w chmurze.
+
+- **Sprawdzone na docelowym komputerze:** 2.1 ([pomiary](architektura.md#próba-szybkiego-paska)) i 2.2, oba do obejrzenia przez użytkownika, oraz 2.3, 2.4, 2.5 i 2.10–2.13. Próby 2.3–2.5 i 2.10–2.12 szły też z prawdziwym modelem, a ostatni pełny zestaw dał 167 ze 168.
+- **Czeka na próbę, w tej kolejności:** 2.8, poprawka pętli po odmowie (gałąź `core/answer-retry`), 2.9, 2.6, 2.7, 2.14 i 2.15.
+- **Nie sprawdzono:** uruchamiania Spotify od zera w module `media`.
 
 **Zadania modułów** (ustalone 2027-01-01, zakres według [0028](decyzje/0028-moduly-etapu-2.md)). Nie zależą od interfejsu, więc mogą powstawać równolegle z nim. Narzędzia i błędy każdego modułu opisze jego plik w `umiejetnosci/`, zanim powstanie kod.
 
@@ -133,7 +173,7 @@ Dokumenty i ekran. Kolejność wybierzemy na podstawie tego, czego zabraknie w c
 
 ## Warunek dla modułów czytających obcą treść
 
-Pierwszy moduł, który czyta treść dokumentów lub stron, musi przynieść ze sobą regułę „obca treść a stałe zgody” z [architektury](architektura.md). Według obecnego planu będzie to `documents` albo `screen` w etapie 6. Jeśli wcześniej `files` zacznie czytać zawartość plików, warunek dotyczy jego.
+Pierwszy moduł, który czyta treść dokumentów lub stron, musi przynieść ze sobą regułę „obca treść a stałe zgody” z [architektury](architektura.md). Według obecnego planu będzie to `documents` albo `screen` w etapie 6. Warunek dotyczy też wcześniej: modułu `files`, jeśli zacznie czytać zawartość plików, i pierwszego modułu, który wysyła coś w imieniu użytkownika, np. `discord` w etapie 3. Same nazwy plików mogą zawierać ukryte polecenie, a taki moduł pozwoliłby wynieść dane.
 
 ## Największe ryzyka
 

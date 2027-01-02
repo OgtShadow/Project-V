@@ -17,6 +17,23 @@ internal static class Repository
         }
     }
 
+    /// <summary>Windows lets go of the files of a program a moment after the program has ended.</summary>
+    public static void DeleteFolder(string folder)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                Directory.Delete(folder, recursive: true);
+                return;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && attempt < 50)
+            {
+                Thread.Sleep(100);
+            }
+        }
+    }
+
     private static string FindRoot()
     {
         for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder is not null; folder = folder.Parent)

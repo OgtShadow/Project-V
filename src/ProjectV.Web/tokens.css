@@ -1,0 +1,84 @@
+/* Every value of the look of V. The names, the rules and both themes are described in docs/styl.md.
+   Nothing outside this file may have a colour, size or time of its own; a test checks it. */
+@font-face {
+  font-family: "Instrument Sans";
+  font-weight: 400 700;
+  src: url("fonts/instrument-sans-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+20-7E, U+A0-A3, U+A5, U+A7-AB, U+AE-B0, U+B4, U+B6-B8, U+BA-BB, U+BF-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+20AC, U+2122, U+2212;
+}
+@font-face {
+  font-family: "Instrument Sans";
+  font-weight: 400 700;
+  src: url("fonts/instrument-sans-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range: U+100-107, U+10A-113, U+116-11B, U+11E-123, U+126-127, U+12A-12B, U+12E-130, U+132-133, U+136-137, U+139-13E, U+141-148, U+14A-14D, U+150-151, U+154-15B, U+15E-161, U+164-165, U+16A-17E, U+218-21B;
+}
+
+:root {
+  --font-ui: "Instrument Sans", "Segoe UI", sans-serif;
+  --text-sm: 14px;
+  --text-md: 16px;
+  --text-xl: 24px;
+  --weight-regular: 400;
+  --weight-strong: 600;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+
+  --size-control: 44px;
+
+  --motion-fast: 150ms;
+  --motion-pulse: 1.8s;
+  --motion-drift: 26s;
+
+  --layer-popup: 10;
+}
+
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: linear-gradient(165deg, #12101F, #191430, #2A1D49);
+  --color-gap: rgba(3, 2, 9, .45);
+  --color-tile: transparent;
+  --color-surface: #211C38;
+  --color-hover: rgba(190, 180, 255, .09);
+  --color-text: #F1EEFB;
+  --color-text-muted: #B9B2D1;
+  --color-border: #423B60;
+  --color-accent: #7262D8;
+  --color-on-accent: #FFFFFF;
+  --color-attention: #FFA994;
+  --color-attention-soft: #47242C;
+  --color-star: #D9D0FF;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-bg: linear-gradient(165deg, #F7F4FF, #EEE8FF, #E0D6FB);
+  --color-gap: rgba(70, 45, 150, .13);
+  --color-tile: transparent;
+  --color-surface: #FBFAFF;
+  --color-hover: rgba(95, 80, 186, .1);
+  --color-text: #1E1930;
+  --color-text-muted: #5B5575;
+  --color-border: #CFC6EA;
+  --color-accent: #7262D8;
+  --color-on-accent: #FFFFFF;
+  --color-attention: #A8321A;
+  --color-attention-soft: #FBE9E4;
+  --color-star: #7F70D0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0s;
+    --motion-pulse: 0s;
+    --motion-drift: 0s;
+  }
+}

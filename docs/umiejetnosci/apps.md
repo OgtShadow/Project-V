@@ -18,6 +18,8 @@ Otwieranie i zamykanie programów z menu Start. Moduł nie zna trybów pracy ani
 
 Cofnięcie otwarcia używa `apps_close` i nie pyta o zgodę, bo zleca je użytkownik. Jeśli program był już otwarty, `apps_open` tylko pokazuje jego okno i nie ma czego cofać.
 
+**Bez modelu** działają „otwórz …”, „uruchom …”, „odpal …”, „włącz …” i „zamknij …” z nazwą programu, po jednym naraz. Gdy model odpowiada, rozumie je on, bo lepiej radzi sobie z odmianą nazw.
+
 ## Wybór programu
 
 Otworzyć można tylko to, co jest w menu Start: nigdy ścieżkę ani polecenie. Programy do odinstalowywania są pomijane. Nazwa pasuje w tej kolejności:

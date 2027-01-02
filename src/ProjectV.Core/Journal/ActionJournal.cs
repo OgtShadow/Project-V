@@ -10,7 +10,14 @@ public enum ActionDecision { NotNeeded, Once, Always, StandingGrant, Undo, Decli
 
 public sealed record ActionEntry(
     string Id, string GroupId, string Source, string Tool, string Arguments, int Risk,
-    ActionState State, ActionDecision? Decision, string? Result, DateTimeOffset CreatedAt, DateTimeOffset? FinishedAt);
+    ActionState State, ActionDecision? Decision, string? Result, DateTimeOffset CreatedAt, DateTimeOffset? FinishedAt)
+{
+    /// <summary>Only while the user is asked. It is not kept in the journal.</summary>
+    public string? Preview { get; init; }
+
+    /// <summary>Null when the action has nothing to undo. Only in <see cref="ActionJournal.Latest"/>.</summary>
+    public UndoState? Undo { get; init; }
+}
 
 /// <summary>Every call of a tool, also declined and failed ones. Entries are written before the tool runs.</summary>
 public sealed class ActionJournal(Database database, TimeProvider time)
@@ -46,8 +53,18 @@ public sealed class ActionJournal(Database database, TimeProvider time)
         database.Query("SELECT * FROM action WHERE id = $id", Read, ("$id", id)).SingleOrDefault();
 
     /// <summary>Newest first.</summary>
-    public IReadOnlyList<ActionEntry> Latest(int count) =>
-        database.Query("SELECT * FROM action ORDER BY created_at DESC, rowid DESC LIMIT $count", Read, ("$count", count));
+    /// <param name="before">Only entries older than the one with this identifier.</param>
+    /// <param name="undoable">Only what can still be undone.</param>
+    public IReadOnlyList<ActionEntry> Latest(int count, string? before = null, bool undoable = false) =>
+        database.Query(
+            $"""
+            SELECT action.*, undo_entry.state AS undo_state FROM action LEFT JOIN undo_entry ON action_id = id
+            WHERE ($before IS NULL OR (created_at, action.rowid) < (SELECT created_at, rowid FROM action WHERE id = $before))
+            {(undoable ? $"AND undo_entry.state = '{nameof(UndoState.Available)}'" : "")}
+            ORDER BY created_at DESC, action.rowid DESC LIMIT $count
+            """,
+            row => Read(row) with { Undo = row["undo_state"] is string state ? Enum.Parse<UndoState>(state) : null },
+            ("$count", count), ("$before", before));
 
     /// <summary>Call once at startup: closes entries left open when the core stopped.</summary>
     public void CloseInterrupted()

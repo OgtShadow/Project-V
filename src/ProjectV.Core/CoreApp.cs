@@ -1,11 +1,14 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.SignalR;
 using ProjectV.Contracts;
 using ProjectV.Core.Api;
 using ProjectV.Core.Chat;
 using ProjectV.Core.Guard;
 using ProjectV.Core.Journal;
 using ProjectV.Core.Modules;
+using ProjectV.Core.Notices;
+using ProjectV.Core.Queue;
 using ProjectV.Core.Storage;
 using ProjectV.ModuleHost;
 
@@ -23,14 +26,14 @@ public sealed record CoreSettings(string Token, string DataFolder, Uri OllamaUrl
         var inContainer = Get("DOTNET_RUNNING_IN_CONTAINER") == "true";
         return new CoreSettings(
             Get("PROJECTV_TOKEN") ?? "",
-            Get("PROJECTV_DATA") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ProjectV"),
+            ModuleStartup.DataFolder,
             new Uri(Get("OLLAMA_BASE_URL") ?? "http://localhost:11434"),
             Get("OLLAMA_MODEL") ?? "gemma4:12b",
             Get("OLLAMA_THINK") == "true",
             int.TryParse(Get("OLLAMA_CONTEXT") ?? "32768", out var context) && context > 0
                 ? context
                 : throw new InvalidOperationException("OLLAMA_CONTEXT must be a whole number above zero, e.g. 32768."),
-            inContainer ? null : NodeProtocol.DefaultCoreUrl);
+            inContainer ? null : Get("PROJECTV_CORE_URL") ?? NodeProtocol.DefaultCoreUrl);
     }
 }
 
@@ -57,7 +60,7 @@ public static class CoreApp
             o.MaximumReceiveMessageSize = MaxMessage;
             o.KeepAliveInterval = TimeSpan.FromSeconds(5);
             o.ClientTimeoutInterval = TimeSpan.FromSeconds(15);
-        });
+        }).AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
 
         builder.Services
             .AddSingleton(settings)
@@ -76,15 +79,31 @@ public static class CoreApp
             .AddSingleton<WaitingActions>()
             .AddSingleton<ModelCheck>()
             .AddSingleton<BasicCommands>()
-            .AddSingleton<ChatService>();
+            .AddSingleton<MessageStore>()
+            .AddSingleton<CurrentTask>()
+            .AddSingleton<QueueStore>()
+            .AddHostedService<QueueWorker>()
+            .AddSingleton<QueuePlanner>()
+            .AddHostedService(s => s.GetRequiredService<QueuePlanner>())
+            .AddSingleton<GraphicsCard>()
+            .AddSingleton<ChatService>()
+            .AddSingleton<NoticeStore>()
+            .AddHostedService<NoticeDelivery>();
 
         var app = builder.Build();
         app.Services.GetRequiredService<ActionJournal>().CloseInterrupted();
         app.Services.GetRequiredService<UndoJournal>().ReopenInterrupted();
 
+        var clients = app.Services.GetRequiredService<IHubContext<ClientHub>>();
+        app.Services.GetRequiredService<MessageStore>().Added += message => _ = clients.Clients.All.SendAsync(ClientProtocol.Message, message);
+        app.Services.GetRequiredService<CurrentTask>().Changed += task => _ = clients.Clients.All.SendAsync(ClientProtocol.Steps, task);
+        app.Services.GetRequiredService<QueueStore>().Changed += queue => _ = clients.Clients.All.SendAsync(ClientProtocol.Queue, queue);
+        app.Services.GetRequiredService<QueuePlanner>().Answered += answer => _ = clients.Clients.All.SendAsync(ClientProtocol.Answer, answer);
+
         app.UseToken(settings.Token);
         app.MapApi();
         app.MapHub<NodeHub>(NodeProtocol.Path);
+        app.MapHub<ClientHub>(ClientProtocol.Path);
         return app;
     }
 }

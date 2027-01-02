@@ -1,0 +1,26 @@
+{
+  "name": "media",
+  "version": "1.0.0",
+  "description": "Muzyka w Spotify: odtwarzanie, zmiana utworu i głośność",
+  "runsOn": "desktop",
+  "command": "ProjectV.Modules.Media",
+  "timeoutSeconds": 30,
+  "network": [],
+  "tools": {
+    "media_status": { "title": "Sprawdzenie muzyki", "risk": 0 },
+    "media_play": { "title": "Włączenie muzyki", "risk": 1, "undo": "media_pause",
+      "phrases": { "włącz muzykę": {}, "puść muzykę": {}, "wznów muzykę": {}, "graj": {}, "play": {} } },
+    "media_pause": { "title": "Zatrzymanie muzyki", "risk": 1, "undo": "media_play",
+      "phrases": { "pauza": {}, "zatrzymaj muzykę": {}, "wyłącz muzykę": {}, "pause": {} } },
+    "media_next": { "title": "Następny utwór", "risk": 1, "undo": "media_restore",
+      "phrases": { "następny utwór": {}, "następna piosenka": {}, "następny kawałek": {}, "następna": {} } },
+    "media_previous": { "title": "Poprzedni utwór", "risk": 1, "undo": "media_restore",
+      "phrases": { "poprzedni utwór": {}, "poprzednia piosenka": {}, "poprzedni kawałek": {}, "poprzednia": {} } },
+    "media_restore": { "title": "Przywrócenie muzyki", "risk": 1 },
+    "media_volume": { "title": "Głośność muzyki: {percent}{change:+}", "risk": 1, "undo": "media_restore",
+      "phrases": {
+        "głośniej": { "change": 20 }, "ciszej": { "change": -20 }, "podgłośnij muzykę": { "change": 20 }, "ścisz muzykę": { "change": -20 },
+        "głośność {percent}": {}, "głośność na {percent}": {}, "muzyka na {percent} procent": {}
+      } }
+  }
+}

@@ -11,7 +11,7 @@ Zastępuje decyzję [0021](0021-okno-czatu.md). Głównym celem systemu jest roz
 - Pełne okno jest kafelkowe: po lewej „Dzisiaj”, rutyny i ustawienia, a po prawej, na większej części, jeden ciągły czat.
 - Czat obsługuje komendy i sam zarządza kontekstem.
 - Gdy V wykonuje kroki, czat dzieli się w poziomie i pojawia się kafelek z ich podglądem.
-- Tło reaguje na to, co robi V. Szczegóły są do dopracowania.
+- Tło reaguje na to, co robi V. W spoczynku gwiazdy prawie stoją, przy pracy płyną szybciej, a przy pytaniu o zgodę jedna wyraźnie pulsuje na mocny fiolet.
 
 ## Rozważane opcje
 - Okno z listą osobnych rozmów, jak w Claude i Ollamie: zastąpione. Pozwalało oddzielić dłuższe tematy od drobiazgów.

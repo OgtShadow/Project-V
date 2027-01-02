@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+<title>V</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="elements.css">
+<link rel="stylesheet" href="window.css">
+<div id="tiles">
+  <aside id="side" aria-label="Działy">
+    <nav id="sections" aria-label="Działy">
+      <button class="section" data-section="today">Dzisiaj</button>
+      <button class="section" data-section="journal">Dziennik</button>
+      <button class="section" data-section="settings">Ustawienia</button>
+    </nav>
+    <div id="today" class="section-page">
+      <section id="waiting" class="tile" hidden>
+        <h2>Czeka na Ciebie</h2>
+        <div class="row"><span id="waitingFor"></span><button id="showQuestion" class="button button-main">Pokaż</button></div>
+      </section>
+      <section id="coming" class="tile" hidden>
+        <h2>Nadchodzi</h2>
+        <ul id="upcoming" class="list"></ul>
+      </section>
+      <section class="tile">
+        <h2>Ostatnio zrobione</h2>
+        <ul id="recent" class="list"></ul>
+      </section>
+    </div>
+    <div id="journal" class="section-page" hidden>
+      <section class="tile">
+        <h1>Dziennik</h1>
+        <p class="muted">Wszystko, co V zrobił, także odmowy i błędy.</p>
+        <div id="filters" class="buttons"></div>
+        <ul id="entries" class="list"></ul>
+        <button id="more" class="button" hidden>Pokaż starsze</button>
+      </section>
+    </div>
+    <div id="settings" class="section-page" hidden>
+      <section class="tile">
+        <h1>Ustawienia</h1>
+        <h2>Zgody</h2>
+        <p class="muted">O to V już nie pyta. Każde działanie nadal trafia do dziennika.</p>
+        <ul id="grants" class="list"></ul>
+        <h2>Komputer</h2>
+        <ul id="computer" class="list"></ul>
+        <h2>Rozmowa</h2>
+        <ul id="storage" class="list"></ul>
+        <h2>Okno</h2>
+        <ul id="view" class="list"></ul>
+        <h2>Moduły</h2>
+        <ul id="modules" class="list"></ul>
+      </section>
+    </div>
+  </aside>
+  <div id="divider" class="divider" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Szerokość lewej części" title="Przeciągnij, aby zmienić szerokość. Dwuklik ją przywraca."></div>
+  <div id="now">
+  <div id="above" hidden>
+  <section id="steps" aria-label="Kroki" hidden>
+    <div class="tile-head">
+      <strong id="asked"></strong>
+      <span id="phase" class="muted" role="status"></span>
+      <span id="stepButtons" class="buttons"></span>
+    </div>
+    <ol id="stepList" tabindex="0" aria-label="Lista kroków"></ol>
+  </section>
+  <section id="queue" aria-label="Kolejka" hidden>
+    <div class="tile-head">
+      <button id="pause" class="button button-icon"></button>
+      <strong>Kolejka</strong>
+      <span id="queueState" class="muted" role="status"></span>
+    </div>
+    <ol id="queueList"></ol>
+  </section>
+  </div>
+  <div id="lift" class="divider" role="separator" tabindex="0" aria-orientation="horizontal" aria-label="Wysokość kafelków nad czatem" title="Przeciągnij, aby zmienić wysokość. Dwuklik ją przywraca." hidden></div>
+  <main id="chat" aria-label="Rozmowa z V">
+    <div id="lines" role="log" tabindex="0" aria-label="Wiadomości"></div>
+    <div id="found" tabindex="0" role="region" aria-label="Wyniki wyszukiwania" hidden></div>
+    <div id="trouble" class="card" role="alert" hidden>
+      <span id="troubleText"></span>
+      <div class="buttons"><button id="troubleHelp" class="button"></button></div>
+    </div>
+    <div id="writing">
+      <ul id="commands" class="card" role="listbox" aria-label="Komendy" hidden></ul>
+      <form id="form">
+        <span class="field"><input id="text" placeholder="Napisz do V" aria-label="Wiadomość do V" autocomplete="off" role="combobox" aria-controls="commands" aria-expanded="false"></span>
+        <button id="go" class="button button-main button-icon"></button>
+      </form>
+    </div>
+    <div id="foot">
+      <span id="status" class="muted" role="status"></span>
+      <span id="context" class="muted" title="Gdy pamięć się zapełnia, V sam streszcza starszą część rozmowy." hidden></span>
+    </div>
+  </main>
+  </div>
+</div>
+<script type="module" src="window.js"></script>
+</html>

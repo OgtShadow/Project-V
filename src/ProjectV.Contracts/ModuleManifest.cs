@@ -10,18 +10,43 @@ public enum RunsOn { Core, Desktop }
 /// <summary>Risk 0: read only, 1: reversible, 2: irreversible or affecting many things. No value means 2.</summary>
 /// <param name="Undo">Tool of the same module that reverses this one.</param>
 /// <param name="Scope">Arguments that limit a standing grant, e.g. "folder". No value means all arguments.</param>
-public sealed record ToolManifest(int Risk = ToolManifest.HighestRisk, string? Undo = null, IReadOnlyList<string>? Scope = null)
+/// <param name="Title">What the tool does, in Polish, for the user. "{name}" stands for the argument with this name, and "{change:+}" shows a number with its sign.</param>
+/// <param name="Phrases">Messages that mean this tool, with its arguments, e.g. "ciszej": { "change": -20 }. They work without the model. One argument may come from the message: "zamknij {name}".</param>
+/// <param name="Preview">Tool of the same module that only reads. It gets the same arguments and returns, in Polish, what exactly would be done.</param>
+/// <param name="Button">Name of the action on the button that agrees to it, e.g. "Zamknij".</param>
+public sealed partial record ToolManifest(
+    int Risk = ToolManifest.HighestRisk, string? Undo = null, IReadOnlyList<string>? Scope = null, string? Title = null, string? Button = null, string? Preview = null,
+    IReadOnlyDictionary<string, IReadOnlyDictionary<string, JsonElement>>? Phrases = null)
 {
+    /// <summary>Names of the arguments that the title shows.</summary>
+    public IEnumerable<string> ShownArguments() => Title is null ? [] : ArgumentPattern().Matches(Title).Select(m => m.Groups[1].Value);
+
+    [GeneratedRegex(@"\{(\w+)(:\+)?\}")] public static partial Regex ArgumentPattern();
+
     public const int HighestRisk = 2;
 
     /// <summary>Key in the result metadata where a tool puts the arguments for its undo tool.</summary>
     public const string UndoMetadataKey = "projectv/undo";
+
+    /// <summary>Result of a preview: changes whenever anything in the whole plan changes, also what the text does not show.</summary>
+    public const string FingerprintMetadataKey = "projectv/fingerprint";
+}
+
+/// <summary>Something that will happen, for the list "Nadchodzi".</summary>
+/// <param name="Title">In the language of the user.</param>
+public sealed record Upcoming(string Title, DateTimeOffset At)
+{
+    /// <summary>Key in the result metadata where the tool puts the list.</summary>
+    public const string MetadataKey = "projectv/upcoming";
 }
 
 /// <summary>Content of module.json. Parse reports every problem at once, so the author fixes them in one go.</summary>
 public sealed partial record ModuleManifest
 {
     public const string FileName = "module.json";
+
+    /// <summary>Environment variable with the folder for the data of the module.</summary>
+    public const string DataVariable = "PROJECTV_MODULE_DATA";
 
     public string Name { get; init; } = "";
     public string Version { get; init; } = "";
@@ -32,6 +57,9 @@ public sealed partial record ModuleManifest
     public IReadOnlyList<string> Network { get; init; } = [];
     public IReadOnlyList<string> Uses { get; init; } = [];
     public IReadOnlyList<string> Folders { get; init; } = [];
+    /// <summary>Tool of this module that only reads, works without arguments and returns with its text a list of <see cref="Upcoming"/>.</summary>
+    public string? Upcoming { get; init; }
+
     public IReadOnlyDictionary<string, ToolManifest> Tools { get; init; } = new Dictionary<string, ToolManifest>();
 
     private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
@@ -91,6 +119,9 @@ public sealed partial record ModuleManifest
         foreach (var tool in Uses.Where(IsOwnTool))
             yield return $"uses: „{tool}” to własne narzędzie modułu";
 
+        if (Upcoming is { } upcoming && (!Tools.TryGetValue(upcoming, out var tells) || tells is not { Risk: 0 }))
+            yield return $"upcoming „{upcoming}” musi wskazywać narzędzie tego modułu z risk 0";
+
         if (Tools.Count == 0)
             yield return "moduł nie ma żadnego narzędzia";
 
@@ -108,8 +139,21 @@ public sealed partial record ModuleManifest
             if (settings.Risk is < 0 or > ToolManifest.HighestRisk)
                 yield return $"narzędzie „{tool}”: risk musi być od 0 do {ToolManifest.HighestRisk}";
 
+            if (settings.Title is { } title && string.IsNullOrWhiteSpace(title) || settings.Button is { } button && string.IsNullOrWhiteSpace(button))
+                yield return $"narzędzie „{tool}”: title i button nie mogą być puste";
+
+            // The answer is only "Zrobione", and the result of a tool that reads is written for the model.
+            if (settings is { Phrases: not null, Risk: 0 })
+                yield return $"narzędzie „{tool}” tylko odczytuje, więc nie może mieć phrases";
+            if (settings.Phrases?.FirstOrDefault(p => p.Value is null || string.IsNullOrWhiteSpace(ToolManifest.ArgumentPattern().Replace(p.Key, "")) || p.Key.StartsWith('/')
+                    || p.Key.Count(c => c == '{') > 1) is { Key: { } phrase })
+                yield return $"narzędzie „{tool}”: phrases „{phrase}” musi mieć własne słowa, najwyżej jeden argument w klamrach i nie zaczynać się od „/”";
+
             if (settings.Scope is { Count: 0 })
                 yield return $"narzędzie „{tool}”: scope nie może być puste, bo zgoda objęłaby każde wywołanie";
+
+            if (settings.Preview is { } preview && (!Tools.TryGetValue(preview, out var shows) || shows is not { Risk: 0 }))
+                yield return $"narzędzie „{tool}”: preview „{preview}” musi wskazywać narzędzie tego modułu z risk 0";
 
             if (settings.Undo is null)
                 continue;

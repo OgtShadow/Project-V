@@ -137,7 +137,7 @@ public class AppToolsTests
     [WindowsFact]
     public async Task Reads_the_start_menu_and_windows()
     {
-        var desktop = new WindowsDesktop();
+        var desktop = new WindowsDesktop { ListLimit = TimeSpan.FromMinutes(3) }; // a new machine on GitHub reads it for the first time
         var apps = await desktop.GetAppsAsync(default);
 
         Assert.NotEmpty(apps);

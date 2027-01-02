@@ -1,8 +1,10 @@
+using System.Globalization;
+using System.Text;
 using Microsoft.Data.Sqlite;
 
 namespace ProjectV.Core.Storage;
 
-/// <summary>SQLite file with the journal, the undo journal and the grants.</summary>
+/// <summary>SQLite file with the journal, the undo journal, the grants, the notices, the conversation, the queue and the settings.</summary>
 public sealed class Database
 {
     /// <summary>Each entry upgrades the schema by one version. Never edit an entry that was released, add a new one.</summary>
@@ -41,6 +43,45 @@ public sealed class Database
             revoked_at TEXT
         );
         """,
+        """
+        CREATE TABLE notice (
+            number   INTEGER PRIMARY KEY AUTOINCREMENT,
+            id       TEXT NOT NULL UNIQUE,
+            module   TEXT NOT NULL,
+            title    TEXT NOT NULL,
+            text     TEXT NOT NULL,
+            actions  TEXT NOT NULL,
+            at       TEXT NOT NULL,
+            seen_at  TEXT
+        );
+        """,
+        """
+        CREATE TABLE message (
+            number INTEGER PRIMARY KEY AUTOINCREMENT,
+            kind   TEXT NOT NULL,
+            text   TEXT NOT NULL,
+            at     TEXT NOT NULL,
+            turn   TEXT,    -- what the model remembers of this answer and its question, as JSON
+            tokens INTEGER, -- how many tokens the model read and wrote
+            covers INTEGER, -- last message that a summary replaces
+            size   INTEGER NOT NULL
+        );
+        """,
+        "ALTER TABLE message ADD COLUMN group_id TEXT;",
+        """
+        CREATE TABLE queue (
+            number INTEGER PRIMARY KEY AUTOINCREMENT,
+            text   TEXT NOT NULL,
+            at     TEXT NOT NULL,
+            place  INTEGER NOT NULL
+        );
+        """,
+        """
+        CREATE TABLE setting (
+            name  TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+        );
+        """,
     ];
 
     private readonly string _connectionString;
@@ -70,11 +111,38 @@ public sealed class Database
         return rows;
     }
 
+    public string? Setting(string name) =>
+        Query("SELECT value FROM setting WHERE name = $name", row => row.GetString(0), ("$name", name)).SingleOrDefault();
+
+    public void SetSetting(string name, string value) =>
+        Execute("INSERT INTO setting (name, value) VALUES ($name, $value) ON CONFLICT (name) DO UPDATE SET value = $value", ("$name", name), ("$value", value));
+
+    /// <summary>Gives the freed place back to the system. Takes a while with a big file.</summary>
+    public void Shrink()
+    {
+        Execute("VACUUM");
+        Query("PRAGMA wal_checkpoint(TRUNCATE)", _ => 0);
+    }
+
     private SqliteConnection Open()
     {
         var connection = new SqliteConnection(_connectionString);
         connection.Open();
+        connection.CreateFunction<string, string>("fold", Fold, isDeterministic: true);
         return connection;
+    }
+
+    /// <summary>For searching: "Żółć" and "zolc" are the same. In SQL it is fold(...).</summary>
+    public static string Fold(string text)
+    {
+        var folded = new StringBuilder(text.Length);
+        foreach (var letter in text.ToLowerInvariant().Normalize(NormalizationForm.FormD))
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(letter) != UnicodeCategory.NonSpacingMark)
+                folded.Append(letter == 'ł' ? 'l' : letter);
+        }
+
+        return folded.ToString();
     }
 
     private static SqliteCommand Command(SqliteConnection connection, string sql, (string Name, object? Value)[] parameters)

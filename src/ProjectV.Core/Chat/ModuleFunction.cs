@@ -15,12 +15,16 @@ public sealed class ModuleFunction(Tool tool, Func<string, IReadOnlyDictionary<s
 
     protected override async ValueTask<object?> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
     {
-        var outcome = await run(Name, arguments.ToDictionary(a => a.Key, a => a.Value));
-        return outcome.State switch
-        {
-            ActionState.Done => outcome.Text,
-            ActionState.Declined => "Not done: the user did not agree. Do not try again.",
-            _ => $"Failed: {outcome.Text}",
-        };
+        return ForModel(await run(Name, arguments.ToDictionary(a => a.Key, a => a.Value)));
     }
+
+    /// <summary>Beginning of the result of an action that the user did not agree to.</summary>
+    public const string Refused = "Not done: the user did not agree.";
+
+    public static string ForModel(ActionOutcome outcome) => outcome.State switch
+    {
+        ActionState.Done => outcome.Text,
+        ActionState.Declined => Refused + " Do not try again now. When the user asks for it again in a new message, call the tool again.",
+        _ => $"Failed: {outcome.Text}",
+    };
 }

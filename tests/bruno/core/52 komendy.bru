@@ -1,0 +1,16 @@
+meta {
+  name: komendy
+  type: http
+  seq: 52
+}
+
+get {
+  url: {{coreUrl}}/chat/commands
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body[0].name: eq /cofnij
+}

@@ -16,7 +16,12 @@ public interface IApprover
 }
 
 /// <param name="GroupId">Actions with the same group can be undone together. No value means a group of its own.</param>
-public sealed record ActionRequest(string Tool, IReadOnlyDictionary<string, object?> Arguments, string Source, string? GroupId = null);
+/// <param name="Approved">Consents given in advance. Each of them is used once.</param>
+public sealed record ActionRequest(
+    string Tool, IReadOnlyDictionary<string, object?> Arguments, string Source, string? GroupId = null, ICollection<Approval>? Approved = null);
+
+/// <summary>A consent for an action that will run later. It counts only for the same thing that the user saw.</summary>
+public sealed record Approval(string Tool, string What);
 
 public sealed record ActionOutcome(string ActionId, ActionState State, string Text);
 
@@ -30,21 +35,56 @@ public sealed class ActionGuard(
     private readonly TimeSpan _answerTimeout = answerTimeout ?? TimeSpan.FromMinutes(5);
 
     /// <param name="onWaiting">Called when the user has been asked and the action waits for the answer.</param>
+    /// <param name="onStarted">Called when the action is allowed and begins.</param>
     public async Task<ActionOutcome> RunAsync(
-        ActionRequest request, Action<ActionEntry>? onWaiting = null, CancellationToken cancellationToken = default)
+        ActionRequest request, Action<ActionEntry>? onWaiting = null, CancellationToken cancellationToken = default, Action? onStarted = null)
     {
         var tool = tools.Find(request.Tool);
         var action = Record(request, tool);
         if (tool is null)
             return Finish(action, ActionState.Failed, $"Nie ma narzędzia „{request.Tool}”.");
 
-        var decision = await DecideAsync(action, tool, request.Arguments, onWaiting, cancellationToken);
+        ActionDecision decision;
+        try
+        {
+            decision = (await DecideAsync(action, tool, request, onWaiting, cancellationToken)).Decision;
+        }
+        catch (PreviewException ex)
+        {
+            return Finish(action, ActionState.Failed, ex.Message);
+        }
+
+        if (decision is not (ActionDecision.Declined or ActionDecision.Expired))
+            onStarted?.Invoke();
         return decision switch
         {
             ActionDecision.Declined => Finish(action, ActionState.Declined, "Użytkownik odmówił.", decision),
             ActionDecision.Expired => Finish(action, ActionState.Declined, "Brak odpowiedzi użytkownika.", decision),
             _ => (await CallAsync(action, tool, request.Arguments, decision, cancellationToken)).Outcome,
         };
+    }
+
+    /// <summary>Asks the user about an action that will run later. Nothing is done, so only a refusal is written in the journal.</summary>
+    /// <returns>The approval is null when none is needed.</returns>
+    public async Task<(bool Allowed, Approval? Approval)> AskAheadAsync(
+        ActionRequest request, Action<ActionEntry> onWaiting, CancellationToken cancellationToken = default)
+    {
+        if (tools.Find(request.Tool) is not { } tool)
+            return (true, null); // the action itself will say what is wrong
+        var action = new ActionEntry(Guid.CreateVersion7().ToString(), request.GroupId ?? "", request.Source, request.Tool,
+            JsonSerializer.Serialize(request.Arguments, Json), tool.Risk, ActionState.Waiting, null, null, default, null);
+        try
+        {
+            var (decision, approval) = await DecideAsync(action, tool, request, onWaiting, cancellationToken);
+            if (decision is not (ActionDecision.Declined or ActionDecision.Expired))
+                return (true, decision == ActionDecision.Once ? approval : null);
+            Finish(Record(request, tool), ActionState.Declined, "Brak zgody na działanie z kolejki.", decision);
+            return (false, null);
+        }
+        catch (PreviewException)
+        {
+            return (true, null);
+        }
     }
 
     /// <summary>Undoes the newest action that can still be undone. Call it only on the user's own command, because it does not ask.</summary>
@@ -95,16 +135,46 @@ public sealed class ActionGuard(
         journal.Add(request.GroupId ?? Guid.CreateVersion7().ToString(), request.Source, request.Tool,
             JsonSerializer.Serialize(request.Arguments, Json), tool?.Risk ?? ToolManifest.HighestRisk);
 
-    private async Task<ActionDecision> DecideAsync(
-        ActionEntry action, ToolManifest tool, IReadOnlyDictionary<string, object?> arguments,
+    private sealed class PreviewException(string message) : Exception(message);
+
+    /// <summary>An action that cannot be shown would not work either, so the user is not asked about it.</summary>
+    private async Task<(string Text, string? Fingerprint)> PreviewAsync(string tool, IReadOnlyDictionary<string, object?> arguments, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var shown = await tools.CallAsync(tool, arguments, cancellationToken);
+            var text = string.Join("\n", shown.Content.OfType<TextContentBlock>().Select(c => c.Text));
+            return shown.IsError == true ? throw new PreviewException(text) : (text, (string?)shown.Meta?[ToolManifest.FingerprintMetadataKey]);
+        }
+        catch (ModuleException ex)
+        {
+            throw new PreviewException(ex.Message);
+        }
+    }
+
+    private async Task<(ActionDecision Decision, Approval? Approval)> DecideAsync(
+        ActionEntry action, ToolManifest tool, ActionRequest request,
         Action<ActionEntry>? onWaiting, CancellationToken cancellationToken)
     {
         if (tool.Risk < ToolManifest.HighestRisk)
-            return ActionDecision.NotNeeded;
+            return (ActionDecision.NotNeeded, null);
 
+        var arguments = request.Arguments;
         var scope = GrantStore.ScopeOf(tool, arguments);
         if (grants.Covers(action.Tool, scope))
-            return ActionDecision.StandingGrant;
+            return (ActionDecision.StandingGrant, null);
+
+        string? fingerprint = null;
+        if (tool.Preview is not null)
+        {
+            (var text, fingerprint) = await PreviewAsync(tool.Preview, arguments, cancellationToken);
+            action = action with { Preview = text };
+        }
+
+        // The number of a plan is new each time, and the text may hide a difference, so a module can give a fingerprint of the whole plan.
+        var approval = new Approval(action.Tool, fingerprint is null ? $"{action.Arguments}\n{action.Preview}" : $"{scope}\n{fingerprint}");
+        if (request.Approved?.Remove(approval) == true)
+            return (ActionDecision.Once, approval);
 
         using var waiting = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         waiting.CancelAfter(_answerTimeout);
@@ -117,7 +187,7 @@ public sealed class ActionGuard(
         }
         catch (OperationCanceledException) when (waiting.IsCancellationRequested)
         {
-            return ActionDecision.Expired;
+            return (ActionDecision.Expired, null);
         }
         catch
         {
@@ -130,9 +200,9 @@ public sealed class ActionGuard(
 
         return answer switch
         {
-            Answer.Once => ActionDecision.Once,
-            Answer.Always => ActionDecision.Always,
-            _ => ActionDecision.Declined,
+            Answer.Once => (ActionDecision.Once, approval),
+            Answer.Always => (ActionDecision.Always, null),
+            _ => (ActionDecision.Declined, null),
         };
     }
 

@@ -66,5 +66,8 @@ jobs:
           exit 1
       - run: npx --yes @usebruno/cli@4.4.0 run core --env local
         working-directory: tests/bruno
+      # A module that runs in the core needs no Windows, so it is tried here too.
+      - run: npx --yes @usebruno/cli@4.4.0 run modules/reminders --env local
+        working-directory: tests/bruno
       - if: failure()
         run: docker compose logs; cat node.log

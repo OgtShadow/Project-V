@@ -1,0 +1,20 @@
+meta {
+  name: status
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{coreUrl}}/tools/media_status
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 200
+  res.body.state: eq done
+}

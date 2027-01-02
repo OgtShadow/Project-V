@@ -31,24 +31,42 @@ public sealed class WaitingActions(ActionGuard guard, UserQuestions questions, I
     {
         var waiting = new TaskCompletionSource<ActionOutcome>(TaskCreationOptions.RunContinuationsAsynchronously);
         var run = RunToEndAsync(request, action =>
-            waiting.TrySetResult(new ActionOutcome(action.Id, ActionState.Waiting, "Działanie czeka na zgodę.")));
+            waiting.TrySetResult(new ActionOutcome(action.Id, ActionState.Waiting, $"Działanie czeka na zgodę.\n{action.Preview}".Trim())));
         return await await Task.WhenAny(run, waiting.Task);
     }
 
     /// <param name="onWaiting">Called when the action waits for the user. From then on <see cref="AnswerAsync"/> accepts the answer.</param>
-    public async Task<ActionOutcome> RunToEndAsync(ActionRequest request, Action<ActionEntry> onWaiting)
+    /// <param name="onStarted">Called when the action is allowed and begins.</param>
+    // A client that disconnects must not stop an action halfway.
+    public Task<ActionOutcome> RunToEndAsync(ActionRequest request, Action<ActionEntry> onWaiting, Action? onStarted = null) =>
+        WaitAsync(onWaiting, asked => guard.RunAsync(request, asked, lifetime.ApplicationStopping, onStarted), outcome => outcome);
+
+    /// <summary>Asks about an action that will run later.</summary>
+    public Task<(bool Allowed, Approval? Approval)> AskAheadAsync(ActionRequest request, Action<ActionEntry> onWaiting)
+    {
+        var id = "";
+        return WaitAsync(
+            action => { id = action.Id; onWaiting(action); },
+            asked => guard.AskAheadAsync(request, asked, lifetime.ApplicationStopping),
+            result => result.Allowed
+                ? new ActionOutcome(id, ActionState.Waiting, "Zgoda jest. Działanie czeka na swoją kolej.")
+                : new ActionOutcome(id, ActionState.Declined, "Użytkownik odmówił."));
+    }
+
+    private async Task<T> WaitAsync<T>(Action<ActionEntry> onWaiting, Func<Action<ActionEntry>, Task<T>> run, Func<T, ActionOutcome> describe)
     {
         string? asked = null;
         ActionOutcome? outcome = null;
         try
         {
-            // A client that disconnects must not stop an action halfway.
-            return outcome = await guard.RunAsync(request, action =>
+            var result = await run(action =>
             {
                 asked = action.Id;
                 _asked[asked] = new(TaskCreationOptions.RunContinuationsAsynchronously);
                 onWaiting(action);
-            }, lifetime.ApplicationStopping);
+            });
+            outcome = describe(result);
+            return result;
         }
         finally
         {

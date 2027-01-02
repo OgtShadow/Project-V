@@ -16,4 +16,4 @@ Automatycznie mogą zniknąć tylko czaty. Zgody, pamięć, rutyny i pozostałe 
 - Przechowywanie, dopóki użytkownik sam nie usunie: rekomendowane przez Claude'a, nie zostało wybrane.
 
 ## Skutki
-Ustawienia potrzebują pola z limitem i informacji, ile miejsca zajęto. Dzienniki nie usuwają się same, więc ich rozmiar musi być widoczny. Szczegóły opisuje [architektura](../architektura.md#przechowywanie).
+Najstarsze czaty znikają po cichu. Ostrzeżenie przed limitem użytkownik odrzucił, bo tak stare wiadomości i tak nie są w kontekście rozmowy. Ustawienia pokazują limit i zajęte miejsce. Szczegóły opisuje [architektura](../architektura.md#przechowywanie).

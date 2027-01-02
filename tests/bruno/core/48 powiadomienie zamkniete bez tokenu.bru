@@ -1,0 +1,15 @@
+meta {
+  name: powiadomienie zamkniete bez tokenu
+  type: http
+  seq: 48
+}
+
+post {
+  url: {{coreUrl}}/notices/brak/seen
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}

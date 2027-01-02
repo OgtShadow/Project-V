@@ -1,0 +1,20 @@
+meta {
+  name: szukanie
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{coreUrl}}/tools/files_find
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "name": "nazwa-ktorej-nie-ma-na-pewno" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.state: eq done
+}

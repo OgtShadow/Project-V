@@ -35,11 +35,20 @@ Dokładny kontrakt, czyli układ folderów, plik `module.json`, nazwy narzędzi,
 - Jedno narzędzie robi jedną rzecz. Nazwa i opis mówią modelowi, kiedy go użyć.
 - Argumenty są proste i sprawdzane w kodzie. Model może podać dowolną wartość.
 - Nie twórz narzędzia, które wykonuje dowolne polecenie systemowe albo otwiera dowolną ścieżkę.
+- Każde narzędzie ma w `module.json` pole `title`: krótki rzeczownikowy opis dla użytkownika, np. „Zamknięcie programu {name}”. Nazwa w klamrach wstawia argument, a argumenty pominięte w tytule pokazuje pytanie o zgodę. Narzędzie poziomu 2 ma też `button`, np. „Zamknij”.
+- Większą zmianę dziel na dwa narzędzia: plan (poziom 0), który zapisuje dokładną listę i zwraca jej numer, oraz wykonanie planu (poziom 2). Pole `preview` wskazuje narzędzie, które po polsku pokazuje w pytaniu o zgodę, co dokładnie się stanie. Zwraca ono `ToolResult.Preview` z całym planem, bez numeru planu, bo zgoda udzielona z wyprzedzeniem w kolejce liczy się tylko dla identycznego planu. Wzorem jest `modules/files`.
 - O zgodzie i poziomie ryzyka decyduje kod rdzenia, a nie model ani opis narzędzia.
 - Wynik mówi, co faktycznie zrobiono. Błąd mówi, co poszło nie tak i co można zrobić dalej.
 - Dziennik cofania prowadzi rdzeń, a moduł przekazuje mu dane potrzebne do cofnięcia tak, jak opisuje kontrakt. Moduł, który zmienia wiele rzeczy naraz, zapisuje je przed każdą zmianą.
 - Powtórzone wywołanie niczego nie psuje. Jeśli stan już jest taki, jak trzeba, narzędzie to mówi i nie zapisuje danych cofania.
 - Nieudane cofnięcie też musi być widoczne w dzienniku.
+- Własne dane zapisuj tylko przez `ModuleData`. Ten folder przeżywa restart i aktualizację, a folder programu nie.
+- Moduł z rdzenia może odezwać się sam przez `INotices`, np. z przypomnieniem. Rdzeń przechowa to do zamknięcia przez użytkownika. Przycisk pod powiadomieniem wywołuje tylko narzędzie tego samego modułu.
+- Moduł, który potrzebuje funkcji Windows z przestrzeni `Windows.*`, ustawia w swoim projekcie i w projekcie testów `net10.0-windows10.0.19041.0` oraz `EnableWindowsTargeting`. Buduje się wtedy wszędzie, a wzorem jest `modules/media`.
+- Najczęstsze krótkie polecenia wpisz w `phrases` narzędzia, np. „pauza”. Działają wtedy od razu i bez modelu. Wzorem są `modules/media` i `modules/apps`, a zdania nie mogą pasować do dwóch narzędzi.
+- Moduł, który zna terminy, wskazuje w `module.json` pole `upcoming`: narzędzie poziomu 0 bez parametrów, które zwraca `ToolResult.WithUpcoming`. Okno samo pokaże je w „Nadchodzi”. Wzorem jest `modules/reminders`.
+- `undo` musi wskazywać inne narzędzie. Gdy brakuje naturalnej pary, dodaj `<moduł>_restore` z opisem „Used only by undo”.
+- Model nie zna bieżącej daty. Narzędzie, które jej potrzebuje, przyjmuje słowa takie jak `tomorrow` albo liczbę minut i samo liczy termin.
 
 ## Testy modułu
 

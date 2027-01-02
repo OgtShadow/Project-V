@@ -14,7 +14,7 @@ Użytkownik przyjął też nazwy tokenów, uporządkowane skale i automatyczny t
 4. Ciemny i jasny wygląd to dwa zestawy wartości tych samych nazw. Komponent nie wie, który jest włączony.
 5. Nowy token powstaje dopiero wtedy, gdy żaden istniejący nie pasuje do zadania. Najpierw trafia do tego pliku, potem do kodu.
 6. Ten sam element wygląda tak samo wszędzie. Zanim powstanie nowy, sprawdza się listę w części 4.
-7. Wyjątki od zasady 1: `0`, `100%`, `auto`, `1px` obramowania, proporcje siatki oraz rozmiary zmieniane przez użytkownika uchwytem.
+7. Wyjątki od zasady 1: `0`, `100%`, `auto`, `1px` obramowania, `2px` ramki akcentu i zaznaczenia klawiaturą, proporcje siatki oraz rozmiary zmieniane przez użytkownika uchwytem.
 
 ## 2. Kolory
 
@@ -28,15 +28,15 @@ Użytkownik przyjął też nazwy tokenów, uporządkowane skale i automatyczny t
 | `--color-text` | tekst główny | `#F1EEFB` | `#1E1930` |
 | `--color-text-muted` | opis, data, podpis | `#B9B2D1` | `#5B5575` |
 | `--color-border` | linie i obramowania | `#423B60` | `#CFC6EA` |
-| `--color-accent` | jedyny kolor akcentu: wybrany dział, wiadomość użytkownika, przycisk główny i wysyłania, postęp, pasek kontekstu | `#5F50BA` | `#5F50BA` |
+| `--color-accent` | jedyny kolor akcentu: wybrany dział, wiadomość użytkownika, przycisk główny i wysyłania, postęp, pasek kontekstu | `#7262D8` | `#7262D8` |
 | `--color-on-accent` | tekst na akcencie | `#FFFFFF` | `#FFFFFF` |
 | `--color-attention` | czekające pytanie, działanie nieodwracalne | `#FFA994` | `#A8321A` |
 | `--color-attention-soft` | tło ostrzeżenia | `#47242C` | `#FBE9E4` |
 | `--color-star` | gwiazdy i pył | `#D9D0FF` | `#7F70D0` |
 
-Ustalone: wszystkie akcenty mają jeden wspólny fiolet, taki sam w ciemnym i jasnym wyglądzie, bez jaśniejszych i ciemniejszych odmian. Jest stonowany, żeby nie dominował. Jasny wygląd powtarza styl ciemnego: fioletowy gradient, przezroczyste kafelki, przyciemnione odstępy i gwiazdy.
+Ustalone: wszystkie akcenty mają jeden wspólny fiolet, taki sam w ciemnym i jasnym wyglądzie, bez jaśniejszych i ciemniejszych odmian. Nie dominuje, bo pełne wypełnienie ma niewiele elementów. Jasny wygląd powtarza styl ciemnego: fioletowy gradient, przezroczyste kafelki, przyciemnione odstępy i gwiazdy. Pełne wypełnienie akcentem mają tylko przyciski główne, wysyłanie i włączone przełączniki. Wybrany dział i wiadomości użytkownika mają samą ramkę.
 
-Kolor gwiazd zostaje osobnym tokenem do czasu, aż ustalimy ich animację.
+Gwiazdy tła mają osobny, spokojniejszy token. Gwiazda pulsująca przy pytaniu o zgodę ma `--color-accent` z poświatą w tym samym kolorze, więc nie potrzebuje własnego.
 
 Koralowy `--color-attention` jest zarezerwowany. Nie służy do ozdoby.
 
@@ -63,11 +63,12 @@ Gdy Windows ma wyłączone animacje, tokeny ruchu mają wartość `0`.
 |---|---|
 | Przycisk zwykły | `--color-surface`, obramowanie, `--radius-sm`, `--size-control` |
 | Przycisk główny | `--color-accent`; najwyżej jeden w karcie |
+| Wybrany dział lub filtr | ramka 2px `--color-accent`, bez wypełnienia, tekst `--color-text`. Niewybrany dział nie ma ramki |
 | Przycisk z ikoną | kwadrat `--size-control`, wygląd zwykłego przycisku. Nazwa pokazuje się po najechaniu i jest czytana przez czytnik ekranu |
 | Kafelek | `--color-tile`, obramowanie, `--radius-lg` |
 | Karta z pytaniem | pełne tło `--color-surface`; przyciski zawsze w kolejności: wykonaj, zawsze, nie |
 | Wiersz listy | tytuł, pod nim opis `--color-text-muted`, przycisk po prawej, linia między wierszami |
-| Wiadomość | użytkownik po prawej w dymku `--color-accent`, V po lewej ze znakiem i bez dymku |
+| Wiadomość | użytkownik po prawej w dymku bez wypełnienia, z ramką 2px `--color-accent` i tekstem `--color-text`, V po lewej ze znakiem i bez dymku |
 | Pole pisania | pełne tło, `--radius-lg`, przycisk wysyłania po prawej |
 | Powiadomienie | pełne tło, treść i przyciski jak w karcie z pytaniem |
 
@@ -76,7 +77,7 @@ Szybki pasek i gwiezdny pył opisuje [interfejs](interfejs.md). Ich ostateczny w
 ## 5. Dostępność
 
 - Tekst ma kontrast co najmniej 4,5 : 1 z tłem, w obu wyglądach.
-- Zaznaczenie klawiaturą jest zawsze widoczne. Ma kolor `--color-text`, bo akcent byłby na ciemnym tle za słaby.
+- Zaznaczenie klawiaturą jest zawsze widoczne. Ma kolor `--color-text`, żeby odróżniało się od ramek w kolorze akcentu.
 - Postęp i zajętość kontekstu podaje też liczba, bo pasek w kolorze akcentu ma niski kontrast.
 - Kolor nie jest jedyną informacją. Towarzyszy mu słowo albo kształt.
 

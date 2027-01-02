@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
+using ProjectV.Contracts;
 using ProjectV.ModuleSdk;
 
 await ModuleApp.RunAsync(args);
@@ -28,11 +29,28 @@ public static class SampleTools
         return "";
     }
 
+    [McpServerTool(Name = "sample_notice"), Description("Sends a notice with two buttons, one of them for a tool of another module.")]
+    public static async Task<string> Notice(string text, INotices notices, CancellationToken cancellationToken)
+    {
+        var arguments = System.Text.Json.JsonSerializer.SerializeToElement(new { value = text });
+        await notices.SendAsync(new ModuleNotice("Próba", text, [new("Zapisz", "sample_set", arguments), new("Obcy", "apps_open", arguments)]), cancellationToken);
+        return "sent";
+    }
+
+    [McpServerTool(Name = "sample_data"), Description("Writes a file to the folder of the module and returns its path.")]
+    public static string Data(string text, ModuleData data)
+    {
+        data.Write("sample.txt", text);
+        return Path.Combine(data.Folder, "sample.txt");
+    }
+
     // The value is kept in a file, so it survives a restart of the module.
     private static string ValueFile => Path.Combine(AppContext.BaseDirectory, "value.txt");
 
     [McpServerTool(Name = "sample_read"), Description("Returns the stored value.")]
-    public static string Read() => File.Exists(ValueFile) ? File.ReadAllText(ValueFile) : "";
+    public static CallToolResult Show() => ToolResult.WithUpcoming(Read(), Read() is "" ? [] : [new Upcoming(Read(), DateTimeOffset.UnixEpoch)]);
+
+    private static string Read() => File.Exists(ValueFile) ? File.ReadAllText(ValueFile) : "";
 
     [McpServerTool(Name = "sample_set"), Description("Stores a value. Can be undone.")]
     public static CallToolResult Set(string value)

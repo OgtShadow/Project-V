@@ -67,6 +67,7 @@ Pytanie czeka na odpowiedź do wygaśnięcia i nie przejmuje klawiatury, więc `
 - **Zatrzymanie i wstrzymanie.** Ustalone: to przyciski z samymi ikonami, jeden obok drugiego. „Zatrzymaj” (kwadrat) stoi na końcu kafelka z krokami, a „Wstrzymaj kolejkę” (dwie kreski, po wstrzymaniu trójkąt) na początku kafelka z kolejką.
 - **Zasada podziału.** Prawa strona to „teraz”: rozmowa, kroki i kolejka. Lewa to „przed” i „po”: co uruchomić, co nadchodzi i co już zrobiono. Dzięki temu nic nie powtarza się po obu stronach, a pusty kafelek nie zajmuje miejsca. Ostatni kafelek wypełnia wolną wysokość.
 - **Rozmiary.** Uchwyt między działami a czatem zmienia ich szerokość, a uchwyt pod kafelkiem z krokami jego wysokość. Uchwyty działają myszą i strzałkami, a dwuklik przywraca rozmiar. Każdy kafelek w „Dzisiaj” może zająć połowę albo całą szerokość. V pamięta układ, a „Przywróć” w Ustawieniach wraca do początkowego. Żaden kafelek nie zwęża się tak, żeby tekst przestał być czytelny.
+- **Stan po zadaniu 2.6 (Propozycja).** Są trzy działy: Dzisiaj, Dziennik i Ustawienia. Rutyny dojdą w etapie 3, żeby do tego czasu nie było pustego działu. Ustawienia to jedna strona bez podstron: Zgody, Komputer, Rozmowa (limit), Okno (także jasny lub ciemny wygląd) i Moduły. Kafelki w „Dzisiaj” stoją na razie jeden pod drugim, bo jest ich najwyżej trzy. Wybór połowy albo całej szerokości dojdzie razem z rutynami. Modułu nie da się jeszcze wyłączyć z okna.
 - Ikona w zasobniku pokazuje stan V i otwiera pasek. Zamknięcie okna niczego nie przerywa.
 - **Czat nie ma górnego paska.** Ustalone: znikają z niego logo, opis stanu i przycisk „Schowaj”, a całą wysokość dostaje rozmowa. Okno chowa się klawiszem `Esc` i zwykłym przyciskiem zamykania z Windows, a rozmowę przeszukuje komenda `/szukaj`, która zawęża ją już podczas pisania.
 - **Zanikanie u góry.** Ustalone: starsze wiadomości przy górnej krawędzi czatu łagodnie zanikają, zamiast być ucięte. Po przewinięciu do samego początku pierwsza wiadomość jest w pełni czytelna.
@@ -116,8 +117,8 @@ Pasek i okno można schować w każdym stanie, a praca trwa dalej.
 - Zadania idą po jednym. Kolejność można zmienić, a każde polecenie usunąć. Kolejkę można wstrzymać i wznowić, a pokazuje ją `/kolejka`.
 - **O zgodę V pyta już przy dodawaniu do kolejki**, żeby nie utknąć, gdy użytkownika nie ma przy komputerze. Zgoda dotyczy tylko tego jednego zadania i planu, który pokazano. Tuż przed startem V sprawdza plan jeszcze raz i pyta ponownie tylko wtedy, gdy coś się zmieniło, np. przybyło plików.
 - Odmowa lub wygaśnięcie pytania pomija to zadanie, a kolejka idzie dalej.
-- **Propozycja:** zadanie, które wciąż czeka na odpowiedź, gdy przyjdzie jego kolej, przepuszcza następne.
-- **Propozycja:** kolejka pokazuje przy każdym zadaniu, czy zgoda już jest, czy V jeszcze o nią zapyta. Część planów da się ułożyć dopiero w trakcie, bo następny krok zależy od wyniku poprzedniego.
+- Zadanie, które wciąż czeka na odpowiedź, gdy przyjdzie jego kolej, przepuszcza następne.
+- Kolejka pokazuje przy każdym zadaniu, czy zgoda już jest, czy V jeszcze o nią zapyta, czy nie jest potrzebna. Część planów da się ułożyć dopiero w trakcie, bo następny krok zależy od wyniku poprzedniego.
 - „Zatrzymaj” przerywa bieżące zadanie i wstrzymuje kolejkę, bo zwykle znaczy, że coś poszło nie tak. Błąd zadania jej nie wstrzymuje, chyba że następne polecenie z niego korzysta.
 - Powiadomienie o postępie podaje, ile zadań czeka i które jest następne, a po ostatnim podsumowuje całość.
 - „Cofnij” działa na każde zadanie osobno.
@@ -129,7 +130,7 @@ Pasek i okno można schować w każdym stanie, a praca trwa dalej.
 - **Strzałka w górę** przywołuje poprzednie polecenia, a strzałka w dół wraca do szkicu.
 - **Podpowiadanie końcówki:** od dwóch liter pasek pokazuje na szaro dalszy ciąg, a `Tab` go dopisuje. Podpowiedzi pochodzą z historii, rutyn i komend, bez modelu.
 
-**Cisza w grze.** Ustalone: w pełnym ekranie odpowiedzi i podpowiedzi czekają do wyjścia z gry. Przechodzą tylko pytania o zgodę, bo wygasają po 5 minutach.
+**Cisza w grze.** Ustalone: w pełnym ekranie odpowiedzi i podpowiedzi czekają do wyjścia z gry. Przechodzą tylko pytania o zgodę, bo wygasają po 5 minutach. Pełny ekran rozpoznaje Windows, więc cisza obejmuje też film i prezentację. Przypomnienia również czekają. Po wyjściu z gry wszystkie odpowiedzi przychodzą w jednym powiadomieniu.
 
 **Komendy.** Znak `/` otwiera listę, którą zawężają kolejne litery. Na początek: `/cofnij`, `/streść`, `/nowy`, `/kolejka`, `/karta`, `/szukaj`, `/zgody`, `/dziennik`. Komendy działają bez modelu, poza `/streść`. Moduł mógłby zgłaszać własne komendy w `module.json`, co warto rozważyć przy pierwszym module, który tego potrzebuje.
 
@@ -141,19 +142,19 @@ Pasek i okno można schować w każdym stanie, a praca trwa dalej.
 
 **Stała zgoda.** V działa od razu, ale zawsze pokazuje wynik. Zgodę odwołuje się w Ustawieniach, w części „Zgody”.
 
-**Brak modelu.** Pokazują to ikona i podpis pod polem wiadomości. Polecenie, które wymaga modelu, dostaje odpowiedź z przyciskiem „Załaduj model”.
+**Brak modelu.** Pokazują to ikona i podpis pod polem wiadomości. Gdy trwa dłużej niż 3 sekundy, nad polem pojawia się karta z wyjaśnieniem i przyciskiem „Uruchom Ollamę”. Zastępuje on „Załaduj model”, bo działająca Ollama sama wczytuje model przy poleceniu.
 
-**Brak rdzenia.** V mówi, że nie ma połączenia, i próbuje je odzyskać. Przycisk „Uruchom rdzeń” wymaga, aby węzeł umiał uruchomić kontener. To nowe zadanie do zaplanowania.
+**Brak rdzenia.** Taka sama karta mówi, że nie ma połączenia, a okno samo wraca, gdy rdzeń znów odpowiada. **Propozycja:** przycisk uruchamia Docker Desktop, a kontener rdzenia wstaje wtedy sam. Nie pomoże to, gdy ktoś zatrzymał sam kontener. Oba przyciski widać tylko wtedy, gdy program jest zainstalowany w zwykłym miejscu.
 
 **Podpowiedzi.** Najwyżej jedna naraz, nigdy w trakcie gry ani pełnego ekranu. „Nie teraz” ucisza ten sam temat na tydzień.
 
-**Limit miejsca na czaty.** Ustalone ([0029](decyzje/0029-limit-miejsca-na-zapisy.md)): limit ustawia się w Ustawieniach, a na start ma 1 GB. Po jego osiągnięciu V sam usuwa najstarsze czaty i tylko je. Zgody, pamięć, rutyny i wszystko inne usuwa wyłącznie użytkownik. Ustawienia pokazują limit i to, ile czaty już zajmują. **Propozycja:** przy 90% V uprzedza jednym powiadomieniem z przyciskiem „Zwiększ limit”, a gdy nowy limit jest mniejszy niż zajęte miejsce, najpierw mówi, co zniknie, i pyta o zgodę. Rozmiar dzienników Ustawienia pokazują osobno, poza limitem. Szczegóły opisuje [architektura](architektura.md#przechowywanie).
+**Limit miejsca na czaty.** Ustalone ([0029](decyzje/0029-limit-miejsca-na-zapisy.md)): limit ustawia się w Ustawieniach, a na start ma 1 GB. Po jego osiągnięciu V sam usuwa najstarsze czaty i tylko je. Zgody, pamięć, rutyny i wszystko inne usuwa wyłącznie użytkownik. Ustawienia pokazują limit i to, ile czaty już zajmują. Dzieje się to po cichu: V nie uprzedza o zbliżaniu się do limitu i nie pyta o zgodę, także po jego zmniejszeniu. Tak starych rozmów i tak nie ma w kontekście, więc bieżąca rozmowa działa bez zmian. Usuniętych czatów nie znajdzie już tylko `/szukaj`. Szczegóły opisuje [architektura](architektura.md#przechowywanie).
 
 **Język.** Krótkie zdania, po fakcie zawsze to, co faktycznie zrobiono. Żart jest dozwolony po udanym zadaniu, nigdy w pytaniu o zgodę ani przy błędzie.
 
 ## 4. Moduły a interfejs
 
-**Propozycja.** Moduł nie dostarcza kodu okna. Zwraca wynik w jednym z czterech kształtów, a okno umie je narysować: **tekst**, **lista**, **plan do zatwierdzenia**, **lista kroków**. Nieznany kształt pokazuje się jako tekst. Nazwa, opis i sieć w Ustawieniach, w części „Moduły”, pochodzą z `module.json`.
+**Ustalone.** Moduł przede wszystkim wykonuje zadania, np. przenosi pliki. Nie dostarcza kodu okna, tylko mówi, co chce zrobić, co robi i co zrobił, w jednym z czterech kształtów, które okno umie narysować: **plan do zatwierdzenia** przed zadaniem, **lista kroków** w trakcie, **tekst** albo **lista** jako wynik. Nieznany kształt pokazuje się jako tekst. Nazwa, opis i sieć w Ustawieniach, w części „Moduły”, pochodzą z `module.json`.
 
 Dzięki temu głos w etapie 4 użyje tych samych wyników, tylko je odczyta.
 
@@ -164,8 +165,8 @@ Kolory, pismo, odstępy i ruch są zapisane jako tokeny w [konwencji stylu](styl
 - **Znak:** litera V z dwóch ramion. Stan ikony widać po kształcie, a nie tylko po kolorze: pełne ramiona to gotowość, pierścień to praca, kropka to pytanie, jedno puste ramię to brak modelu, dwa puste to brak rdzenia.
 - **Tło:** ustalone. Ciemne, z bardzo lekkim przejściem w fiolet i drobnymi gwiazdami. Gradient biegnie od `#12101F` przez `#191430` do `#2A1D49`.
 - **Kafelki:** ustalone. Są przezroczyste, więc gwiazdy widać także pod rozmową i listami, a lekko przyciemnione są odstępy między nimi. Przyciemnienie ma około 45%, a karty z pytaniem, pole wiadomości i powiadomienia zostają pełne, żeby tekst był czytelny. Jasny wygląd ma ten sam układ: jasnofioletowy gradient, przezroczyste kafelki i fioletowe gwiazdy.
-- **Kolory:** jeden stonowany fiolet `#5F50BA` dla wszystkich akcentów, od wybranego działu po pasek kontekstu, koralowy tylko dla tego, czego nie da się cofnąć, i dla czekającego pytania. Jasny wygląd zostaje jako opcja w ustawieniach.
-- **Żywe tło:** ustalony pomysł, szczegóły do dopracowania. Gwiazdy stoją, gdy V czeka na polecenie, powoli płyną, gdy pracuje, a gdy pyta o zgodę, przy polu wiadomości rozbłyska jedna koralowa. Ruch zatrzymuje się, gdy okno jest niewidoczne albo działa gra, i wyłącza się, gdy Windows ma wyłączone animacje. Stan widać też bez animacji: w kafelku z krokami, na karcie z pytaniem, a brak modelu w podpisie pod polem wiadomości.
+- **Kolory:** jeden fiolet `#7262D8` dla wszystkich akcentów, od wybranego działu po pasek kontekstu (wybrany dział i wiadomości użytkownika mają samą ramkę, bez wypełnienia), koralowy tylko dla tego, czego nie da się cofnąć, i dla czekającego pytania. Jasny wygląd zostaje jako opcja w ustawieniach.
+- **Żywe tło:** ustalone. Gwiazdy prawie stoją, gdy V czeka na polecenie, i płyną szybciej, gdy pracuje. W spoczynku okno rysuje je tylko 4 razy na sekundę, bo płynny ruch zajmował około 10% karty graficznej. Gdy pyta o zgodę, przy polu wiadomości i w powiadomieniu wyraźnie pulsuje jedna gwiazda w mocnym fiolecie: rośnie i świeci poświatą w kolorze akcentu. Ruch zatrzymuje się, gdy okno jest niewidoczne albo działa gra, i wyłącza się, gdy Windows ma wyłączone animacje. Stan widać też bez animacji: w kafelku z krokami, na karcie z pytaniem, a brak modelu w podpisie pod polem wiadomości.
 - **Technika:** ustalone, że webowa. Propozycja: lekki program w Windows z [WebView2](https://learn.microsoft.com/en-us/microsoft-edge/webview2/), który odpowiada za skrót, zasobnik, pasek i powiadomienia, a całą treść rysuje jeden wspólny interfejs webowy. Ten sam interfejs można później pokazać na innym urządzeniu. Wymaga to osobnej decyzji o dostępie z sieci domowej, bo dziś port działa tylko na `127.0.0.1`.
 - **Ryzyko przezroczystości:** rozmyta krawędź paska wymaga okna, przez które widać inne programy. WebView2 [pozwala na przezroczyste tło](https://learn.microsoft.com/en-us/dotnet/api/microsoft.web.webview2.core.corewebview2controller.defaultbackgroundcolor), ale pokazuje wtedy zawartość programu, w którym jest osadzony, więc przezroczyste musi być także okno tego programu. Wariant kontrolki rysowany jako obraz [może mieć mniej klatek na sekundę](https://learn.microsoft.com/en-us/dotnet/api/microsoft.web.webview2.wpf.webview2compositioncontrol). Rozstrzygnie to próba techniczna. Jeśli wypadnie źle, **propozycja** awaryjna to pasek rysowany bezpośrednio przez program Windows, a okno dalej webowe.
 - **Dostępność:** wszystko da się obsłużyć klawiaturą, a przyciski mają podpisy.

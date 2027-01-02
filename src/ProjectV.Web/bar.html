@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+<title>V: szybki pasek</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="elements.css">
+<link rel="stylesheet" href="bar.css">
+<form id="bar" aria-label="Szybki pasek">
+  <button id="logo" type="button" aria-label="Otwórz okno V" title="Otwórz okno V"></button>
+  <span class="field"><input id="text" placeholder="Napisz do V" aria-label="Polecenie" autocomplete="off" spellcheck="false"></span>
+</form>
+<span id="ruler" aria-hidden="true"></span>
+<canvas id="dust" aria-hidden="true"></canvas>
+<script type="module" src="bar.js"></script>
+</html>

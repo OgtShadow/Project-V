@@ -1,0 +1,15 @@
+{
+  "name": "weather",
+  "version": "1.0.0",
+  "description": "Pogoda i prognoza. Dane: Open-Meteo.com, CC BY 4.0",
+  "runsOn": "core",
+  "command": "ProjectV.Modules.Weather",
+  "timeoutSeconds": 30,
+  "network": ["api.open-meteo.com", "geocoding-api.open-meteo.com"],
+  "tools": {
+    "weather_now": { "title": "Pogoda teraz {place}", "risk": 0 },
+    "weather_forecast": { "title": "Prognoza pogody {place}", "risk": 0 },
+    "weather_place": { "title": "Stała miejscowość dla pogody: {place}", "risk": 1, "undo": "weather_restore" },
+    "weather_restore": { "title": "Przywrócenie stałej miejscowości dla pogody", "risk": 1 }
+  }
+}

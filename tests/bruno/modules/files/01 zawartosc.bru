@@ -1,0 +1,21 @@
+meta {
+  name: zawartosc
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{coreUrl}}/tools/files_list
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "folder": "Pobrane" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.state: eq done
+  res.body.text: contains Pobrane
+}

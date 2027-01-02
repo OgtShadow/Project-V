@@ -1,11 +1,11 @@
 meta {
-  name: rozmowa, kolejna nieznana
+  name: powiadomienie nieznane
   type: http
-  seq: 44
+  seq: 47
 }
 
-get {
-  url: {{coreUrl}}/chat/missing
+post {
+  url: {{coreUrl}}/notices/brak/seen
   body: none
   auth: inherit
 }

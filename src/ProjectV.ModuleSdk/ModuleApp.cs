@@ -21,6 +21,9 @@ public static class ModuleApp
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
 
         builder.Services.AddSingleton(manifest);
+        builder.Services.AddSingleton(new ModuleData(
+            Environment.GetEnvironmentVariable(ModuleManifest.DataVariable) ?? Path.Combine(AppContext.BaseDirectory, "data")));
+        builder.Services.AddSingleton<INotices, Notices>();
         configure?.Invoke(builder.Services);
         builder.Services
             .AddMcpServer(o => o.ServerInfo = new() { Name = manifest.Name, Version = manifest.Version })

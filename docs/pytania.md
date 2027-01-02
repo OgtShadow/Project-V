@@ -13,7 +13,6 @@
 
 | Nr | Pytanie | Przed etapem |
 |---|---|---|
-| U7 | Jak animować gwiazdy w tle? Użytkownik chce to jeszcze przemyśleć, opis obecnego pomysłu jest w [interfejsie](interfejs.md) | 2, zadanie 2.7 |
 | U6 | Czy i jak udostępnić interfejs innym urządzeniom w sieci domowej? Wymaga otwarcia portu, szyfrowania i logowania urządzeń | 6 |
 | P8 | Jakie urządzenia są w domu i czy działa już Home Assistant? | 5 |
 

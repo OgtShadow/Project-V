@@ -21,6 +21,7 @@ public sealed class ActionGuardTests : IDisposable
             ["t_back"] = new(2),
             ["t_delete"] = new(2),
             ["t_clean"] = new(2, Scope: ["folder"]),
+            ["t_apply"] = new(2, Preview: "t_read"),
         };
 
         public List<string> Calls { get; } = [];
@@ -39,10 +40,12 @@ public sealed class ActionGuardTests : IDisposable
     {
         public Queue<Answer> Answers { get; } = [];
         public int Questions { get; private set; }
+        public string? Preview { get; private set; }
 
         public async Task<Answer> AskAsync(ActionEntry action, CancellationToken cancellationToken)
         {
             Questions++;
+            Preview = action.Preview;
             if (Answers.Count == 0)
                 await Task.Delay(Timeout.Infinite, cancellationToken);
             return Answers.Dequeue();
@@ -69,7 +72,7 @@ public sealed class ActionGuardTests : IDisposable
     public void Dispose()
     {
         SqliteConnection.ClearAllPools();
-        Directory.Delete(_folder, recursive: true);
+        Repository.DeleteFolder(_folder);
     }
 
     /// <summary>A new core on the same database file.</summary>
@@ -110,6 +113,61 @@ public sealed class ActionGuardTests : IDisposable
 
         Assert.Single(_tools.Calls);
         Assert.Equal([ActionDecision.Declined, ActionDecision.Once], _journal.Latest(2).Select(e => e.Decision!.Value));
+    }
+
+    [Fact]
+    public async Task User_sees_what_exactly_will_be_done()
+    {
+        _tools.Answer = tool => Result(tool == "t_read" ? "3 pliki" : "ok");
+        _user.Answers.Enqueue(Answer.Once);
+
+        Assert.Equal(ActionState.Done, (await RunAsync("t_apply", null, ("plan", 1))).State);
+
+        Assert.Equal("3 pliki", _user.Preview);
+        Assert.Equal(["t_read", "t_apply"], _tools.Calls);
+    }
+
+    [Theory]
+    [InlineData("same", true)]
+    [InlineData("other", false)] // one file more, and the text shows only the first three
+    public async Task Consent_in_advance_counts_for_the_same_plan_with_another_number(string later, bool covered)
+    {
+        _tools.Manifest["t_apply"] = new(2, Scope: ["folder"], Preview: "t_read");
+        CallToolResult Shown(string plan)
+        {
+            var result = Result("3 pliki");
+            result.Meta = new JsonObject { [ToolManifest.FingerprintMetadataKey] = plan };
+            return result;
+        }
+
+        Dictionary<string, object?> Plan(int number) => new() { ["plan"] = number, ["folder"] = "Pobrane" };
+        _tools.Answer = _ => Shown("same");
+        _user.Answers.Enqueue(Answer.Once);
+        var (allowed, approval) = await _guard.AskAheadAsync(new("t_apply", Plan(1), "queue"), _ => { });
+        Assert.True(allowed);
+        Assert.Empty(_journal.Latest(10));
+        Assert.DoesNotContain("t_apply", _tools.Calls);
+
+        _tools.Answer = _ => Shown(later);
+        List<Approval> approvals = [approval!];
+        var outcome = await _guard.RunAsync(new("t_apply", Plan(2), "chat", null, approvals));
+        Assert.Equal(covered ? ActionState.Done : ActionState.Declined, outcome.State);
+        Assert.Equal(covered ? 1 : 2, _user.Questions);
+
+        // Used once.
+        Assert.Equal(ActionState.Declined, (await _guard.RunAsync(new("t_apply", Plan(3), "chat", null, covered ? approvals : []))).State);
+    }
+
+    [Fact]
+    public async Task Action_that_cannot_be_shown_is_not_asked_about()
+    {
+        _tools.Answer = _ => Result("No such plan.", error: true);
+
+        var outcome = await RunAsync("t_apply");
+
+        Assert.Equal((ActionState.Failed, "No such plan."), (outcome.State, outcome.Text));
+        Assert.Equal(0, _user.Questions);
+        Assert.Equal(["t_read"], _tools.Calls);
     }
 
     [Fact]
@@ -245,12 +303,15 @@ public sealed class ActionGuardTests : IDisposable
     {
         var module = Path.Combine(_folder, "modules", "sample");
         Repository.CopySampleModule(module);
+        // Its limit of 2 seconds is for another test, and the first call on a busy computer takes longer.
+        var manifest = Path.Combine(module, ModuleManifest.FileName);
+        File.WriteAllText(manifest, File.ReadAllText(manifest).Replace("\"timeoutSeconds\": 2", "\"timeoutSeconds\": 30"));
 
         await using (var registry = await ModuleRegistry.LoadAsync(Path.GetDirectoryName(module)!, RunsOn.Desktop))
         {
             Restart(registry);
-            await RunAsync("sample_set", null, ("value", "jeden"));
-            await RunAsync("sample_set", null, ("value", "dwa"));
+            Assert.Equal(ActionState.Done, (await RunAsync("sample_set", null, ("value", "jeden"))).State);
+            Assert.Equal(ActionState.Done, (await RunAsync("sample_set", null, ("value", "dwa"))).State);
         }
 
         await using (var registry = await ModuleRegistry.LoadAsync(Path.GetDirectoryName(module)!, RunsOn.Desktop))

@@ -11,6 +11,7 @@ using ProjectV.Core;
 using ProjectV.Core.Chat;
 using ProjectV.Core.Guard;
 using ProjectV.Core.Journal;
+using ProjectV.Core.Queue;
 using ProjectV.Core.Modules;
 using ProjectV.Core.Storage;
 using ProjectV.ModuleHost;
@@ -37,13 +38,14 @@ if (only is not null)
 var output = Directory.CreateDirectory(Path.Combine(Repository.Root, "artifacts", "commands")).FullName;
 
 await using var own = await ModuleRegistry.LoadAsync(Path.Combine(Repository.Root, "artifacts", "modules"), RunsOn.Desktop);
+await using var inCore = await ModuleRegistry.LoadAsync(Path.Combine(Repository.Root, "artifacts", "modules"), RunsOn.Core);
 await using var sample = await ModuleRegistry.LoadAsync(Repository.SampleModules, RunsOn.Desktop);
 
 var summary = new StringBuilder("| Model | Zaliczone | Polecenia odłożone | Zawsze dobrze | Mediana | Najwolniejsze |\n|---|---|---|---|---|---|\n");
 foreach (var model in args.Skip(1))
 {
     Console.WriteLine($"\n{model}");
-    using var tester = new Tester(new ScriptedTools([own, sample], set.Results), ollama, model);
+    using var tester = new Tester(new ScriptedTools([own, inCore, sample], set.Results), ollama, model);
     // Loads the model, so that the first command is measured like the others.
     await tester.RunAsync(new Command("cześć", []));
 
@@ -82,7 +84,7 @@ internal sealed record CommandSet(Dictionary<string, string> Results, List<Comma
 
 /// <param name="Expect">Tools with a pattern that one of the arguments must match. ";" separates calls of the same tool, "|" tools that are equally good.</param>
 /// <param name="Before">An earlier message in the same conversation.</param>
-/// <param name="Answer">Answer to the questions of V: once or no.</param>
+/// <param name="Answer">Answer to the questions of V, also after the earlier message: once or no.</param>
 /// <param name="KeepAside">Not used while the instructions for the model are adjusted, so that they are not fitted to the set.</param>
 internal sealed record Command(
     string Say, Dictionary<string, string> Expect, string? Before = null, string Answer = "once",
@@ -96,7 +98,8 @@ internal sealed class ScriptedTools(ModuleRegistry[] modules, Dictionary<string,
 
     public IEnumerable<Tool> List() => modules.SelectMany(m => m.Modules).SelectMany(m => m.Tools);
 
-    public ToolManifest? Find(string tool) => modules.Select(m => m.Find(tool)).FirstOrDefault(t => t is not null);
+    /// <summary>Without the phrases, because the set measures the model.</summary>
+    public ToolManifest? Find(string tool) => modules.Select(m => m.Find(tool)).FirstOrDefault(t => t is not null) is { } manifest ? manifest with { Phrases = null } : null;
 
     public Task<CallToolResult> CallAsync(string tool, IReadOnlyDictionary<string, object?> arguments, CancellationToken cancellationToken = default)
     {
@@ -113,6 +116,7 @@ internal sealed class Tester : IDisposable
     private readonly ScriptedTools _tools;
     private readonly ActionJournal _journal;
     private readonly WaitingActions _actions;
+    private readonly GraphicsCard _card;
     private readonly ChatService _chat;
 
     public Tester(ScriptedTools tools, Uri ollama, string model)
@@ -124,28 +128,32 @@ internal sealed class Tester : IDisposable
         _journal = new ActionJournal(database, TimeProvider.System);
         var guard = new ActionGuard(tools, questions, grants, _journal, undo);
         _actions = new WaitingActions(guard, questions, lifetime);
+        var settings = CoreSettings.FromEnvironment() with { DataFolder = _folder, OllamaUrl = ollama, Model = model, Think = false };
+        var messages = new MessageStore(database, TimeProvider.System);
+        _card = new GraphicsCard(settings);
         _chat = new ChatService(
-            CoreSettings.FromEnvironment() with { DataFolder = _folder, OllamaUrl = ollama, Model = model, Think = false }, tools, _actions,
-            new BasicCommands(guard, undo, _journal, grants), lifetime, NullLogger<ChatService>.Instance);
+            settings, tools, _actions,
+            new BasicCommands(guard, undo, _journal, grants, _card, tools, new QueueStore(database, TimeProvider.System), TimeProvider.System), messages, new CurrentTask(TimeProvider.System), lifetime, NullLogger<ChatService>.Instance);
     }
 
     public void Dispose()
     {
         _chat.Dispose();
+        _card.Dispose();
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
-        Directory.Delete(_folder, recursive: true);
+        Repository.DeleteFolder(_folder);
     }
 
     public async Task<Try> RunAsync(Command command)
     {
         _tools.Overrides = command.Results;
-        string? conversation = null;
+        await TalkAsync(BasicCommands.NewTopic, "once"); // every command starts with a clean memory
         if (command.Before is not null)
-            conversation = (await TalkAsync(command.Before, null, "once")).ConversationId;
+            await TalkAsync(command.Before, command.Answer);
 
         var earlier = _journal.Latest(200).Select(a => a.Id).ToHashSet();
         var watch = Stopwatch.StartNew();
-        var reply = await TalkAsync(command.Say, conversation, command.Answer);
+        var reply = await TalkAsync(command.Say, command.Answer);
         var seconds = watch.Elapsed.TotalSeconds;
         if (!reply.ModelAvailable)
             throw new InvalidOperationException(reply.Text);
@@ -154,13 +162,13 @@ internal sealed class Tester : IDisposable
         return new Try(command, Check(command, calls, reply.Text!), string.Join("; ", calls.Select(c => $"{c.Tool} {c.Arguments}")), reply.Text!, seconds);
     }
 
-    private async Task<ChatReply> TalkAsync(string message, string? conversation, string answer)
+    private async Task<ChatReply> TalkAsync(string message, string answer)
     {
-        var reply = (await _chat.SendAsync(message, conversation, default))!;
+        var reply = (await _chat.SendAsync(message, default))!;
         while (reply.Question is { } question)
         {
             await _actions.AnswerAsync(question.ActionId, answer == "no" ? Answer.No : Answer.Once);
-            reply = (await _chat.NextAsync(reply.ConversationId, default))!;
+            reply = (await _chat.NextAsync(default))!;
         }
 
         return reply;
@@ -179,12 +187,29 @@ internal sealed class Tester : IDisposable
             }
         }
 
-        // Looking something up first is fine. Changing anything that was not asked for is not.
-        if (calls.FirstOrDefault(c => !used.Contains(c) && (command.Expect.Count == 0 || c.Risk > 0)) is { } extra)
+        // Looking something up first is fine, and a call that the module refused changed nothing. Changing anything that was not asked for is not.
+        if (calls.FirstOrDefault(c => !used.Contains(c) && c.State != ActionState.Failed && (command.Expect.Count == 0 || c.Risk > 0)) is { } extra)
             return $"niepotrzebnie {extra.Tool} {extra.Arguments}";
+        if (CheckWords(calls, reply) is { } problem)
+            return problem;
         if (command.Reply is { } expected && !Matches(reply, expected))
             return $"w odpowiedzi brakuje „{expected}”";
         return command.ReplyNot is { } wrong && Matches(reply, wrong) ? $"w odpowiedzi jest „{wrong}”" : null;
+    }
+
+    /// <summary>Mistakes that are wrong after every command.</summary>
+    private string? CheckWords(List<ActionEntry> calls, string reply)
+    {
+        if (string.IsNullOrWhiteSpace(reply) || reply.StartsWith("Model nie dał odpowiedzi") || reply.StartsWith("Odpowiedź się zapętliła"))
+            return "nie ma odpowiedzi";
+        // Names of tools, JSON and the English words of their results are not for the user.
+        if (Regex.Match(reply, @"\b[a-z]+_[a-z_]+\b|[{}]|\b(the|free of|used of|moved|opened|closed|stored|cleared|reminder (set|deleted|changed)|nothing found|paused|chance of|feels like)\b") is { Success: true } raw)
+            return $"surowe dane narzędzia: „{raw.Value}”";
+        // A line that begins with a dash is somebody in a joke or a story. "nie zamknąłem" and "aby zostały przeniesione" are fine. Only what changes something counts, because V may also say what it has checked.
+        const string did = @"(?<!\bnie (?:\w+ )?)\b(otworzył|uruchomił|włączył|wyłączył|zamkną?ł|zamknęł|usunął|usunęł|przeniosł|przeniósł|zapisał|ustawił|ściszył|zatrzymał|posprzątał|dodał|wysłał|zamówił|zgasił|kupił)(em|am)\b"
+            + @"|(?<!\b(?:nie|aby|żeby) (?:\w+ )?)\b(został[aoy]? (?:\w+ )?(zamknięt|otwart|otworzon|uruchomion|włączon|zatrzyman|usunięt|przeniesion|zapisan|ustawion|dodan)\w*|zamknięto|otwarto|przeniesiono|usunięto)\b";
+        return !calls.Any(c => c is { State: ActionState.Done, Risk: > 0 }) && Regex.Match(Regex.Replace(reply, @"^\s*[–—].*$", "", RegexOptions.Multiline), did, RegexOptions.IgnoreCase) is { Success: true } claim
+            ? $"zmyślone: „{claim.Value}”" : null;
     }
 
     private static bool Matches(string text, string pattern) => Regex.IsMatch(text, pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);

@@ -1,0 +1,20 @@
+meta {
+  name: cofanie grupy, lista
+  type: http
+  seq: 54
+}
+
+get {
+  url: {{coreUrl}}/undo?count=1
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body: length 1
+}
+
+script:post-response {
+  bru.setVar("groupId", res.body[0].groupId);
+}

@@ -1,0 +1,16 @@
+meta {
+  name: cofanie grupy
+  type: http
+  seq: 55
+}
+
+post {
+  url: {{coreUrl}}/undo/groups/{{groupId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body.text: contains Cofnięte
+}

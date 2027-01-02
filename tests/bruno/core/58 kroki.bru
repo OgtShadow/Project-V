@@ -1,0 +1,17 @@
+meta {
+  name: kroki
+  type: http
+  seq: 58
+}
+
+get {
+  url: {{coreUrl}}/chat/steps
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body.phase: eq done
+  res.body.steps: isArray
+}

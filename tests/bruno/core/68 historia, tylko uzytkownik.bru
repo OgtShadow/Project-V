@@ -1,0 +1,16 @@
+meta {
+  name: historia, tylko uzytkownik
+  type: http
+  seq: 68
+}
+
+get {
+  url: {{coreUrl}}/messages?kind=User&count=1
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body[0].kind: eq user
+}

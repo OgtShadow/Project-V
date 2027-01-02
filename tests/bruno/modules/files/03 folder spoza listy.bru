@@ -1,0 +1,20 @@
+meta {
+  name: folder spoza listy
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{coreUrl}}/tools/files_list
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "folder": "C:/Windows" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.state: eq failed
+}

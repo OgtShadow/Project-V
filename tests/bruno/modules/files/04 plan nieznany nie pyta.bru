@@ -1,0 +1,20 @@
+meta {
+  name: plan nieznany nie pyta
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{coreUrl}}/tools/files_apply_plan
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "plan": 999999, "folder": "Pobrane" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.state: eq failed
+}
