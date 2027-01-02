@@ -120,6 +120,7 @@ public sealed class DiscordToolsTests : IAsyncLifetime
         _fake.Refuses = true;
         _fake.Open();
         Assert.Contains("User cancelled (5000)", Wrong(await _tools.Connect(Client)));
+        Assert.Equal(2, _fake.Commands.Count(c => c == "AUTHORIZE")); // quietly and with one window: a user who says no is not asked again
         Assert.Contains("no access", Wrong(await _tools.Status(default))); // a refused application is not remembered
     }
 
@@ -175,6 +176,7 @@ public sealed class DiscordToolsTests : IAsyncLifetime
         _fake.OnlyBasic = true;
         _fake.Open();
         Assert.Contains("did not allow to share the screen", Ok(await _tools.Connect(Client)));
+        Assert.Equal(2, _fake.Commands.Count(c => c == "AUTHORIZE"));
         _fake.Break();
         Ok(await _tools.Status(default));
 

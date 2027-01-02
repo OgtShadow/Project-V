@@ -59,8 +59,12 @@ public sealed class DiscordAccount(ModuleData data, HttpClient http)
         var verifier = Encode(RandomNumberGenerator.GetBytes(48));
         string? code = null;
         DiscordException? refused = null;
+        var tooMuch = false;
         foreach (var (scopes, quietly) in mayAsk ? new[] { (Full, true), (Full, false), (Basic, false) } : [(Full, true), (Basic, true)])
         {
+            // A second window is only for a set that Discord itself has refused, not for a user who has said no.
+            if (mayAsk && !quietly && tooMuch != (scopes == Basic))
+                continue;
             try
             {
                 code = await AskAsync(pipe, client, verifier, scopes, quietly, cancellationToken);
@@ -69,6 +73,7 @@ public sealed class DiscordAccount(ModuleData data, HttpClient http)
             catch (DiscordException ex) when (ex.Code != 0)
             {
                 refused = ex;
+                tooMuch |= ex.Message.Contains("scope", StringComparison.OrdinalIgnoreCase);
             }
         }
         if (code is null)

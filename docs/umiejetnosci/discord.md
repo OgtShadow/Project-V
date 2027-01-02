@@ -36,7 +36,7 @@ Discord udostępnia to przez [lokalne RPC](https://docs.discord.com/developers/t
 2. Mówi V: „połącz Discorda, Client ID …”. Client ID nie jest tajny.
 3. Discord pokazuje okno z pytaniem, a użytkownik się zgadza.
 
-V prosi od razu także o stream i kamerę (`rpc.screenshare.*`, `rpc.video.*`), żeby pytać tylko raz. Discord nie opisuje tych uprawnień, więc może odmówić. Wtedy V prosi o samą część podstawową i mówi, czego nie dostał.
+V prosi od razu także o stream i kamerę (`rpc.screenshare.*`, `rpc.video.*`), żeby pytać tylko raz. Discord nie opisuje tych uprawnień, więc może odmówić. Wtedy V prosi o samą część podstawową i mówi, czego nie dostał. Gdy odmówi użytkownik, V nie pokazuje drugiego okna.
 
 **Client Secret nie jest potrzebny.** Moduł używa [PKCE](https://docs.discord.com/developers/topics/oauth2), czyli jednorazowego dowodu zamiast sekretu. Klucz dostępu leży w danych modułu, zaszyfrowany przez Windows dla tego konta. Po tygodniu wygasa, a moduł prosi o nowy bez okna. Okno Discorda otwiera tylko „połącz Discorda”, żeby nie wyskoczyło nad grą po zwykłym pytaniu.
 
