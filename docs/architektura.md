@@ -256,7 +256,7 @@ tests/bruno/modules/<nazwa>/    zapytania do narzędzi modułu
 - Nazwa modułu to małe litery i cyfry, bez myślników. Od niej zaczyna się nazwa każdego narzędzia, więc nie ma kolizji.
 - Nieznane pole jest błędem, więc literówka nie zamieni się po cichu w wartość domyślną.
 - `runsOn` ma wartość `core` (kontener rdzenia) albo `desktop` (węzeł w Windows). Domyślnie `core`, bo taki moduł łatwiej wdrożyć.
-- `network` to lista adresów, z którymi moduł się łączy, np. `["api.example.org"]`.
+- `network` to lista adresów, z którymi moduł się łączy, np. `["api.example.org"]`. Od zadania 5.2a wpis `"setting:address"` oznacza adres podany przez użytkownika. Leży on w danych modułu, a nie w repozytorium, i Ustawienia piszą o nim „adres podany przez użytkownika”.
 - Od etapu 2 narzędzie ma też opis dla użytkownika. Przykład wyżej jest skrócony, a całość jest w `modules/files/module.json`:
   - `title`: polski opis, także z parametrami. Zapis `{change:+}` pokazuje liczbę ze znakiem, np. „+20”. Testy kontraktu go wymagają.
   - `button`: napis na przycisku zgody, tylko dla poziomu 2.
@@ -386,11 +386,11 @@ N --> V : 127.0.0.1, token
 V --> DB
 V --> OL : HTTP
 V ..> OC : albo
-V --> HA : MCP / HTTP
+V --> HA : REST i WebSocket, token
 @enduml
 ```
 
-Etap 5 zaczyna się od symulowanego domu ([0036](decyzje/0036-symulowany-dom.md)). **Propozycja:** Home Assistant działa wtedy jako kontener obok rdzenia, a osobne urządzenie dochodzi razem z prawdziwym domem.
+Etap 5 zaczyna się od symulowanego domu ([0036](decyzje/0036-symulowany-dom.md)). Home Assistant działa wtedy jako kontener obok rdzenia, włączany profilem `home`, a jego strona jest dostępna tylko pod `127.0.0.1:8123` ([0038](decyzje/0038-plan-symulowanego-domu.md)). Osobne urządzenie dochodzi dopiero z prawdziwym domem.
 
 **Nowe urządzenie** wymaga dwóch kroków: `docker compose up -d` dla rdzenia i uruchomienia węzła. Dwa warianty modelu:
 
@@ -427,7 +427,7 @@ Obu naraz nie uruchamiamy, bo zajmują ten sam port i kartę.
 | Uruchamianie mowy | sherpa-onnx | [pakiet dla .NET](https://www.nuget.org/packages/org.k2fsa.sherpa.onnx), więc może obejdzie się bez Pythona; do sprawdzenia w etapie 4 |
 | Słowo wybudzające | własny model openWakeWord albo LiveKit WakeWord | patrz [słowo wybudzające](#słowo-wybudzające) |
 | Discord | lokalne RPC Discorda | [pozwala dołączyć do kanału głosowego](https://docs.discord.com/developers/topics/rpc). Aplikacja bez zatwierdzenia działa tylko dla kont z listy testerów, więc trzeba założyć własną aplikację i dodać do niej swoje konto |
-| Dom | Home Assistant, serwer MCP | [adres „Device control” sięga tylko do urządzeń udostępnionych asystentom i nie wymaga konta administratora](https://www.home-assistant.io/integrations/mcp%5Fserver/). Nasz klient musi obsłużyć logowanie OAuth |
+| Dom | Home Assistant przez REST i WebSocket ([0038](decyzje/0038-plan-symulowanego-domu.md)) | wystarczy token konta bez uprawnień administratora, co potwierdzi zadanie 5.1. Narzędzia serwera MCP nie mają naszych poziomów ryzyka i cofania |
 
 ### Wybór modelu
 
@@ -593,7 +593,7 @@ Project-V/
 ├── Directory.Build.props         wspólne ustawienia kompilacji
 ├── Directory.Packages.props      wersje bibliotek w jednym miejscu
 ├── Directory.Module.props        wspólne ustawienia modułów
-├── docker-compose.yml            rdzeń i opcjonalna Ollama
+├── docker-compose.yml            rdzeń, opcjonalna Ollama i profil home (etap 5)
 ├── .env.example                  wzór ustawień, bez haseł
 ├── .claude/skills/               zasady pracy dla Claude Code
 ├── .github/workflows/            testy przy każdym pull requeście
@@ -627,6 +627,7 @@ Project-V/
 │   │   ├── modules/<nazwa>/      zapytania do narzędzi modułu
 │   │   └── environments/         adresy, bez tokenów
 │   └── commands/                 polskie polecenia do sprawdzania modelu
+├── simulated-home/               opis symulowanego domu dla Home Assistant (etap 5)
 └── scripts/
     ├── new-module.ps1            tworzy szkielet modułu
     ├── install.ps1               instaluje i aktualizuje V, który startuje razem z Windows

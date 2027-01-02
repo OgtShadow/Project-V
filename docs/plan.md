@@ -187,7 +187,7 @@ V zaczyna pamiętać, zna zestawy czynności i sam się odzywa, gdy ma to sens. 
 |---|---|---|---|
 | 3.1 | Obca treść a stałe zgody, rdzeń | moduł oznacza w `module.json` narzędzie, które czyta cudzy tekst. Po jego użyciu stałe zgody na pojedyncze narzędzia nie działają do końca polecenia, a z cudzego tekstu nic nie trafia do pamięci bez pytania | na module próbnym ukryte polecenie w tekście kończy się pytaniem, a rutyny i nazwy plików działają bez dodatkowych pytań |
 | 3.2 | Moduł `memory`, w rdzeniu | „zapamiętaj”, „co o mnie wiesz”, „zapomnij”. Krótkie fakty V ma zawsze pod ręką, resztę wyszukuje | V pamięta fakt po `/nowy` i po restarcie, każdy wpis widać i da się usunąć w oknie, a „cofnij” działa na zapis i usunięcie |
-| 3.3 | Rutyny, rdzeń | lista kroków z narzędzi różnych modułów, własne zdania i jedna stała zgoda na całość. Powstaje z ułożonej listy albo z ostatniego polecenia: „zapisz to jako rutynę” | rutyna działa bez modelu, „cofnij” odwraca całość poza tym, czego się nie da, a zmiana kroków wymaga nowej zgody |
+| 3.3 | Rutyny, rdzeń | lista kroków z narzędzi różnych modułów, własne zdania i jedna stała zgoda na całość. Powstaje z ułożonej listy albo z ostatniego polecenia: „zapisz to jako rutynę”. Krok może mieć znacznik „zawsze pytaj”, np. uśpienie w „wychodzę” | rutyna działa bez modelu, „cofnij” odwraca całość poza tym, czego się nie da, a zmiana kroków wymaga nowej zgody. Krok ze znacznikiem pyta mimo zgody na całość |
 | 3.4 | Dział „Rutyny” w oknie | lista, edycja, pominięcie kroku, przyciski w „Dzisiaj”, wybór połowy szerokości kafelka, a także wyłączanie modułów w Ustawieniach | rutynę da się ułożyć, zmienić i usunąć bez pisania, a wyłączony moduł znika z narzędzi modelu |
 | 3.5 | Tryb pracy, koniec pracy i tryb gry | praca: Docker, VS Code, Spotify, Claude. Koniec pracy: zamyka tylko VS Code ([0037](decyzje/0037-rutyna-koniec-pracy.md)). Gra: podana gra, Spotify, Discord i zwolnienie karty. Osobne polecenie „zwolnij kartę aż do…”, np. do zamknięcia podanej aplikacji | wszystkie działają zdaniem i przyciskiem, koniec pracy nie gubi niezapisanych zmian, już otwarte programy nie uruchamiają się drugi raz, a bez nazwy gry V o nią pyta. Zwolniona karta pozostaje wolna do spełnienia warunku, także przy kolejce, a V mówi, do kiedy |
 | 3.6 | Zadania cykliczne, rdzeń | uruchamianie rutyn o wybranej porze, np. „w dni robocze o 8 tryb pracy”. Tylko rutyny, bo mają stałe kroki | rutyna rusza o czasie także bez modelu. Spóźniona o ponad godzinę nie rusza sama, tylko pyta. Bez stałej zgody V pyta, a nie wykonuje |
@@ -224,14 +224,28 @@ Najpierw mówienie po wciśnięciu skrótu, potem budzenie zwrotem, np. „hej V
 - **Gotowe, gdy:** te same polecenia testowe wypowiedziane na głos działają, a działania nieodwracalnego nie da się zatwierdzić przypadkowym „tak”.
 
 ## Etap 5. Dom
-Połączenie z Home Assistant, najpierw na symulowanym domu ([0036](decyzje/0036-symulowany-dom.md)).
 
-**Propozycja** budowy:
+**Ustalone** 2027-01-02 ([0036](decyzje/0036-symulowany-dom.md), [0038](decyzje/0038-plan-symulowanego-domu.md)). Pokoje, urządzenia i sposób budowy opisuje [symulowany dom](symulowany-dom.md), a narzędzia [moduł `home`](umiejetnosci/home.md).
 
-1. **Symulowany dom.** Home Assistant działa w kontenerze na tym samym komputerze, z wirtualnymi światłami, gniazdkami, termostatem, roletami i czujnikami. V łączy się z nim tak samo jak z prawdziwym, więc później zmieniają się urządzenia, a nie moduł. Na start wystarczy [wbudowany zestaw pokazowy](https://www.home-assistant.io/integrations/demo/). Własne pokoje da się zbudować z szablonów albo dodatkiem [hass-virtual](https://github.com/twrecked/hass-virtual), który pamięta stan po restarcie.
-2. **Prawdziwy dom,** gdy pojawią się urządzenia. Home Assistant przenosi się na osobne, stale włączone urządzenie (R6).
+**Stan:** zaplanowane, czeka na swoją kolej.
 
-- **Gotowe, gdy:** V steruje urządzeniami symulowanego domu, a „wychodzę” gasi światła. Automatyzacje działające przy wyłączonym komputerze należą do drugiej części.
+Home Assistant działa naprawdę, a zmyślone są tylko urządzenia, więc po zakupach wymieniamy urządzenia i adres, a moduł zostaje. Automatyzacje działające przy wyłączonym komputerze należą do zadania 5.7.
+
+- **Gotowe, gdy:** V steruje urządzeniami symulowanego domu, a „wychodzę” gasi światła.
+
+| Nr | Zadanie | Gałąź | Gotowe, gdy |
+|---|---|---|---|
+| 5.1 | Próba techniczna: kontener, jedna lampa, token | `core/home-trial` | Home Assistant działa w Docker Desktop, rdzeń zapala lampę tokenem konta bez uprawnień administratora i odczytuje jej pokój, stan wraca po restarcie, a zużycie RAM jest zapisane |
+| 5.2 | Symulowany dom: wszystkie urządzenia, pilot symulacji i skrypt | `core/simulated-home` | jedno polecenie stawia dom od zera, drugie przywraca stan początkowy, każde urządzenie z tabeli da się przełączyć na stronie, a obie awarie działają |
+| 5.2a | Adres z ustawień modułu w polu `network` | `core/network-setting` | moduł może wpisać `"setting:address"` zamiast adresu, pilnuje tego test kontraktu, a Ustawienia pokazują „adres podany przez użytkownika” |
+| 5.2b | Wspólne dopasowanie polskich nazw w `ModuleSdk`, po scaleniu 3.2 | `core/name-matching` | moduły `apps` i `memory` używają wspólnej funkcji, a ich testy przechodzą bez zmian |
+| 5.3 | Moduł `home`: odczyt, światła, gniazdka | `modul/home` | „zgaś wszystkie światła” i „cofnij” przywracają dokładnie poprzednie jasności i kolory, a lampka, która nie odpowiada, daje jasny komunikat |
+| 5.4 | Moduł `home`: rolety, ogrzewanie, zamek | `modul/home` | V nie twierdzi, że roleta jest zasłonięta, gdy jeszcze jedzie, a otwarcie zamka zawsze zaczyna się od pytania albo stałej zgody |
+| 5.5 | Dom w rutynach, po zadaniu 3.3 | `modul/home` | „wychodzę” działa jednym zdaniem, także bez modelu, a tryb pracy i gry ustawiają światła |
+| 5.6 | Zestaw poleceń o domu, po 5.4 | `core/stage-5-check` | około 25 poleceń po polsku jest zmierzonych, a starsze nie wypadają gorzej |
+| 5.7 | Prawdziwy dom: osobne urządzenie i pierwsze zakupy | do zaplanowania | ten sam moduł steruje prawdziwą lampą bez zmiany kodu |
+
+**Kolejność:** jak w tabeli, po etapach 3 i 4. Zadanie 5.7 czeka na prawdziwe urządzenia, a umieszczenie Home Assistant na osobnym, stale włączonym urządzeniu jest nadal propozycją ([R6](pytania.md)).
 
 ## Etap 6. Rozszerzenia
 Dokumenty i ekran. Kolejność wybierzemy na podstawie tego, czego zabraknie w codziennym użyciu.
