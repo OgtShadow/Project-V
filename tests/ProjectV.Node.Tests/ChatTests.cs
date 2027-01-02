@@ -58,6 +58,8 @@ public sealed class ChatTests : IAsyncLifetime
             _requests.Enqueue(request);
             if (_script.TryPeek(out var next) && next["never"] is not null)
                 await Task.Delay(Timeout.Infinite, context.RequestAborted);
+            if (_script.TryPeek(out var broken) && (string?)broken["error"] is { } error && _script.TryDequeue(out _))
+                return Results.Json(new { error }, statusCode: 500);
             return _script.TryDequeue(out var message)
                 ? Results.Text(new JsonObject
                 {
@@ -1342,6 +1344,16 @@ public sealed class ChatTests : IAsyncLifetime
         Assert.Equal("lean", (string?)(await http.GetFromJsonAsync<JsonObject>("/card"))!["mode"]);
         Assert.Equal(200, (int)(await http.PostAsync("/card/lean", null)).StatusCode);
         Assert.Equal("do zamknięcia programu gra", (string?)(await http.GetFromJsonAsync<JsonObject>("/card"))!["held"]);
+    }
+
+    [Fact]
+    public async Task Model_that_does_not_fit_in_memory_is_not_called_missing()
+    {
+        using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
+        _script.Enqueue(new JsonObject { ["error"] = "llama runner process has terminated: exit status 0xc000012d" });
+        var reply = await chat.SendAsync("co słychać?", default);
+        Assert.Contains("zabrakło pamięci", reply.Text);
+        Assert.DoesNotContain("ollama list", reply.Text);
     }
 
     [Fact]
