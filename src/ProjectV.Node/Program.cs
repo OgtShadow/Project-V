@@ -24,7 +24,15 @@ using var terminate = PosixSignalRegistration.Create(PosixSignal.SIGTERM, Stop);
 var core = new Uri(Environment.GetEnvironmentVariable("PROJECTV_CORE_URL") is { Length: > 0 } url ? url : NodeProtocol.DefaultCoreUrl);
 await using var modules = await ModuleStartup.LoadAsync(RunsOn.Desktop, Console.Out);
 var node = new NodeClient(core, token, modules, Console.Out).RunAsync(stop.Token);
-if (!Console.IsInputRedirected)
+// The program that started the node holds its input open. The end of the input means that it wants to stop, or is gone.
+if (args.Contains("--background"))
+    _ = Task.Run(() =>
+    {
+        using var input = Console.OpenStandardInput();
+        while (input.Read(new byte[64]) > 0) { }
+        stop.Cancel();
+    });
+else if (!Console.IsInputRedirected)
 {
     using var chat = new ConsoleChat(core, token, Console.In, Console.Out);
     await Task.WhenAny(node, chat.RunAsync(stop.Token));

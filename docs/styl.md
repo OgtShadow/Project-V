@@ -36,7 +36,7 @@ Użytkownik przyjął też nazwy tokenów, uporządkowane skale i automatyczny t
 
 Ustalone: wszystkie akcenty mają jeden wspólny fiolet, taki sam w ciemnym i jasnym wyglądzie, bez jaśniejszych i ciemniejszych odmian. Nie dominuje, bo pełne wypełnienie ma niewiele elementów. Jasny wygląd powtarza styl ciemnego: fioletowy gradient, przezroczyste kafelki, przyciemnione odstępy i gwiazdy. Pełne wypełnienie akcentem mają tylko przyciski główne, wysyłanie i włączone przełączniki. Wybrany dział i wiadomości użytkownika mają samą ramkę.
 
-Gwiazdy tła mają osobny, spokojniejszy token. Gwiazda pulsująca przy pytaniu o zgodę ma `--color-accent` z poświatą w tym samym kolorze, więc nie potrzebuje własnego.
+Gwiazdy tła mają osobny, spokojniejszy token. Gwiazda pulsująca przy pytaniu o zgodę jest perłowa: wypełnienie `--color-on-accent`, poświata `--color-star`, więc nie potrzebuje własnego.
 
 Koralowy `--color-attention` jest zarezerwowany. Nie służy do ozdoby.
 
@@ -52,7 +52,7 @@ Makieta ma kilka wartości pośrednich, np. pismo 13, 15, 17 i 22 px. W kodzie z
 | Odstępy | `--space-1` 4, `--space-2` 8, `--space-3` 12, `--space-4` 16, `--space-5` 24 px |
 | Zaokrąglenia | `--radius-sm` 8 px przycisk, `--radius-md` 12 px karta, pole i szybki pasek, `--radius-lg` 16 px kafelek |
 | Wielkość celu | `--size-control` 44 px, najmniejsza wysokość i szerokość elementu do kliknięcia. Wyjątek: szybki pasek i jego logo mają 36 px, bo pasek ma być mały. Przyciski ramki okna mają 44 na 36 px |
-| Ruch | `--motion-fast` 150 ms reakcja przycisku, `--motion-pulse` 1,8 s pytanie, `--motion-drift` 26 s płynące gwiazdy |
+| Ruch | `--motion-fast` 150 ms reakcja przycisku, `--motion-pulse` 1,8 s pytanie, `--motion-drift` 12 s, w tyle najbliższa gwiazda przepływa przez okno podczas pracy V |
 | Warstwy | `--layer-popup`: lista komend nad treścią okna. Gwiazdy i kafelki układa kolejność elementów, a powiadomienie jest osobnym oknem |
 
 Gdy Windows ma wyłączone animacje, tokeny ruchu mają wartość `0`.

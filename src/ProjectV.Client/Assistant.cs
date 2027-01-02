@@ -244,7 +244,12 @@ public sealed class Assistant(CoreChat core) : IDisposable
         }
     }
 
-    private const string NoConnection = "Nie mam połączenia z rdzeniem. Sprawdź, czy Docker działa.";
+    /// <summary>Tells if the core is only not ready yet, e.g. after the start of the computer.</summary>
+    public Func<bool>? CoreStarting { get; init; }
+
+    private string NoConnection => CoreStarting?.Invoke() == true
+        ? "Docker jeszcze się uruchamia. Połączę się sam, spróbuj za chwilę."
+        : "Nie mam połączenia z rdzeniem. Sprawdź, czy Docker działa.";
 
     private async Task TalkAsync()
     {
