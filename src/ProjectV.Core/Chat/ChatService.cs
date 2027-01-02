@@ -35,6 +35,9 @@ public sealed class ChatService : IDisposable
         If no tool fits the request, say that you cannot do it yet.
         """;
 
+    /// <summary>Under a message that has others before it. Without it the model sometimes repeated its last answer to the same command and called nothing.</summary>
+    public const string NothingDoneYet = "\n\n[Nothing has been done for this message yet. If it asks to do or check something, call the tool now, also when you did the same before.]";
+
     private const string SummaryInstructions = """
         You write the memory note of V, a personal assistant on the user's computer. The note replaces the conversation below, so V will know only what you write.
         Keep facts, names, numbers, dates, decisions and wishes of the user, and what was done or failed. If there is an earlier note, merge it in. Skip greetings and things that were settled and do not matter any more.
@@ -151,7 +154,7 @@ public sealed class ChatService : IDisposable
         var options = Options();
         options.Tools = [.. _tools.List().Select(t => new ModuleFunction(t, RunAsync))];
         var said = new ChatMessage(ChatRole.User, message);
-        var response = await _agent.RunAsync([.. await MemoryAsync(cancellationToken), said], options: new ChatClientAgentRunOptions(options), cancellationToken: cancellationToken);
+        var response = await _agent.RunAsync(await WithMemoryAsync(message, cancellationToken), options: new ChatClientAgentRunOptions(options), cancellationToken: cancellationToken);
         return response.FinishReason == ChatFinishReason.Length || string.IsNullOrWhiteSpace(response.Text)
             ? null
             : new(actions, response.Text.Trim(), [said, .. response.Messages], group);
@@ -372,7 +375,7 @@ public sealed class ChatService : IDisposable
         IEnumerable<ChatMessage> answer;
         try
         {
-            (text, answer) = await AskModelAsync(exchange, [.. await MemoryAsync(exchange.Stop.Token), said]);
+            (text, answer) = await AskModelAsync(exchange, await WithMemoryAsync(message, exchange.Stop.Token));
         }
         catch (Exception ex) when (ex is HttpRequestException or ResponseError or OllamaException or TaskCanceledException
             && !exchange.Used && !exchange.Stop.IsCancellationRequested && _phrases.Find(message, guess: true) is { } guessed)
@@ -393,6 +396,13 @@ public sealed class ChatService : IDisposable
         var (text, turn) = Report(message, phrase.Tool, phrase.Arguments, outcome);
         Remember(exchange, text, turn);
         return text;
+    }
+
+    /// <summary>The message with everything that V remembers. The note under it is only for this request and is not remembered.</summary>
+    private async Task<List<ChatMessage>> WithMemoryAsync(string message, CancellationToken cancellationToken)
+    {
+        var memory = (await MemoryAsync(cancellationToken)).ToList();
+        return [.. memory, new(ChatRole.User, _messages.Remembered().Turns.Count > 0 ? message + NothingDoneYet : message)];
     }
 
     private async Task<IEnumerable<ChatMessage>> MemoryAsync(CancellationToken cancellationToken)

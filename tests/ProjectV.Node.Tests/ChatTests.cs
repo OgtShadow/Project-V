@@ -42,7 +42,7 @@ public sealed class ChatTests : IAsyncLifetime
         _ollama.MapPost("/api/chat", async (HttpContext context) =>
         {
             var request = (await JsonNode.ParseAsync(context.Request.Body))!;
-            var asked = request["messages"]!.AsArray().Last(m => (string?)m!["role"] == "user")!["content"]!.ToString();
+            var asked = request["messages"]!.AsArray().Last(m => (string?)m!["role"] == "user")!["content"]!.ToString().Replace(ChatService.NothingDoneYet, "");
             if (_core.Services.GetRequiredService<CurrentTask>().Now is { } now && now.Task != asked && request["tools"] is not null)
             {
                 return _plans.TryDequeue(out var plan)
@@ -136,6 +136,9 @@ public sealed class ChatTests : IAsyncLifetime
         Assert.Contains("Gotowe.", output);
         Assert.Contains("Pamiętam.", output);
         Assert.Contains("zażółć", LastToolResult());
+        // Only the newest message has the note, and the first one of a conversation does not need it.
+        Assert.DoesNotContain("Nothing has been done", _requests.First()["messages"]!.ToJsonString());
+        Assert.Equal(["co było?" + ChatService.NothingDoneYet], _requests.Last()["messages"]!.AsArray().Select(m => m!["content"]!.ToString()).Where(text => text.EndsWith(ChatService.NothingDoneYet)));
         Assert.Contains("powtórz zażółć", _requests.Last()["messages"]!.AsArray().Select(m => m!["content"]!.ToString()));
         Assert.Contains("sample_echo", _requests.First()["tools"]!.AsArray().Select(t => t!["function"]!["name"]!.ToString()));
         Assert.False((bool)_requests.First()["think"]!);
@@ -184,7 +187,7 @@ public sealed class ChatTests : IAsyncLifetime
 
         Assert.Equal(["> pierwsze", "Jeden.", "> drugie", "Dwa."], Lines(view));
         Assert.Empty(view.Queue!.Commands);
-        Assert.Contains(_requests, r => r["messages"]!.AsArray().Select(m => m!["content"]!.ToString()).Intersect(["pierwsze", "drugie"]).Count() == 2);
+        Assert.Contains(_requests, r => r["messages"]!.AsArray().Select(m => m!["content"]!.ToString().Replace(ChatService.NothingDoneYet, "")).Intersect(["pierwsze", "drugie"]).Count() == 2);
     }
 
     [Fact]
@@ -534,7 +537,7 @@ public sealed class ChatTests : IAsyncLifetime
 
     /// <summary>What the model got with the last request, without the instructions.</summary>
     private List<string> LastContext() =>
-        [.. _requests.Last()["messages"]!.AsArray().Where(m => (string?)m!["role"] != "system").Select(m => m!["content"]!.ToString())];
+        [.. _requests.Last()["messages"]!.AsArray().Where(m => (string?)m!["role"] != "system").Select(m => m!["content"]!.ToString().Replace(ChatService.NothingDoneYet, ""))];
 
     [Fact]
     public async Task Conversation_and_memory_of_the_model_survive_a_restart()
@@ -739,7 +742,7 @@ public sealed class ChatTests : IAsyncLifetime
 
         await chat.SendAsync("ustaw a i usuń", default);
 
-        var memory = _requests.Last()["messages"]!.AsArray().Select(m => m!["content"]?.ToString() ?? "").ToList();
+        var memory = _requests.Last()["messages"]!.AsArray().Select(m => m!["content"]?.ToString().Replace(ChatService.NothingDoneYet, "") ?? "").ToList();
         Assert.DoesNotContain("Nie było zgody.", memory);
         var note = Assert.Single(memory, m => m.StartsWith("[Note about"));
         Assert.Contains("""sample_set {"value":"a"}: Stored a.""", note);

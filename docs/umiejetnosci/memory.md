@@ -1,6 +1,6 @@
 # Moduł memory
 
-**Stan:** zbudowany w zadaniu 3.2 na gałęzi `modul/memory`. Kod: `modules/memory/`. Pierwsza próba z prawdziwym modelem: zapamiętywanie, poprawianie i zapominanie działa, a cały zestaw poleceń przeszedł 252 z 264 prób. Gorzej wypadły dwa stare polecenia, bo model bez potrzeby szukał w pamięci albo mylił „zapisz” z zapamiętaniem. Opisy narzędzi są po tym poprawione i czekają na ponowny pomiar.
+**Stan:** zbudowany w zadaniu 3.2 na gałęzi `modul/memory`. Kod: `modules/memory/`. Pierwsza próba z prawdziwym modelem: zapamiętywanie, poprawianie i zapominanie działa, a cały zestaw poleceń przeszedł 252 z 264 prób. Po poprawieniu opisów narzędzi polecenia o pamięci przeszły 45 z 45 prób. Z tym modułem samo „zapisz” jest niejednoznaczne: bez słów „zapamiętaj” lub „sobie” V może dopytać, co i gdzie zapisać.
 
 ## Zakres
 
