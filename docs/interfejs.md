@@ -1,6 +1,6 @@
 # Interfejs
 
-**Stan:** projekt na etap 2, nic z tego pliku nie jest jeszcze zbudowane. Budowa zaczyna się po całym etapie 1.
+**Stan na 2027-01-02:** pasek, okno, powiadomienia i kolejka z etapu 2 są zbudowane i działają na `main`. Użytkownik właśnie je ogląda, więc wygląd, pył i wybory oznaczone jako **Propozycja** czekają na jego potwierdzenie. Jeszcze nie ma: działu „Rutyny” i zapisywania trybu jako rutyny (etap 3), wyboru połowy lub całej szerokości kafelków w „Dzisiaj” oraz wyłączania modułów z okna. Wyniki testów są w [planie](plan.md).
 
 **Ustalone** (2027-01-01, po dyskusji):
 
@@ -37,7 +37,7 @@ Skrót `Win + Alt + V` (ustalony) otwiera pasek nad bieżącym programem. `Win +
 - **Tylko pisanie.** Pasek to logo i pole tekstowe. Nie ma w nim odpowiedzi, pytań ani listy kroków.
 - **Zmienna szerokość.** Ustalone: pasek nie ma stałej szerokości ani prawej krawędzi. Rozmywa się z prawej w gwiezdny pył, a miejsca przybywa wraz z pisaniem.
 - **Szczegóły wzrostu.** Lewa krawędź stoi w miejscu, więc początek tekstu nie skacze. Pusty pasek mieści podpowiedź, a po skasowaniu tekstu znów się skraca. Tekst nigdy nie wchodzi w rozmytą część. Przy ok. 3/4 szerokości ekranu pasek przestaje rosnąć, a początek tekstu znika za miękkim przejściem z lewej.
-- **Pył.** Jest jasny na pasku, a fioletowy poza nim, żeby było go widać także nad białym programem. Lekko migocze, a przy wyłączonych animacjach w Windows stoi. Wygląd i animację pyłu dopracujemy przy budowie, bo kropki z makiety to tylko szkic. W programie każda drobina porusza się osobno, odrywa się od krawędzi i gaśnie, a pisanie lekko ją popycha.
+- **Pył.** Jest jasny na pasku, a fioletowy poza nim, żeby było go widać także nad białym programem. Lekko migocze, a przy wyłączonych animacjach w Windows stoi. Każda drobina porusza się osobno, odrywa się od krawędzi i gaśnie, a pisanie lekko ją popycha.
 - **Kliknięcie chowa pasek**, tak samo jak `Esc` i ponowny skrót. Gdy w polu jest już tekst, kliknięcie w niego tylko przesuwa kursor, żeby dało się poprawić literówkę.
 - **Kliknięcie logo otwiera okno** z tą samą rozmową.
 - `Enter` wysyła polecenie i też chowa pasek.
@@ -167,15 +167,15 @@ Kolory, pismo, odstępy i ruch są zapisane jako tokeny w [konwencji stylu](styl
 - **Kafelki:** ustalone. Są przezroczyste, więc gwiazdy widać także pod rozmową i listami, a lekko przyciemnione są odstępy między nimi. Przyciemnienie ma około 45%, a karty z pytaniem, pole wiadomości i powiadomienia zostają pełne, żeby tekst był czytelny. Jasny wygląd ma ten sam układ: jasnofioletowy gradient, przezroczyste kafelki i fioletowe gwiazdy.
 - **Kolory:** jeden fiolet `#7262D8` dla wszystkich akcentów, od wybranego działu po pasek kontekstu (wybrany dział i wiadomości użytkownika mają samą ramkę, bez wypełnienia), koralowy tylko dla tego, czego nie da się cofnąć, i dla czekającego pytania. Jasny wygląd zostaje jako opcja w ustawieniach.
 - **Żywe tło:** ustalone. Gwiazdy prawie stoją, gdy V czeka na polecenie, i płyną szybciej, gdy pracuje. W spoczynku okno rysuje je tylko 4 razy na sekundę, bo płynny ruch zajmował około 10% karty graficznej. Gdy pyta o zgodę, przy polu wiadomości i w powiadomieniu wyraźnie pulsuje jedna gwiazda w mocnym fiolecie: rośnie i świeci poświatą w kolorze akcentu. Ruch zatrzymuje się, gdy okno jest niewidoczne albo działa gra, i wyłącza się, gdy Windows ma wyłączone animacje. Stan widać też bez animacji: w kafelku z krokami, na karcie z pytaniem, a brak modelu w podpisie pod polem wiadomości.
-- **Technika:** ustalone, że webowa. Propozycja: lekki program w Windows z [WebView2](https://learn.microsoft.com/en-us/microsoft-edge/webview2/), który odpowiada za skrót, zasobnik, pasek i powiadomienia, a całą treść rysuje jeden wspólny interfejs webowy. Ten sam interfejs można później pokazać na innym urządzeniu. Wymaga to osobnej decyzji o dostępie z sieci domowej, bo dziś port działa tylko na `127.0.0.1`.
-- **Ryzyko przezroczystości:** rozmyta krawędź paska wymaga okna, przez które widać inne programy. WebView2 [pozwala na przezroczyste tło](https://learn.microsoft.com/en-us/dotnet/api/microsoft.web.webview2.core.corewebview2controller.defaultbackgroundcolor), ale pokazuje wtedy zawartość programu, w którym jest osadzony, więc przezroczyste musi być także okno tego programu. Wariant kontrolki rysowany jako obraz [może mieć mniej klatek na sekundę](https://learn.microsoft.com/en-us/dotnet/api/microsoft.web.webview2.wpf.webview2compositioncontrol). Rozstrzygnie to próba techniczna. Jeśli wypadnie źle, **propozycja** awaryjna to pasek rysowany bezpośrednio przez program Windows, a okno dalej webowe.
+- **Technika:** ustalone, że webowa. **Propozycja, tak zbudowano:** lekki program w Windows z [WebView2](https://learn.microsoft.com/en-us/microsoft-edge/webview2/) odpowiada za skrót, zasobnik, pasek i powiadomienia, a całą treść rysuje jeden wspólny interfejs webowy. Ten sam interfejs można później pokazać na innym urządzeniu. Wymaga to osobnej decyzji o dostępie z sieci domowej, bo dziś port działa tylko na `127.0.0.1`.
+- **Przezroczysta krawędź paska:** próba techniczna się udała, więc pasek też rysuje interfejs webowy, a wariant awaryjny nie był potrzebny. Pomiary są w [architekturze](architektura.md#próba-szybkiego-paska).
 - **Dostępność:** wszystko da się obsłużyć klawiaturą, a przyciski mają podpisy.
 
 ## 6. Czego wymaga od rdzenia
 
-Okno potrzebuje wiadomości wysyłanych przez rdzeń w chwili zdarzenia: postępu, pytania o zgodę, przypomnienia i zmiany stanu. Lista endpointów z [architektury](architektura.md) tego nie obejmuje. **Propozycja:** przesyłać je stałym połączeniem, które węzeł i tak utrzymuje z rdzeniem, więc bez nowego portu.
+Okno dostaje od rdzenia wiadomości w chwili zdarzenia: postęp, pytanie o zgodę, przypomnienie i zmianę stanu. Idą własnym stałym połączeniem okna z rdzeniem (`/events`), na tym samym porcie i z tym samym tokenem. Szczegóły opisuje [architektura](architektura.md).
 
-Dochodzą do tego: wczytywanie starszych wiadomości i wyszukiwanie w nich, streszczenia i zajętość kontekstu, postęp i zatrzymanie zadania z wielu kroków, kolejka poleceń, a także przypomnienia, rutyny i włączanie modułów. Lista osobnych rozmów nie jest już potrzebna.
+Okno korzysta też z wczytywania starszych wiadomości i wyszukiwania w nich, streszczeń i zajętości kontekstu, postępu i zatrzymania zadania z wielu kroków, kolejki poleceń i przypomnień. Rutyny i włączanie modułów dojdą później. Lista osobnych rozmów nie jest już potrzebna.
 
 ## 7. Podział na zadania etapu 2
 
