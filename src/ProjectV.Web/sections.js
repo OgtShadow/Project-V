@@ -33,10 +33,15 @@ export function showWaiting(question, show) {
   at('showQuestion').onclick = show;
 }
 
+let nextLook = 0;
 async function loadToday() {
   const coming = await ask('upcoming') ?? [];
   at('coming').hidden = coming.length === 0;
   redraw(at('upcoming'), ...coming.map(({ title, at }) => row(title, when(new Date(at)))));
+  // The nearest one passes by itself. Sooner than that something may come from elsewhere.
+  clearTimeout(nextLook);
+  const left = coming.length ? new Date(coming[0].at) - Date.now() + 1500 : Infinity;
+  nextLook = setTimeout(() => { if (current === 'today' && !document.hidden) loadToday(); }, Math.min(Math.max(left, 1500), 60_000));
 }
 
 function when(date) {
@@ -44,8 +49,6 @@ function when(date) {
   const days = Math.round((new Date(date).setHours(0, 0, 0, 0) - midnight) / 864e5); // a day may have 23 or 25 hours
   return `${['dzisiaj', 'jutro'][days] ?? day.format(date)}, ${time.format(date)}`;
 }
-// The nearest one passes by itself.
-setInterval(() => { if (current === 'today' && !document.hidden) loadToday(); }, 60_000);
 
 // ---- Dziennik
 
