@@ -90,7 +90,7 @@ Miejsce działania: `core`, w kontenerze. Foldery: tylko własny. Sieć: tylko a
 
 ## Testy
 
-- **Testy modułu** (`modules/home/tests/`): z atrapą API, bez Home Assistant. Odmiana nazw („w kuchni”, „sypialnię”), cofanie grupy świateł, każdy błąd z tabeli.
+- **Testy modułu** (`modules/home/tests/`): z atrapą API, bez Home Assistant. Odmiana nazw pokojów („w kuchni”, „sypialnię”) i urządzeń („lampa”, „lampę”), cofanie grupy świateł, każdy błąd z tabeli.
 - **Testy kontraktu:** wspólne dla wszystkich modułów.
 - **Bruno** (`tests/bruno/modules/home/`): na symulowanym domu, po przywróceniu stanu początkowego. Na GitHubie tylko wtedy, gdy Home Assistant wstaje tam rozsądnie szybko.
 - **Zestaw poleceń:** około 25 zdań, w tym niejednoznaczne („zgaś światło” bez pokoju), z kilkoma krokami i takie, których V ma nie wykonać.
@@ -103,7 +103,7 @@ Miejsce działania: `core`, w kontenerze. Foldery: tylko własny. Sieć: tylko a
 ## Zmiany w rdzeniu przed modułem
 
 - **Pole `network`:** wpis `"setting:address"` zamiast adresu, bo adres prawdziwego domu nie może trafić do publicznego repozytorium (zadanie 5.2a).
-- **Dopasowanie polskich nazw** przechodzi do `ModuleSdk`, bo to trzeci moduł, który go potrzebuje (zadanie 5.2b). Wcześniej trzeba sprawdzić w kodzie, czy `apps` i `memory` robią to tak samo.
+- **Dopasowanie polskich nazw:** upraszczanie tekstu i ostrożne dopasowanie z modułu `apps` przechodzą do `ModuleSdk`, a `home` z nich korzysta (zadanie 5.2b). Luźne szukanie zostaje w `memory`, bo mogłoby trafić w złe urządzenie.
 
 ## Później
 
