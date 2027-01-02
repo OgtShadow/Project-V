@@ -94,6 +94,7 @@ public sealed class Database
         ALTER TABLE routine ADD COLUMN schedule TEXT; -- JSON
         ALTER TABLE routine ADD COLUMN next_at TEXT;
         """,
+        "ALTER TABLE notice ADD COLUMN until TEXT;",
     ];
 
     private readonly string _connectionString;

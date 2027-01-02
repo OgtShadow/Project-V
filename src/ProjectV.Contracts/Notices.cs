@@ -24,7 +24,8 @@ public static class ClientProtocol
 }
 
 /// <summary>What a module wants to tell the user without being asked, e.g. a reminder.</summary>
-public sealed record ModuleNotice(string Title, string Text, IReadOnlyList<NoticeAction>? Actions = null)
+/// <param name="Until">For a notice that makes sense only for a moment, e.g. "the computer turns off in a minute". It shows also over a game, and then disappears by itself.</param>
+public sealed record ModuleNotice(string Title, string Text, IReadOnlyList<NoticeAction>? Actions = null, DateTimeOffset? Until = null)
 {
     /// <summary>MCP notification from a module to its host.</summary>
     public const string Method = "notifications/projectv/notice";
@@ -34,4 +35,4 @@ public sealed record ModuleNotice(string Title, string Text, IReadOnlyList<Notic
 public sealed record NoticeAction(string Label, string Tool, JsonElement Arguments);
 
 /// <summary>Kept by the core until the user has closed it.</summary>
-public sealed record Notice(string Id, string Module, string Title, string Text, DateTimeOffset At, IReadOnlyList<NoticeAction> Actions);
+public sealed record Notice(string Id, string Module, string Title, string Text, DateTimeOffset At, IReadOnlyList<NoticeAction> Actions, DateTimeOffset? Until = null);

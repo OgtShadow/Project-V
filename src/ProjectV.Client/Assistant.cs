@@ -381,7 +381,24 @@ public sealed class Assistant(CoreChat core) : IDisposable
                 _ = CountAsync();
         }
 
-        void Add(Notice notice) => Change(v => _known.Add(notice.Id) ? v with { Notices = [.. v.Notices, notice] } : v);
+        void Add(Notice notice)
+        {
+            Change(v => _known.Add(notice.Id) ? v with { Notices = [.. v.Notices, notice] } : v);
+            if (notice.Until is { } until)
+                _ = ForgetAsync(notice.Id, until - DateTimeOffset.Now);
+        }
+    }
+
+    private async Task ForgetAsync(string id, TimeSpan after)
+    {
+        try
+        {
+            await Task.Delay(after > TimeSpan.Zero ? after : TimeSpan.Zero, _stop.Token);
+            Change(v => v with { Notices = [.. v.Notices.Where(n => n.Id != id)] });
+        }
+        catch (OperationCanceledException)
+        {
+        }
     }
 
     /// <summary>The status and the question follow from what V does and what waits. The current task asks first.</summary>

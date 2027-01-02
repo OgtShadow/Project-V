@@ -13,17 +13,17 @@ public sealed class NoticeStore(Database database, TimeProvider time)
     {
         // A button may only use the module that made it. The guard checks the call itself.
         var actions = (notice.Actions ?? []).Where(a => a.Tool.StartsWith(module + "_", StringComparison.Ordinal)).ToList();
-        var added = new Notice(Guid.CreateVersion7().ToString(), module, notice.Title, notice.Text, time.GetUtcNow(), actions);
+        var added = new Notice(Guid.CreateVersion7().ToString(), module, notice.Title, notice.Text, time.GetUtcNow(), actions, notice.Until?.ToUniversalTime());
         database.Execute(
-            "INSERT INTO notice (id, module, title, text, actions, at) VALUES ($id, $module, $title, $text, $actions, $at)",
+            "INSERT INTO notice (id, module, title, text, actions, at, until) VALUES ($id, $module, $title, $text, $actions, $at, $until)",
             ("$id", added.Id), ("$module", module), ("$title", added.Title), ("$text", added.Text),
-            ("$actions", JsonSerializer.Serialize(actions)), ("$at", added.At.ToString("O")));
+            ("$actions", JsonSerializer.Serialize(actions)), ("$at", added.At.ToString("O")), ("$until", added.Until?.ToString("O")));
         return added;
     }
 
     /// <summary>Oldest first.</summary>
     public IReadOnlyList<Notice> Unseen() =>
-        database.Query("SELECT * FROM notice WHERE seen_at IS NULL ORDER BY number", Read);
+        database.Query("SELECT * FROM notice WHERE seen_at IS NULL AND (until IS NULL OR until > $now) ORDER BY number", Read, ("$now", time.GetUtcNow().ToString("O")));
 
     /// <returns>False when there is no such notice. Closing it again changes nothing.</returns>
     public bool MarkSeen(string id) =>
@@ -32,5 +32,6 @@ public sealed class NoticeStore(Database database, TimeProvider time)
     private static Notice Read(SqliteDataReader row) => new(
         (string)row["id"], (string)row["module"], (string)row["title"], (string)row["text"],
         DateTimeOffset.Parse((string)row["at"], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind),
-        JsonSerializer.Deserialize<List<NoticeAction>>((string)row["actions"])!);
+        JsonSerializer.Deserialize<List<NoticeAction>>((string)row["actions"])!,
+        row["until"] is string until ? DateTimeOffset.Parse(until, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind) : null);
 }

@@ -369,7 +369,7 @@ Baza SQLite leży w nazwanym wolumenie Dockera `core_data`, czyli poza repozytor
 | `action` | identyfikator korelacji, źródło, narzędzie, argumenty, poziom, decyzja, wynik |
 | `undo_entry` | działanie, którego dotyczy, narzędzie i argumenty cofnięcia, grupa, stan: dostępne, cofnięte, nieaktualne |
 | `grant` | zadanie, zakres, kiedy nadano, czy odwołano |
-| `notice` (etap 2) | powiadomienie modułu, treść, przycisk, czy je zamknięto |
+| `notice` (etap 2) | powiadomienie modułu, treść, przycisk, czy je zamknięto, a od etapu 3 także do kiedy ma sens (`until`) |
 | `task_queue` (etap 2, **Propozycja**) | polecenie, kolejność, stan: czeka, w toku, zakończone, pominięte; czas dodania |
 | `memory` | treść, skąd pochodzi, kiedy zapisano |
 | `schedule` | termin lub reguła, działanie, ostatnie wykonanie |

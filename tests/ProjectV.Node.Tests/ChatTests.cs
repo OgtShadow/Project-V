@@ -389,6 +389,21 @@ public sealed class ChatTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Notice_for_a_moment_disappears_by_itself()
+    {
+        var store = _core.Services.GetRequiredService<NoticeStore>();
+        store.Add("sample", new("stare", "", Until: DateTimeOffset.Now.AddSeconds(-1)));
+        store.Add("sample", new("krótkie", "", Until: DateTimeOffset.Now.AddSeconds(3)));
+        store.Add("sample", new("zwykłe", ""));
+        using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
+        using var assistant = new Assistant(chat);
+        assistant.Start();
+        Assert.Equal(["krótkie", "zwykłe"], (await UntilAsync(assistant, v => v.Notices.Count == 2)).Notices.Select(n => n.Title));
+        Assert.Equal("zwykłe", (await UntilAsync(assistant, v => v.Notices.Count == 1)).Notices[0].Title);
+        Assert.Single(store.Unseen());
+    }
+
+    [Fact]
     public async Task Notice_of_a_module_reaches_the_window_and_waits_until_it_is_closed()
     {
         using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
