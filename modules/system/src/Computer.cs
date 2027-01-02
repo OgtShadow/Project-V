@@ -99,9 +99,10 @@ public sealed class Computer : IComputer
                 for (var entry = buffer; status == 0; entry += Marshal.ReadInt32(entry))
                 {
                     var id = (int)Marshal.ReadInt64(entry, 80);
-                    var name = Marshal.PtrToStringUni(Marshal.ReadIntPtr(entry, 64), Marshal.ReadInt16(entry, 56) / 2) ?? "";
+                    // The process without a name has an empty pointer.
+                    var name = Marshal.ReadIntPtr(entry, 64) is var text && text == 0 ? "" : Marshal.PtrToStringUni(text, Marshal.ReadInt16(entry, 56) / 2);
                     // 0 is the time when the processor does nothing. The other is memory of all programs that Windows has squeezed, so nobody can close it.
-                    if (id != 0 && name != "Memory Compression")
+                    if (id != 0 && name is not ("" or "Memory Compression"))
                     {
                         read.Add((id, NameOf(name), TimeSpan.FromTicks(Marshal.ReadInt64(entry, 40) + Marshal.ReadInt64(entry, 48)), Marshal.ReadInt64(entry, 8)));
                     }
