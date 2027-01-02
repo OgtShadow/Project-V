@@ -11,7 +11,7 @@
 .frame-button:hover svg { fill: var(--color-text); }
 #grip { position: fixed; z-index: var(--layer-popup); inset: 0 0 auto; height: var(--space-1); cursor: ns-resize; app-region: no-drag; }
 
-#side { flex: none; width: var(--side, 33%); }
+#side { position: relative; flex: none; width: var(--side, 33%); }
 #now { flex: 1; }
 #sections { flex: none; display: flex; flex-wrap: wrap; gap: var(--space-1); padding: var(--space-2); }
 .section { flex: 1; min-height: var(--size-control); padding: 0 var(--space-2); border: 2px solid transparent; border-radius: var(--radius-sm); background: transparent; font-size: var(--text-sm); font-weight: var(--weight-strong); }
@@ -21,7 +21,7 @@
 .section-page { flex: 1; }
 .section-page > .tile { overflow-y: auto; }
 /* This page has many tiles, so it scrolls as a whole. */
-#today { flex-flow: wrap; align-content: flex-start; overflow-y: auto; border-radius: var(--radius-lg); }
+#today { flex-flow: wrap; align-content: flex-start; border-radius: var(--radius-lg); }
 #today > .tile { flex: 1 1 100%; overflow: visible; }
 #today > .half { flex-basis: max(40%, 14 * var(--text-md)); }
 .tile-title { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-2); }

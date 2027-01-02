@@ -23,6 +23,12 @@ button, input, textarea { font: inherit; color: inherit; }
 ::-webkit-scrollbar-thumb { min-height: var(--size-control); border: var(--space-1) solid transparent; border-radius: var(--radius-sm); background: var(--color-border) content-box; }
 ::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { background-color: var(--color-text-muted); }
 
+/* The same bar over the tiles of a page that scrolls as a whole, see scroller.js. */
+.scrolls { overflow-y: auto; }
+.scrolls::-webkit-scrollbar { display: none; }
+.thumb { position: absolute; right: 0; width: var(--space-3); min-height: var(--size-control); border: var(--space-1) solid transparent; border-radius: var(--radius-sm); background: var(--color-border) content-box; touch-action: none; }
+.thumb:hover, .thumb:active { background-color: var(--color-text-muted); }
+
 .button {
   min-height: var(--size-control);
   min-width: var(--size-control);

@@ -1,11 +1,14 @@
 import { send, receive, ask, element, drawing, redraw, logo, askStar, consent } from './elements.js';
 import { sky } from './sky.js';
 import { showMaximized } from './frame.js';
+import { scroller } from './scroller.js';
 import { refreshSection, showWaiting } from './sections.js';
 import { typing, plain } from './typing.js';
 
 const [side, divider, lift, steps, askedFor, phase, stepButtons, stepList, above, queue, pause, queueState, queueList, recent, lines, found, commands, form, text, go, status, context] =
   ['side', 'divider', 'lift', 'steps', 'asked', 'phase', 'stepButtons', 'stepList', 'above', 'queue', 'pause', 'queueState', 'queueList', 'recent', 'lines', 'found', 'commands', 'form', 'text', 'go', 'status', 'context'].map(id => document.getElementById(id));
+
+scroller(document.getElementById('today'));
 
 const states = {
   ready: 'V jest gotowy.',

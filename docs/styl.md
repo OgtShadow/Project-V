@@ -68,7 +68,7 @@ Gdy Windows ma wyłączone animacje, tokeny ruchu mają wartość `0`.
 | Układ kafelków | klasa `.tiles`: odstęp `--space-3` między kafelkami i od krawędzi okna, przyciemniony `--color-gap` |
 | Uchwyt | klasa `.divider`: leży w odstępie między dwoma kafelkami i nie zajmuje własnego miejsca |
 | Przycisk ramki okna | bez tła i obramowania, ikona 12 px w `--color-text-muted`; po najechaniu tło `--color-hover` i ikona `--color-text`, także przy zamykaniu |
-| Pasek przewijania | bez strzałek i toru, uchwyt o grubości `--space-1` w `--color-border`, po najechaniu `--color-text-muted`; chwyta się go na szerokości `--space-3` |
+| Pasek przewijania | bez strzałek i toru, uchwyt o grubości `--space-1` w `--color-border`, po najechaniu `--color-text-muted`; chwyta się go na szerokości `--space-3`. Gdy przewija się cały układ kafelków, pasek leży na wewnętrznym odstępie kafelków (`scroller.js`), więc ich nie zwęża |
 | Karta z pytaniem | pełne tło `--color-surface`; przyciski zawsze w kolejności: wykonaj, zawsze, nie |
 | Wiersz listy | tytuł, pod nim opis `--color-text-muted`, przycisk po prawej, linia między wierszami |
 | Wiadomość | użytkownik po prawej w dymku bez wypełnienia, z ramką 2px `--color-accent` i tekstem `--color-text`, V po lewej ze znakiem i bez dymku |
