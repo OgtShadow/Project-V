@@ -51,7 +51,7 @@ Makieta ma kilka wartości pośrednich, np. pismo 13, 15, 17 i 22 px. W kodzie z
 | Grubość | `--weight-regular` 400, `--weight-strong` 600 |
 | Odstępy | `--space-1` 4, `--space-2` 8, `--space-3` 12, `--space-4` 16, `--space-5` 24 px |
 | Zaokrąglenia | `--radius-sm` 8 px przycisk, `--radius-md` 12 px karta, pole i szybki pasek, `--radius-lg` 16 px kafelek |
-| Wielkość celu | `--size-control` 44 px, najmniejsza wysokość i szerokość elementu do kliknięcia. Wyjątek: szybki pasek i jego logo mają 36 px, bo pasek ma być mały |
+| Wielkość celu | `--size-control` 44 px, najmniejsza wysokość i szerokość elementu do kliknięcia. Wyjątek: szybki pasek i jego logo mają 36 px, bo pasek ma być mały. Przyciski ramki okna mają 44 na 36 px |
 | Ruch | `--motion-fast` 150 ms reakcja przycisku, `--motion-pulse` 1,8 s pytanie, `--motion-drift` 26 s płynące gwiazdy |
 | Warstwy | `--layer-popup`: lista komend nad treścią okna. Gwiazdy i kafelki układa kolejność elementów, a powiadomienie jest osobnym oknem |
 
@@ -66,6 +66,8 @@ Gdy Windows ma wyłączone animacje, tokeny ruchu mają wartość `0`.
 | Wybrany dział lub filtr | ramka 2px `--color-accent`, bez wypełnienia, tekst `--color-text`. Niewybrany dział nie ma ramki |
 | Przycisk z ikoną | kwadrat `--size-control`, wygląd zwykłego przycisku. Nazwa pokazuje się po najechaniu i jest czytana przez czytnik ekranu |
 | Kafelek | `--color-tile`, obramowanie, `--radius-lg` |
+| Przycisk ramki okna | bez tła i obramowania, ikona 12 px w `--color-text-muted`; po najechaniu tło `--color-hover` i ikona `--color-text`, także przy zamykaniu |
+| Pasek przewijania | bez strzałek i toru, uchwyt o grubości `--space-1` w `--color-border`, po najechaniu `--color-text-muted`; chwyta się go na szerokości `--space-3` |
 | Karta z pytaniem | pełne tło `--color-surface`; przyciski zawsze w kolejności: wykonaj, zawsze, nie |
 | Wiersz listy | tytuł, pod nim opis `--color-text-muted`, przycisk po prawej, linia między wierszami |
 | Wiadomość | użytkownik po prawej w dymku bez wypełnienia, z ramką 2px `--color-accent` i tekstem `--color-text`, V po lewej ze znakiem i bez dymku |

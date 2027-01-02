@@ -247,6 +247,21 @@ Start-Sleep -Milliseconds 200
     for (let i = 0; i < 4; i++) divider.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
     return document.getElementById('side').offsetWidth;
   })()`);
+  // The frame is drawn by the page, so its buttons and the size of a maximized window need a check.
+  const size = () => window.run('`${innerWidth}x${innerHeight}`');
+  const before = await size();
+  await window.run(`document.getElementById('maximize').click()`);
+  const filled = await until('maksymalizacja', () => window.run(`document.getElementById('maximize').title === 'Przywróć' && Math.abs(innerWidth - screen.availWidth) <= 2 && Math.abs(innerHeight - screen.availHeight) <= 2`), 3).catch(() => false);
+  await window.picture('okno-na-calym-ekranie');
+  note(!!filled, 'zmaksymalizowane okno zajmuje dokładnie ekran bez paska zadań', await window.run('`${innerWidth}x${innerHeight} z ${screen.availWidth}x${screen.availHeight}`'));
+  await window.run(`document.getElementById('maximize').click()`);
+  note(!!await until('przywrócenie', async () => await size() === before, 3).catch(() => false), 'drugie kliknięcie przywraca rozmiar', await size());
+  await window.run(`document.getElementById('close').click()`);
+  await until('schowanie okna przyciskiem', async () => !(await window.visible()), 3);
+  await bar.run(`document.getElementById('logo').click()`);
+  await until('okno', window.visible, 3);
+  note(await size() === before, 'zamknięcie tylko chowa okno, a rozmiar zostaje');
+
   await window.run(`dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`);
   await until('schowanie okna', async () => !(await window.visible()), 3);
   note(true, 'Esc chowa okno');
