@@ -97,6 +97,8 @@ public static class CoreApp
             .AddSingleton<GraphicsCard>()
             .AddSingleton<ChatService>()
             .AddSingleton<NoticeStore>()
+            .AddSingleton<RoutineClock>()
+            .AddHostedService(s => s.GetRequiredService<RoutineClock>())
             .AddHostedService<NoticeDelivery>();
 
         var app = builder.Build();

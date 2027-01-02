@@ -90,6 +90,10 @@ public sealed class Database
             steps   TEXT NOT NULL  -- JSON
         );
         """,
+        """
+        ALTER TABLE routine ADD COLUMN schedule TEXT; -- JSON
+        ALTER TABLE routine ADD COLUMN next_at TEXT;
+        """,
     ];
 
     private readonly string _connectionString;

@@ -11,10 +11,13 @@ put {
 }
 
 body:json {
-  { "name": "Próba Bruno", "steps": [{ "tool": "sample_set", "arguments": { "value": "z rutyny" } }, { "tool": "sample_set", "arguments": { "value": "z rutyny" } }] }
+  { "name": "Próba Bruno", "steps": [{ "tool": "sample_set", "arguments": { "value": "z rutyny" } }, { "tool": "sample_set", "arguments": { "value": "z rutyny" } }],
+    "schedule": { "days": [7], "time": "03:00" } }
 }
 
 assert {
   res.status: eq 200
   res.body.steps.length: eq 2
+  res.body.schedule.time: eq 03:00
+  res.body.next: isDefined
 }

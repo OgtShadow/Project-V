@@ -139,7 +139,8 @@ public static class Endpoints
                 : Results.Conflict(new { Error = "Tego działania nie da się już cofnąć." });
         });
 
-        app.MapGet("/upcoming", async (ModuleLists lists, CancellationToken cancellationToken) => (await lists.UpcomingAsync(cancellationToken)).Take(20));
+        app.MapGet("/upcoming", async (ModuleLists lists, RoutineStore routines, CancellationToken cancellationToken) => (await lists.UpcomingAsync(cancellationToken))
+            .Concat(routines.All().Where(r => r.Next is not null).Select(r => new Upcoming($"Rutyna „{r.Name}”", r.Next!.Value))).OrderBy(u => u.At).Take(20));
 
         // Newest first.
         app.MapGet("/facts", async (ModuleLists lists, CancellationToken cancellationToken) => (await lists.AllFactsAsync(cancellationToken))

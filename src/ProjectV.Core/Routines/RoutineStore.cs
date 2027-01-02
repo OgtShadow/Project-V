@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -14,13 +15,20 @@ public sealed partial class RoutineStore(Database database)
     /// <summary>The consent to a whole routine is asked, kept and written in the journal as if it was a tool. The model never sees it.</summary>
     public const string Tool = "routine", ShowTool = "routine_show";
 
+    /// <summary>The button of a notice about a routine that is late. It puts the routine in the queue, so consents work as always.</summary>
+    public const string StartTool = "routine_start";
+
+    public static readonly ToolManifest StartManifest = new(1, Title: "Uruchomienie rutyny „{name}”");
+
     /// <summary>With the steps in the scope a standing grant ends as soon as anything in them changes.</summary>
     public static readonly ToolManifest Manifest = new(ToolManifest.HighestRisk, Scope: ["name", "steps"], Title: "Rutyna „{name}”", Button: "Uruchom", Preview: ShowTool);
 
     public static readonly ToolManifest ShowManifest = new(0, Title: "Kroki rutyny „{name}”");
 
-    public IReadOnlyList<Routine> All() => database.Query("SELECT id, name, phrases, steps FROM routine ORDER BY name COLLATE NOCASE", row => new Routine(
-        row.GetString(0), row.GetString(1), JsonSerializer.Deserialize<List<string>>(row.GetString(2))!, JsonSerializer.Deserialize<List<RoutineStep>>(row.GetString(3))!));
+    public IReadOnlyList<Routine> All() => database.Query("SELECT id, name, phrases, steps, schedule, next_at FROM routine ORDER BY name COLLATE NOCASE", row => new Routine(
+        row.GetString(0), row.GetString(1), JsonSerializer.Deserialize<List<string>>(row.GetString(2))!, JsonSerializer.Deserialize<List<RoutineStep>>(row.GetString(3))!,
+        Schedule: row.IsDBNull(4) ? null : JsonSerializer.Deserialize<RoutineSchedule>(row.GetString(4)),
+        Next: row.IsDBNull(5) ? null : DateTimeOffset.Parse(row.GetString(5), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind)));
 
     public Routine? Find(string id) => All().FirstOrDefault(r => r.Id == id);
 
@@ -86,11 +94,12 @@ public sealed partial class RoutineStore(Database database)
 
     public void Save(Routine routine) => database.Execute(
         """
-        INSERT INTO routine (id, name, phrases, steps) VALUES ($id, $name, $phrases, $steps)
-        ON CONFLICT (id) DO UPDATE SET name = $name, phrases = $phrases, steps = $steps
+        INSERT INTO routine (id, name, phrases, steps, schedule, next_at) VALUES ($id, $name, $phrases, $steps, $schedule, $next)
+        ON CONFLICT (id) DO UPDATE SET name = $name, phrases = $phrases, steps = $steps, schedule = $schedule, next_at = $next
         """,
         ("$id", routine.Id), ("$name", routine.Name), ("$phrases", JsonSerializer.Serialize(routine.Phrases, ActionGuard.Json)),
-        ("$steps", JsonSerializer.Serialize(routine.Steps.Select(s => s with { Title = null }), ActionGuard.Json)));
+        ("$steps", JsonSerializer.Serialize(routine.Steps.Select(s => s with { Title = null }), ActionGuard.Json)),
+        ("$schedule", routine.Schedule is null ? null : JsonSerializer.Serialize(routine.Schedule)), ("$next", routine.Next?.ToString("O")));
 
     /// <summary>Routines that every user gets once. Later they are like any other, so they can be changed and deleted.</summary>
     public void AddStarter()

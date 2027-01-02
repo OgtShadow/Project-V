@@ -5,6 +5,7 @@ using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ProjectV.Contracts;
 using ProjectV.Core.Chat;
+using ProjectV.Core.Queue;
 using ProjectV.Core.Routines;
 using ProjectV.ModuleHost;
 
@@ -158,7 +159,7 @@ public interface IToolCatalog : IToolSource
 }
 
 /// <summary>All tools, no matter if their module runs in the core or on the node.</summary>
-public sealed class AllTools(ModuleRegistry local, NodeRegistry nodes, RoutineStore routines, ModuleSwitch modules, CardHold card) : IToolCatalog
+public sealed class AllTools(ModuleRegistry local, NodeRegistry nodes, RoutineStore routines, ModuleSwitch modules, CardHold card, QueueStore queue) : IToolCatalog
 {
     /// <summary>They belong to the core, so only the conversation uses them.</summary>
     public static bool IsOfCore(string tool) => tool is RoutineStore.Tool or RoutineStore.ShowTool or CardHold.Tool or CardHold.LoadTool;
@@ -167,6 +168,7 @@ public sealed class AllTools(ModuleRegistry local, NodeRegistry nodes, RoutineSt
     {
         RoutineStore.Tool => RoutineStore.Manifest,
         RoutineStore.ShowTool => RoutineStore.ShowManifest,
+        RoutineStore.StartTool => RoutineStore.StartManifest,
         CardHold.Tool => CardHold.Manifest,
         CardHold.LoadTool => CardHold.LoadManifest,
         _ => local.Find(tool) ?? nodes.Find(tool),
@@ -185,6 +187,7 @@ public sealed class AllTools(ModuleRegistry local, NodeRegistry nodes, RoutineSt
 
     public Task<CallToolResult> CallAsync(string tool, IReadOnlyDictionary<string, object?> arguments, CancellationToken cancellationToken = default) =>
         tool == CardHold.Tool ? HoldAsync(arguments.GetValueOrDefault("until")?.ToString()?.Trim(), cancellationToken)
+        : tool == RoutineStore.StartTool ? Task.FromResult(Enqueue(arguments.GetValueOrDefault("name")?.ToString() ?? ""))
         : tool == CardHold.LoadTool ? Task.FromResult(EndHold())
         : tool is RoutineStore.Tool or RoutineStore.ShowTool ? Task.FromResult(Show(arguments.GetValueOrDefault("name")?.ToString() ?? "", arguments.GetValueOrDefault("with")?.ToString(), RoutineStore.SkipOf(arguments)))
         : local.Find(tool) is null ? nodes.CallAsync(tool, arguments, cancellationToken) : local.CallAsync(tool, arguments, cancellationToken);
@@ -207,6 +210,12 @@ public sealed class AllTools(ModuleRegistry local, NodeRegistry nodes, RoutineSt
         {
             Content = [new TextContentBlock { Text = text }], Meta = new() { [ToolManifest.UndoMetadataKey] = new System.Text.Json.Nodes.JsonObject() },
         };
+    }
+
+    private CallToolResult Enqueue(string name)
+    {
+        var added = routines.Named(name) is not null && queue.Add(name) is not null;
+        return new() { Content = [new TextContentBlock { Text = added ? "Rutyna czeka w kolejce." : $"nie ma rutyny „{name}” albo kolejka jest pełna" }], IsError = !added };
     }
 
     private CallToolResult EndHold()

@@ -146,7 +146,7 @@ internal sealed class Tester : IDisposable
         var routines = _routines = new RoutineStore(database);
         _chat = new ChatService(
             settings, tools, _actions,
-            new BasicCommands(guard, undo, _journal, grants, _card, hold, tools, new QueueStore(database, TimeProvider.System), new RoutineBook(routines, tools, grants, _journal), TimeProvider.System), messages, new CurrentTask(TimeProvider.System), tools, routines, _card, hold, lifetime, NullLogger<ChatService>.Instance);
+            new BasicCommands(guard, undo, _journal, grants, _card, hold, tools, new QueueStore(database, TimeProvider.System), new RoutineBook(routines, tools, grants, _journal, TimeProvider.System), TimeProvider.System), messages, new CurrentTask(TimeProvider.System), tools, routines, _card, hold, lifetime, NullLogger<ChatService>.Instance);
     }
 
     public void Dispose()

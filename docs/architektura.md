@@ -177,6 +177,11 @@ Zbudowane w zadaniu 3.3. Rutyna to lista od 1 do 20 kroków z narzędzi różnyc
 - **Błędy i cofanie.** Kroki nie zależą od siebie, więc nieudany nie zatrzymuje reszty, a V na końcu go wymienia. „Cofnij wszystko” i przycisk pod odpowiedzią cofają całą rutynę od ostatniego kroku i mówią, czego nie da się cofnąć.
 - **Tworzenie.** „Zapisz to jako rutynę tryb pracy” zapisuje to, co zrobiło ostatnie polecenie, bez kroków nieudanych i samego odczytu. W oknie (zadanie 3.4) listę układa się z tego, co V ostatnio zrobił, więc nie trzeba znać narzędzi ani ich argumentów. Model nie ma narzędzia, które tworzy, zmienia lub usuwa rutynę.
 - **Czego rutyna nie przyjmie.** Narzędzi, które tylko odczytują, oraz wykonania planu, np. `files_apply_plan`, bo plan jest za każdym razem inny.
+- **O stałej porze (zadanie 3.6).** „W dni robocze o 8 tryb pracy” albo wybór dni i godziny w edytorze. „Nie uruchamiaj sam tryb pracy” wyłącza porę. Oba zdania działają bez modelu, a czas jest czasem komputera, także po zmianie na letni i zimowy.
+  - Rdzeń sprawdza pory co 15 sekund i wstawia nazwę rutyny do kolejki, jakby napisał ją użytkownik. Zgody, dziennik i cofanie działają więc tak samo: bez stałej zgody V pyta i nic nie robi, dopóki nie dostanie odpowiedzi.
+  - Gdy V albo komputer był wyłączony, rutyna spóźniona do godziny rusza zaraz po starcie, a bardziej spóźniona tylko pokazuje powiadomienie z przyciskiem „Uruchom”. Po kilku dniach przerwy liczy się jedynie ostatnia pora.
+  - Gdy brakuje narzędzia, np. moduł jeszcze startuje, V czeka na nie do godziny, a potem też tylko pyta.
+  - Rutyna z miejscem na słowo nie może mieć pory, bo nikt nie poda słowa.
 - **Propozycja:** usunięcia rutyny nie da się cofnąć, więc przycisk w oknie prosi o drugie kliknięcie.
 
 ### Karta wolna aż do
@@ -580,8 +585,8 @@ Jedna kolekcja leży w `tests/bruno/`. Otwiera się ją w aplikacji Bruno, a te 
 | `DELETE /queue/{nr}`, `POST /queue/{nr}/move` (etap 2) | usunięcie polecenia i zmiana kolejności |
 | `POST /queue/pause`, `POST /queue/resume` (etap 2) | wstrzymanie i wznowienie |
 | `GET /messages` (etap 2) | starsze wiadomości i wyszukiwanie: `before`, `count`, `search`, `kind` (`kind=User` daje historię poleceń do podpowiedzi) |
-| `GET /upcoming` (etap 2) | co nadchodzi, zebrane z modułów, które to zgłaszają |
-| `GET /routines`, `POST /routines`, `PUT` i `DELETE /routines/{id}` (etap 3) | rutyny z krokami i informacją o stałej zgodzie; uruchamia je wiadomość z nazwą |
+| `GET /upcoming` (etap 2) | co nadchodzi, zebrane z modułów, które to zgłaszają, oraz najbliższe pory rutyn |
+| `GET /routines`, `POST /routines`, `PUT` i `DELETE /routines/{id}` (etap 3) | rutyny z krokami, porą (`schedule`, `next`) i informacją o stałej zgodzie; zapis bez `schedule` usuwa porę; uruchamia je wiadomość z nazwą |
 | `GET /routines/steps` (etap 3) | co V ostatnio zrobił, jako gotowe kroki do rutyny, najnowsze pierwsze |
 | `PUT /modules/{nazwa}` (etap 3) | `{ "on": false }` wyłącza moduł, `true` go włącza; `GET /modules` podaje stan w polu `on` |
 | `GET /facts`, `DELETE /facts/{moduł}/{id}` (etap 3) | co V pamięta o użytkowniku, od najnowszego, i usunięcie jednego wpisu |

@@ -1097,6 +1097,65 @@ public sealed class ChatTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Routine_starts_at_its_time_and_asks_when_it_is_late()
+    {
+        using var http = await WithRoutineAsync("Porządki", Step("sample_set", new { value = "a" }));
+        using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
+        var (store, clock) = (_core.Services.GetRequiredService<RoutineStore>(), _core.Services.GetRequiredService<RoutineClock>());
+        async Task<string> LastAsync() => (await chat.MessagesAsync(null, null, default))[^1].Text;
+
+        Assert.Equal("Rutyna „Porządki” będzie ruszać w dni robocze o 08:30.", (await chat.SendAsync("w dni robocze o 8:30 porządki", default)).Text);
+        Assert.Equal("Rutyna „Porządki”", (string?)(await http.GetFromJsonAsync<JsonArray>("/upcoming"))!.Last()!["title"]);
+        Assert.Contains("(w dni robocze o 08:30)", (await chat.SendAsync("/rutyny", default)).Text);
+
+        var routine = store.Named("porządki")!;
+        store.Save(routine with { Schedule = new([1, 2, 3, 4, 5, 6, 7], DateTime.Now.AddMinutes(-5).ToString("HH:mm")), Next = DateTimeOffset.UtcNow.AddMinutes(-5) });
+        await clock.LookAsync(default);
+        for (var wait = 0; wait < 100 && !(await LastAsync()).StartsWith("Rutyna „Porządki”, zrobione"); wait++)
+            await Task.Delay(50);
+        Assert.StartsWith("Rutyna „Porządki”, zrobione", await LastAsync());
+        Assert.True(store.Named("porządki")!.Next > DateTimeOffset.UtcNow);
+
+        // Two hours late, e.g. after a sleep.
+        store.Save(routine with { Schedule = new([1, 2, 3, 4, 5, 6, 7], DateTime.Now.AddHours(-2).ToString("HH:mm")), Next = DateTimeOffset.UtcNow.AddHours(-50) });
+        await clock.LookAsync(default);
+        await clock.LookAsync(default);
+        var notice = Assert.Single((await http.GetFromJsonAsync<JsonArray>("/notices"))!)!;
+        Assert.Contains("Zrobić to teraz?", notice["text"]!.ToString());
+        var button = notice["actions"]![0]!;
+        var count = (await chat.MessagesAsync(null, null, default)).Count;
+        Assert.True((await http.PostAsJsonAsync($"/tools/{button["tool"]}", button["arguments"])).IsSuccessStatusCode);
+        for (var wait = 0; wait < 100 && (await chat.MessagesAsync(null, null, default)).Count < count + 2; wait++)
+            await Task.Delay(50);
+        Assert.StartsWith("Rutyna „Porządki”, zrobione", await LastAsync());
+
+        Assert.Contains("tylko na polecenie", (await chat.SendAsync("nie uruchamiaj sam porządki", default)).Text);
+        Assert.Null(store.Named("porządki")!.Next);
+        ModelSays("Dobrze, przypomnę.");
+        await chat.SendAsync("codziennie o 8 przypomnij mi o lekach", default); // not a routine
+        Assert.Single(_requests);
+    }
+
+    [Fact]
+    public async Task Planned_routine_without_a_standing_consent_asks_and_does_nothing_before()
+    {
+        using var http = await WithRoutineAsync("Porządki", Step("sample_clear", new { reason = "x" }));
+        using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
+        using var assistant = new Assistant(chat);
+        assistant.Start();
+        Assert.Contains("Zapytam przedtem o zgodę", (await chat.SendAsync("codziennie o 8 porządki", default)).Text);
+        var store = _core.Services.GetRequiredService<RoutineStore>();
+        store.Save(store.Named("porządki")! with { Schedule = new([1, 2, 3, 4, 5, 6, 7], DateTime.Now.AddMinutes(-1).ToString("HH:mm")), Next = DateTimeOffset.UtcNow.AddMinutes(-1) });
+        await _core.Services.GetRequiredService<RoutineClock>().LookAsync(default);
+
+        await UntilAsync(assistant, v => v.Status == AssistantStatus.Asking || v.Queue?.Commands is [{ Consent: QueuedConsent.Asking }]);
+        Assert.All((await http.GetFromJsonAsync<JsonArray>("/actions?count=10"))!, a => Assert.Equal("waiting", a!["state"]!.ToString(), ignoreCase: true));
+
+        var wrong = await http.PutAsJsonAsync($"/routines/{store.Named("porządki")!.Id}", new { name = "Porządki", steps = new[] { Step("sample_clear", new { reason = "x" }) }, schedule = new { days = new[] { 1 }, time = "rano" } });
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, wrong.StatusCode);
+    }
+
+    [Fact]
     public async Task Starter_routines_come_once()
     {
         var store = _core.Services.GetRequiredService<RoutineStore>();

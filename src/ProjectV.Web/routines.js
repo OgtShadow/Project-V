@@ -41,7 +41,7 @@ function show(routine) {
     } }),
     element('span', {}, `${i + 1}. ${step.title}`, step.alwaysAsk && element('span', { class: 'muted' }, ' · pyta osobno'))))));
   const details = element('details', { open: opened.has(routine.id), ontoggle: () => opened[details.open ? 'add' : 'delete'](routine.id) },
-    element('summary', { 'data-key': `steps ${routine.id}` }, routine.name, element('span', { class: 'muted' }, `\n${count(routine.steps.length)}${routine.granted ? ' · stała zgoda' : ''}`)),
+    element('summary', { 'data-key': `steps ${routine.id}` }, routine.name, element('span', { class: 'muted' }, `\n${count(routine.steps.length)}${routine.schedule ? ` · ${planned(routine.schedule)}` : ''}${routine.granted ? ' · stała zgoda' : ''}`)),
     element('p', { class: 'muted' }, 'Odznacz to, co tym razem pominąć.'), steps,
     button('Zmień', `edit ${routine.id}`, () => edit(routine)));
   return element('li', { class: 'row routine' }, details, run);
@@ -57,6 +57,8 @@ function edit(routine) {
   at('routineTitle').textContent = routine.id ? 'Zmiana rutyny' : 'Nowa rutyna';
   at('routineName').value = routine.name;
   at('routinePhrases').value = routine.phrases.join('\n');
+  for (const box of days()) box.checked = routine.schedule?.days.includes(Number(box.value)) ?? false;
+  at('routineTime').value = routine.schedule?.time ?? '08:00';
   at('deleteRoutine').hidden = !routine.id;
   at('deleteRoutine').textContent = 'Usuń rutynę';
   complain(null);
@@ -83,6 +85,12 @@ function complain(problem) {
   at('routineProblem').hidden = !problem;
   at('routineProblem').textContent = problem;
 }
+
+const names = ['pn', 'wt', 'śr', 'czw', 'pt', 'sob', 'nd'];
+const day = new Intl.DateTimeFormat('pl', { weekday: 'long' });
+at('routineDays').append(...names.map((name, i) => element('label', { class: 'choice', title: day.format(new Date(2027, 0, 4 + i)) }, element('input', { type: 'checkbox', value: i + 1 }), name)));
+const days = () => [...at('routineDays').querySelectorAll('input')];
+const planned = ({ days, time }) => `${{ '1,2,3,4,5,6,7': 'codziennie', '1,2,3,4,5': 'w dni robocze', '6,7': 'w weekendy' }[days.join()] ?? days.map(d => names[d - 1]).join(', ')} o ${time}`;
 
 const shapes = { up: 'M9 5L15 11L13.6 12.4L9 7.8L4.4 12.4L3 11Z', remove: 'M4.6 3L9 7.4L13.4 3L15 4.6L10.6 9L15 13.4L13.4 15L9 10.6L4.6 15L3 13.4L7.4 9L3 4.6Z' };
 const icon = (label, shape, key, onclick) =>
@@ -122,6 +130,7 @@ at('routineEditor').addEventListener('submit', async event => {
     name: at('routineName').value,
     phrases: at('routinePhrases').value.split('\n'),
     steps: draft.steps.map(({ tool, arguments: values, alwaysAsk }) => ({ tool, arguments: values, alwaysAsk })),
+    schedule: days().some(box => box.checked) ? { days: days().filter(box => box.checked).map(box => Number(box.value)), time: at('routineTime').value } : null,
   } });
   if (saved?.id) leave();
   else complain(saved?.error ?? 'Nie udało się zapisać. Sprawdź, czy V ma połączenie z rdzeniem.');

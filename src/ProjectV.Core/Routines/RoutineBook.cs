@@ -8,10 +8,12 @@ using ProjectV.Core.Modules;
 namespace ProjectV.Core.Routines;
 
 /// <summary>Checks what the user wants to keep as a routine.</summary>
-public sealed class RoutineBook(RoutineStore store, IToolCatalog tools, GrantStore grants, ActionJournal journal)
+public sealed class RoutineBook(RoutineStore store, IToolCatalog tools, GrantStore grants, ActionJournal journal, TimeProvider time)
 {
     public const int MostSteps = 20;
     private const int MostRoutines = 50, MostPhrases = 10, LongestPhrase = 60;
+
+    public Routine? Named(string message) => store.Named(message);
 
     public IReadOnlyList<Routine> All() => [.. store.All().Select(Complete)];
 
@@ -26,15 +28,34 @@ public sealed class RoutineBook(RoutineStore store, IToolCatalog tools, GrantSto
         var name = draft.Name?.Trim() ?? "";
         var phrases = (draft.Phrases ?? []).Select(p => p?.Trim() ?? "").Where(p => p.Length > 0).DistinctBy(PhraseBook.Key).Where(p => PhraseBook.Key(p) != PhraseBook.Key(name)).ToList();
         var steps = (draft.Steps ?? []).Select(s => s with { Title = null, Arguments = s.Arguments ?? new Dictionary<string, JsonElement>() }).ToList();
+        var schedule = draft.Schedule is { Days.Count: > 0 } chosen ? chosen with { Days = [.. chosen.Days.Distinct().Order()] } : null;
         if (Check(name, phrases, steps, id) is { } problem)
             return (null, problem);
+        var next = schedule is null ? null : RoutineClock.NextAfter(schedule, time.GetUtcNow(), time.LocalTimeZone);
+        if (schedule is not null && (next is null || schedule.Days.Any(d => d is < 1 or > 7)))
+            return (null, "Pora rutyny musi mieć dni i godzinę, np. 8:00.");
+        if (schedule is not null && RoutineStore.PlacesOf(steps).Any())
+            return (null, "Rutyna, która potrzebuje słowa, nie może ruszać sama.");
 
-        var routine = new Routine(id ?? Guid.CreateVersion7().ToString(), name, phrases, steps);
+        var routine = new Routine(id ?? Guid.CreateVersion7().ToString(), name, phrases, steps, Schedule: schedule, Next: next);
         store.Save(routine);
         if (old is not null && RoutineStore.ScopeOf(old) != RoutineStore.ScopeOf(routine))
             Revoke(old);
         return (Complete(routine), null);
     }
+
+    /// <param name="schedule">Null when it should start only on a command.</param>
+    public (Routine? Routine, string? Problem) Plan(Routine routine, RoutineSchedule? schedule) =>
+        Save(new(routine.Name, routine.Phrases, routine.Steps, schedule), routine.Id);
+
+    /// <summary>E.g. "w dni robocze o 08:00".</summary>
+    public static string Describe(RoutineSchedule schedule) => $"{schedule.Days switch
+    {
+        [1, 2, 3, 4, 5, 6, 7] => "codziennie",
+        [1, 2, 3, 4, 5] => "w dni robocze",
+        [6, 7] => "w weekendy",
+        var days => string.Join(", ", days.Select(d => new[] { "pn", "wt", "śr", "czw", "pt", "sob", "nd" }[d - 1])),
+    }} o {schedule.Time}";
 
     public bool Delete(string id)
     {
@@ -110,7 +131,7 @@ public sealed class RoutineBook(RoutineStore store, IToolCatalog tools, GrantSto
             return "Rutyna może mieć najwyżej jedno miejsce w klamrach.";
         foreach (var step in steps)
         {
-            if (tools.Find(step.Tool ?? "") is not { } tool || step.Tool is RoutineStore.Tool or RoutineStore.ShowTool)
+            if (tools.Find(step.Tool ?? "") is not { } tool || step.Tool != CardHold.Tool && AllTools.IsOfCore(step.Tool!) || step.Tool == RoutineStore.StartTool)
                 return $"Nie ma narzędzia „{step.Tool}”.";
             var title = TitleOf(tools, step);
             if (tool.Risk == 0)

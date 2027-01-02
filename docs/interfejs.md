@@ -86,6 +86,7 @@ Pytanie czeka na odpowiedź do wygaśnięcia i nie przejmuje klawiatury, więc `
   - Lista pokazuje nazwę, liczbę kroków i to, czy jest stała zgoda. Po rozwinięciu widać kroki. Odznaczony krok V tym razem pominie.
   - „Uruchom” wysyła zwykłe polecenie, np. „tryb pracy bez kroku 2”, więc rutyna czeka na swoją kolej i widać ją w rozmowie.
   - W edytorze są nazwa, własne zdania i kroki. Krok można dodać, przesunąć wyżej, usunąć albo oznaczyć „Zawsze pytaj o ten krok”. Kroki wybiera się z tego, co V ostatnio zrobił. Gdy czegoś tam nie ma, wystarczy raz wydać zwykłe polecenie.
+  - Od zadania 3.6 edytor ma też dni i godzinę. Bez zaznaczonych dni rutyna rusza tylko na polecenie. Porę widać na liście rutyn, a najbliższe uruchomienie w „Nadchodzi”.
   - „Usuń rutynę” wymaga drugiego kliknięcia, bo usunięcia nie da się cofnąć.
   - W „Dzisiaj” każda rutyna ma przycisk, a kafelek znika, gdy nie ma żadnej. Rutyna, która potrzebuje słowa, np. „tryb gry”, wpisuje swój początek do pola, a użytkownik dopisuje grę.
 - **Szerokość kafelków, zadanie 3.4 (Propozycja).** Przycisk w rogu kafelka w „Dzisiaj” przełącza połowę i całą szerokość. Połowa, która nie ma pary albo byłaby zbyt wąska do czytania, sama zajmuje cały wiersz.

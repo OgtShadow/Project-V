@@ -38,6 +38,32 @@ public sealed partial class BasicCommands(ActionGuard guard, UndoJournal undo, A
     /// <returns>The name from "zapisz to jako rutynę tryb pracy". Null when the message is something else.</returns>
     public static string? SavedAs(string message) => SaveRoutine().Match(message.Trim()) is { Success: true } match ? match.Groups[1].Value.Trim(' ', '.', '!', '„', '”', '"') : null;
 
+    /// <summary>"W dni robocze o 8 tryb pracy" and "nie uruchamiaj sam tryb pracy". Without such a routine the message may be about a reminder, so it is for the model.</summary>
+    private string? Plan(string message)
+    {
+        if (Unplanned().Match(message.Trim()) is { Success: true } off && routines.Named(off.Groups[1].Value) is { } stopped)
+            return routines.Plan(stopped, null).Problem ?? $"Rutyna „{stopped.Name}” rusza już tylko na polecenie.";
+        if (Planned().Match(message.Trim()) is not { Success: true } match || routines.Named(match.Groups["name"].Value) is not { } routine)
+            return null;
+        var when = Storage.Database.Fold(match.Groups["days"].Value);
+        int[] days = when switch
+        {
+            "codziennie" => [1, 2, 3, 4, 5, 6, 7],
+            "w dni robocze" => [1, 2, 3, 4, 5],
+            "w weekendy" or "w weekend" => [6, 7],
+            _ => [Array.FindIndex(["poniedzial", "wtor", "srod", "czwart", "piat", "sobot", "niedziel"], d => when.Contains(d)) + 1],
+        };
+        var minutes = match.Groups["minute"] is { Success: true } minute ? minute.Value : "00";
+        var (saved, problem) = routines.Plan(routine, new(days, $"{match.Groups["hour"].Value.PadLeft(2, '0')}:{minutes}"));
+        return saved is null ? problem : $"Rutyna „{saved.Name}” będzie ruszać {RoutineBook.Describe(saved.Schedule!)}."
+            + (saved.Granted || !saved.Steps.Any(s => tools.Find(s.Tool)?.Risk == ToolManifest.HighestRisk) ? "" : " Zapytam przedtem o zgodę, dopóki nie dasz jej na stałe.");
+    }
+
+    [GeneratedRegex(@"^(?:uruchamiaj )?(?<days>codziennie|w dni robocze|w weekendy?|w(?:e)? (?:poniedział(?:ki|ek)|wtor(?:ki|ek)|środ[yęe]|czwart(?:ki|ek)|piąt(?:ki|ek)|sobot[yęe]|niedziel[eęa])) o (?<hour>[01]?\d|2[0-3])(?:[:.](?<minute>[0-5]\d))?,? (?:uruchamiaj |włączaj )?(?:rutynę )?(?<name>.+)$", RegexOptions.IgnoreCase)]
+    private static partial Regex Planned();
+
+    [GeneratedRegex(@"^nie uruchamiaj (?:już |sam |sama |rutyny |rutynę )*(.+)$", RegexOptions.IgnoreCase)] private static partial Regex Unplanned();
+
     [GeneratedRegex(@"^(?:zapisz|zapamiętaj|zapamietaj)(?: to)? jako rutyn[ęea]\s+(\S.*)$", RegexOptions.IgnoreCase)] private static partial Regex SaveRoutine();
 
     private static string[] Words(string message) => message.ToLowerInvariant().Split([' ', '.', '!', '?'], StringSplitOptions.RemoveEmptyEntries);
@@ -63,7 +89,7 @@ public sealed partial class BasicCommands(ActionGuard guard, UndoJournal undo, A
             ["koniec", "grania" or "gry"] or ["skończyłem" or "skończyłam" or "skonczylem" or "skonczylam", "grać" or "grac"] => hold.End()
                 ? "V może znów używać karty. Model wczyta się przy następnym poleceniu." : "Karta nie była zarezerwowana.",
             [['/', ..] unknown, ..] => $"Nie znam komendy {unknown}. Są: {Help}, {Summarize}.",
-            _ => null,
+            _ => Plan(message),
         };
     }
 
@@ -132,7 +158,7 @@ public sealed partial class BasicCommands(ActionGuard guard, UndoJournal undo, A
     }
 
     private string ListRoutines() => routines.All() is { Count: > 0 } all
-        ? string.Join('\n', all.Select(r => $"{r.Name}: {string.Join(", ", r.Steps.Select(s => s.Title))}"))
+        ? string.Join('\n', all.Select(r => $"{r.Name}{(r.Schedule is { } planned ? $" ({RoutineBook.Describe(planned)})" : "")}: {string.Join(", ", r.Steps.Select(s => s.Title))}"))
         : "Nie ma jeszcze rutyn. Wydaj polecenie, a potem napisz np. „zapisz to jako rutynę tryb pracy”.";
 
     /// <summary>Keeps what the last command did.</summary>
