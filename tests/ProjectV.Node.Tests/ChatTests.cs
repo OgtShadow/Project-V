@@ -1350,9 +1350,9 @@ public sealed class ChatTests : IAsyncLifetime
     public async Task Model_that_does_not_fit_in_memory_is_not_called_missing()
     {
         using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
-        _script.Enqueue(new JsonObject { ["error"] = "llama runner process has terminated: exit status 0xc000012d" });
+        _script.Enqueue(new JsonObject { ["error"] = "llama-server process has terminated: exit status 0xc0000409: The system detected an overrun of a stack-based buffer in this application." });
         var reply = await chat.SendAsync("co słychać?", default);
-        Assert.Contains("zabrakło pamięci", reply.Text);
+        Assert.Contains("najpewniej zabrakło pamięci", reply.Text);
         Assert.DoesNotContain("ollama list", reply.Text);
     }
 

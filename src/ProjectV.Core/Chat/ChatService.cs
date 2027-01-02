@@ -337,7 +337,7 @@ public sealed partial class ChatService : IDisposable
             // Ollama answered, so the address is right. The usual reason is a model that is not installed or does not support tools.
             _log.LogWarning("Ollama odrzuciła zapytanie: {Reason}", ex.Message);
             reply = Unavailable(NoRoom().IsMatch(ex.Message)
-                ? $"Modelowi zabrakło pamięci komputera, więc się nie wczytał. Zamknij coś dużego i spróbuj jeszcze raz{(_hold.Mode == CardMode.Lean ? "" : ", a przy grze pomoże „zwolnij kartę”")}."
+                ? $"Model się nie wczytał, najpewniej zabrakło pamięci. Zamknij coś dużego i spróbuj jeszcze raz{(_hold.Mode == CardMode.Lean ? "" : ", a przy grze pomoże „zwolnij kartę”")}."
                 : _hold.Mode == CardMode.Lean
                 ? $"Ollama działa, ale nie może użyć modelu {_settings.Lean.Model} z trybu oszczędnego. Sprawdź nazwę w „ollama list” i OLLAMA_LEAN w pliku .env. Pełny model wraca po „koniec grania”."
                 : $"Ollama działa, ale nie może użyć modelu {_settings.Model}. Sprawdź nazwę w „ollama list” i OLLAMA_MODEL w pliku .env.");
@@ -378,7 +378,7 @@ public sealed partial class ChatService : IDisposable
     }
 
     /// <summary>Ollama says it in different words: its check before loading, or the end of the process that loads.</summary>
-    [GeneratedRegex("more system memory|out of memory|runner process has terminated|unable to allocate|0xc000012d", RegexOptions.IgnoreCase)]
+    [GeneratedRegex("more system memory|out of memory|process has terminated|unable to allocate", RegexOptions.IgnoreCase)]
     private static partial Regex NoRoom();
 
     /// <returns>Null when the message is for the model.</returns>
