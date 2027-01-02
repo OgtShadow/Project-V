@@ -10,11 +10,12 @@ internal sealed class ChatWindow : WebWindow
     private const int CalculateSizeMessage = 0x0083;
 
     private readonly Assistant _assistant;
+    private readonly Backups _backups;
     private AssistantView? _view;
 
-    public ChatWindow(Assistant assistant) : base("window.html", seeThrough: false)
+    public ChatWindow(Assistant assistant, Backups backups) : base("window.html", seeThrough: false)
     {
-        _assistant = assistant;
+        (_assistant, _backups) = (assistant, backups);
         Text = "V";
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = Color.FromArgb(0x19, 0x14, 0x30); // until the page is drawn
@@ -130,6 +131,11 @@ internal sealed class ChatWindow : WebWindow
         "release" => await _assistant.AskAsync(HttpMethod.Post, "/card/release"),
         "lean" => await _assistant.AskAsync(HttpMethod.Post, "/card/lean"),
         "endHold" => await _assistant.AskAsync(HttpMethod.Delete, "/card/hold"),
+        "backup" => _backups.State,
+        "backupFolder" => await ChooseFolderAsync(),
+        "backupOff" => ChooseFolder(null),
+        "backupNow" => new { problem = await _backups.SaveAsync(default), state = _backups.State },
+        "restore" => await RestoreAsync(details.GetProperty("name").GetString()!),
         "helpPrograms" => new { known = HelpPrograms.Known, starting = HelpPrograms.DockerStarting },
         "startup" => Installation.Exists ? new { on = Installation.StartsWithWindows } : null,
         "setStartup" => new { on = Installation.StartsWithWindows = details.GetProperty("on").GetBoolean() },
@@ -137,6 +143,33 @@ internal sealed class ChatWindow : WebWindow
         "disk" => new DriveInfo(Path.GetPathRoot(Environment.SystemDirectory)!) is var disk ? new { name = disk.Name.TrimEnd('\\'), free = disk.AvailableFreeSpace } : null,
         _ => await base.AskedAsync(what, details),
     };
+
+    private BackupState ChooseFolder(string? folder)
+    {
+        _backups.Choose(folder);
+        return _backups.State;
+    }
+
+    /// <returns>Null when the user has closed the window of Windows without a choice.</returns>
+    private Task<BackupState?> ChooseFolderAsync()
+    {
+        var chosen = new TaskCompletionSource<BackupState?>();
+        // The page must not wait inside its own message until this window is closed.
+        BeginInvoke(() =>
+        {
+            using var dialog = new FolderBrowserDialog { Description = "Folder na kopie zapasowe V", UseDescriptionForTitle = true, InitialDirectory = _backups.State.Folder ?? "" };
+            chosen.SetResult(dialog.ShowDialog(this) == DialogResult.OK ? ChooseFolder(dialog.SelectedPath) : null);
+        });
+        return chosen.Task;
+    }
+
+    private async Task<object> RestoreAsync(string name)
+    {
+        var problem = await _backups.RestoreAsync(name, default);
+        if (problem is null)
+            _assistant.Forget();
+        return new { problem };
+    }
 
     protected override void OnFormClosing(FormClosingEventArgs e)
     {

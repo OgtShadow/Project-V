@@ -415,6 +415,16 @@ public sealed class Assistant(CoreChat core) : IDisposable
 
     private static ChatLine Line(Message message) => new(message.Number, message.Kind, message.Text, message.At, message.Group);
 
+    /// <summary>After other data was put in the place of the old one. The rest comes with the new connection.</summary>
+    public void Forget()
+    {
+        lock (_lock)
+        {
+            _known.Clear();
+            Change(_ => new(AssistantStatus.NoCore, [], null, null, null, []));
+        }
+    }
+
     /// <summary>Something that only this program knows.</summary>
     private void Say(string text, AssistantStatus? status = null)
     {

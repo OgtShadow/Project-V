@@ -147,6 +147,24 @@ public sealed class CoreChat : IDisposable
         return await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
     }
 
+    /// <summary>Writes everything that V has learned, as a zip.</summary>
+    public async Task BackupAsync(Stream target, CancellationToken cancellationToken)
+    {
+        using var response = await _http.GetAsync("/backup", HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        await response.Content.CopyToAsync(target, cancellationToken);
+    }
+
+    /// <returns>Null after success, otherwise what is wrong with the copy. After success the core starts again.</returns>
+    public async Task<string?> RestoreAsync(Stream copy, CancellationToken cancellationToken)
+    {
+        using var response = await _http.PostAsync("/restore", new StreamContent(copy), cancellationToken);
+        if (response.StatusCode == HttpStatusCode.BadRequest)
+            return (await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken)).GetProperty("error").GetString();
+        response.EnsureSuccessStatusCode();
+        return null;
+    }
+
     public async Task<IReadOnlyList<ChatCommand>> CommandsAsync(CancellationToken cancellationToken) =>
         (await _http.GetFromJsonAsync<List<ChatCommand>>("/chat/commands", cancellationToken))!;
 

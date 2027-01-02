@@ -88,6 +88,7 @@ public static class CoreApp
             .AddSingleton(_ => modules)
             .AddSingleton(TimeProvider.System)
             .AddSingleton(new Database(Path.Combine(settings.DataFolder, "projectv.db")))
+            .AddSingleton<Backup>()
             .AddSingleton<ActionJournal>()
             .AddSingleton<UndoJournal>()
             .AddSingleton<GrantStore>()

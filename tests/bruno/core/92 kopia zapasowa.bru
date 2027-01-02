@@ -1,0 +1,16 @@
+meta {
+  name: kopia zapasowa
+  type: http
+  seq: 92
+}
+
+get {
+  url: {{coreUrl}}/backup
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers.content-type: eq application/zip
+}

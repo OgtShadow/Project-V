@@ -1,5 +1,6 @@
 using Microsoft.Web.WebView2.Core;
 using ProjectV.Client;
+using ProjectV.Contracts;
 
 namespace ProjectV.Desktop;
 
@@ -7,6 +8,7 @@ namespace ProjectV.Desktop;
 internal sealed class DesktopApp : ApplicationContext
 {
     private readonly Assistant _assistant;
+    private readonly Backups _backups;
     private readonly QuickBar _bar;
     private readonly NoticeWindow _notice = new();
     private readonly ChatWindow _window;
@@ -22,12 +24,12 @@ internal sealed class DesktopApp : ApplicationContext
 
     public event Action<Exception>? Failed;
 
-    public DesktopApp(Assistant assistant)
+    public DesktopApp(Assistant assistant, Backups backups)
     {
-        _assistant = assistant;
+        (_assistant, _backups) = (assistant, backups);
         _shown = assistant.View;
         _bar = new QuickBar(assistant);
-        _window = new ChatWindow(assistant);
+        _window = new ChatWindow(assistant, backups);
 
         foreach (var window in new WebWindow[] { _bar, _notice, _window })
         {
@@ -71,6 +73,25 @@ internal sealed class DesktopApp : ApplicationContext
         menu.Items.Add("Zakończ", null, (_, _) => ExitThread());
     }
 
+    /// <summary>Once a day. Looks more often, because the computer may be off at any hour.</summary>
+    private async void KeepBackups()
+    {
+        while (true)
+        {
+            await Task.Delay(TimeSpan.FromMinutes(5));
+            if (await Task.Run(() => _backups.SaveDailyAsync(default)) is { } problem)
+                Tell($"Nie udało się zrobić kopii zapasowej V: {problem}. Folder zmienisz w Ustawieniach.");
+            await Task.Delay(TimeSpan.FromMinutes(25));
+        }
+    }
+
+    /// <summary>Something that only this program knows. It waits for the end of a game.</summary>
+    private void Tell(string text)
+    {
+        _held.Add(new(null, MessageKind.V, text, DateTimeOffset.Now));
+        CheckScreen();
+    }
+
     private bool WindowInUse => _window.Visible && Form.ActiveForm == _window;
 
     public async void Start()
@@ -92,6 +113,7 @@ internal sealed class DesktopApp : ApplicationContext
             Signals.Listen(ui, () => OpenWindow(), ExitThread);
             _screen.Start();
             _tray.Visible = true;
+            KeepBackups();
             if (!_bar.RegisterShortcut())
                 _notice.ShowAnswer("Skrót Win + Alt + V jest zajęty przez inny program. Pasek otwiera ikona V przy zegarze.");
         }

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.AspNetCore.Http.Features;
 using ModelContextProtocol.Protocol;
 using ProjectV.Contracts;
 using ProjectV.Core.Chat;
@@ -9,6 +10,7 @@ using ProjectV.Core.Modules;
 using ProjectV.Core.Notices;
 using ProjectV.Core.Queue;
 using ProjectV.Core.Routines;
+using ProjectV.Core.Storage;
 using ProjectV.ModuleHost;
 
 namespace ProjectV.Core.Api;
@@ -167,6 +169,24 @@ public static class Endpoints
                 return Results.BadRequest(new { Error = "limit musi być od 50 MB do 100 GB, w bajtach" });
             messages.ChangeLimit(request.Limit);
             return Results.Ok(new { messages.Limit, Used = messages.Size });
+        });
+
+        app.MapGet("/backup", (Backup backup) => Results.Stream(backup.Make(), "application/zip"));
+        // The core ends after the answer, and Docker starts it again with the restored files.
+        app.MapPost("/restore", async (HttpContext context, Backup backup, IHostApplicationLifetime lifetime) =>
+        {
+            context.Features.Get<IHttpMaxRequestBodySizeFeature>()!.MaxRequestBodySize = null; // years of conversations
+            using var content = new FileStream(Path.GetTempFileName(), FileMode.Create, FileAccess.ReadWrite, FileShare.None, 1 << 16, FileOptions.DeleteOnClose);
+            await context.Request.Body.CopyToAsync(content, context.RequestAborted);
+            content.Position = 0;
+            if (backup.Prepare(content) is { } problem)
+                return Results.BadRequest(new { Error = problem });
+            context.Response.OnCompleted(() =>
+            {
+                lifetime.StopApplication();
+                return Task.CompletedTask;
+            });
+            return Results.Accepted();
         });
 
         // Used is null when Ollama does not answer. Held says until when the card stays in its state.

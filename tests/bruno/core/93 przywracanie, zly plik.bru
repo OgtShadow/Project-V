@@ -1,0 +1,24 @@
+meta {
+  name: przywracanie, zly plik
+  type: http
+  seq: 93
+}
+
+post {
+  url: {{coreUrl}}/restore
+  body: text
+  auth: inherit
+}
+
+body:text {
+  to nie jest zip
+}
+
+assert {
+  res.status: eq 400
+  res.body.error: eq plik kopii jest uszkodzony
+}
+
+docs {
+  Dobry plik zatrzymuje rdzen, a Docker uruchamia go z przywroconymi danymi. Tego zapytania tu nie ma, zeby testy nie zmienialy danych.
+}

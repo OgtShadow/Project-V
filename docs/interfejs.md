@@ -81,7 +81,7 @@ Pytanie czeka na odpowiedź do wygaśnięcia i nie przejmuje klawiatury, więc `
 - **Zatrzymanie i wstrzymanie.** Ustalone: to przyciski z samymi ikonami, jeden obok drugiego. „Zatrzymaj” (kwadrat) stoi na końcu kafelka z krokami, a „Wstrzymaj kolejkę” (dwie kreski, po wstrzymaniu trójkąt) na początku kafelka z kolejką.
 - **Zasada podziału.** Prawa strona to „teraz”: rozmowa, kroki i kolejka. Lewa to „przed” i „po”: co uruchomić, co nadchodzi i co już zrobiono. Dzięki temu nic nie powtarza się po obu stronach, a pusty kafelek nie zajmuje miejsca. Ostatni kafelek wypełnia wolną wysokość.
 - **Rozmiary.** Uchwyt między działami a czatem zmienia ich szerokość, a uchwyt pod kafelkiem z krokami jego wysokość. Uchwyty działają myszą i strzałkami, a dwuklik przywraca rozmiar. Każdy kafelek w „Dzisiaj” może zająć połowę albo całą szerokość. V pamięta układ, a „Przywróć” w Ustawieniach wraca do początkowego. Żaden kafelek nie zwęża się tak, żeby tekst przestał być czytelny.
-- **Stan po zadaniu 2.6 (Propozycja).** Były trzy działy: Dzisiaj, Dziennik i Ustawienia. Od zadania 3.4 są też Rutyny. Ustawienia to jedna strona bez podstron: Zgody, Pamięć (od zadania 3.2), Komputer, Rozmowa (limit), Okno (także jasny lub ciemny wygląd) i Moduły.
+- **Stan po zadaniu 2.6 (Propozycja).** Były trzy działy: Dzisiaj, Dziennik i Ustawienia. Od zadania 3.4 są też Rutyny. Ustawienia to jedna strona bez podstron: Zgody, Pamięć (od zadania 3.2), Komputer, Rozmowa (limit), Kopia zapasowa (od zadania 3.13), Okno (także jasny lub ciemny wygląd) i Moduły.
 - **Rutyny, zadanie 3.4 (Propozycja).**
   - Lista pokazuje nazwę, liczbę kroków i to, czy jest stała zgoda. Po rozwinięciu widać kroki. Odznaczony krok V tym razem pominie.
   - „Uruchom” wysyła zwykłe polecenie, np. „tryb pracy bez kroku 2”, więc rutyna czeka na swoją kolej i widać ją w rozmowie.
@@ -179,6 +179,8 @@ Pasek i okno można schować w każdym stanie, a praca trwa dalej.
 **Podpowiedzi.** Najwyżej jedna naraz, nigdy w trakcie gry ani pełnego ekranu. „Nie teraz” ucisza ten sam temat na tydzień. Zbudowane w zadaniu 3.8: głównym przyciskiem jest to, co V proponuje, a obok stoi „Nie teraz”. Tak samo wygląda pytanie o spóźnioną rutynę. Całość wyłącza się w Ustawieniach.
 
 **Limit miejsca na czaty.** Ustalone ([0029](decyzje/0029-limit-miejsca-na-zapisy.md)): limit ustawia się w Ustawieniach, a na start ma 1 GB. Po jego osiągnięciu V sam usuwa najstarsze czaty i tylko je. Zgody, pamięć, rutyny i wszystko inne usuwa wyłącznie użytkownik. Ustawienia pokazują limit i to, ile czaty już zajmują. Dzieje się to po cichu: V nie uprzedza o zbliżaniu się do limitu i nie pyta o zgodę, także po jego zmniejszeniu. Tak starych rozmów i tak nie ma w kontekście, więc bieżąca rozmowa działa bez zmian. Usuniętych czatów nie znajdzie już tylko `/szukaj`. Szczegóły opisuje [architektura](architektura.md#przechowywanie).
+
+**Kopia zapasowa (Propozycja, zadanie 3.13).** Ustawienia mają między „Rozmowa” i „Podpowiedzi” wybór folderu, „Zrób teraz”, „Wyłącz” i listę kopii. Każda kopia ma datę, rozmiar i przycisk „Przywróć”, który przed działaniem pyta „Na pewno przywrócić?”. Działanie opisuje [architektura](architektura.md#kopia-zapasowa).
 
 **Język.** Krótkie zdania, po fakcie zawsze to, co faktycznie zrobiono. Żart jest dozwolony po udanym zadaniu, nigdy w pytaniu o zgodę ani przy błędzie.
 

@@ -137,6 +137,33 @@ public sealed class Database
         Query("PRAGMA wal_checkpoint(TRUNCATE)", _ => 0);
     }
 
+    /// <summary>The whole database as one file, also when something is being written.</summary>
+    public void CopyTo(string file) => Execute("VACUUM INTO $file", ("$file", file));
+
+    /// <summary>Says why a file cannot be the database of this V. Null when it can.</summary>
+    public static string? Problem(string file)
+    {
+        try
+        {
+            using var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = file, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString());
+            connection.Open();
+            using var check = Command(connection, "PRAGMA quick_check(1)", []);
+            if (check.ExecuteScalar() is not "ok")
+                return "baza w kopii jest uszkodzona";
+            using var version = Command(connection, "PRAGMA user_version", []);
+            return Convert.ToInt32(version.ExecuteScalar()) switch
+            {
+                0 => "to nie jest kopia zapasowa V",
+                var number when number > Migrations.Length => "kopia pochodzi z nowszej wersji V, najpierw zaktualizuj V",
+                _ => null,
+            };
+        }
+        catch (SqliteException)
+        {
+            return "baza w kopii jest uszkodzona";
+        }
+    }
+
     private SqliteConnection Open()
     {
         var connection = new SqliteConnection(_connectionString);

@@ -388,7 +388,7 @@ Cudze moduły na razie nie są dopuszczone. Zwykły proces ma uprawnienia użytk
 
 ## 5. Dane
 
-Baza SQLite leży w nazwanym wolumenie Dockera `core_data`, czyli poza repozytorium i poza OneDrive. Do przenosin na inne urządzenie służy kopia wolumenu. Węzeł trzyma w `%LOCALAPPDATA%\ProjectV` tylko swoją konfigurację i token.
+Baza SQLite leży w nazwanym wolumenie Dockera `core_data`, czyli poza repozytorium i poza OneDrive. Do przenosin na inne urządzenie służy [kopia zapasowa](#kopia-zapasowa). Węzeł trzyma w `%LOCALAPPDATA%\ProjectV` tylko swoją konfigurację i token.
 
 | Tabela | Najważniejsze pola |
 |---|---|
@@ -413,6 +413,18 @@ Ustalone: do dziennika trafia wszystko, a działania odwracalne mają osobny dzi
 - **Propozycja:** cofnięcie nie wymaga pytania, bo zleca je użytkownik. Gdy moduł odmówi, bo stan się zmienił, wpis staje się nieaktualny. Gdy moduł nie odpowie, cofnięcie można powtórzyć.
 - **Propozycja:** działania niedokończone przy zatrzymaniu rdzenia są zamykane po jego starcie. Czekające na zgodę wygasają, a wykonywane dostają stan „nieudane” z uwagą, że mogły się wykonać.
 - Przed cofnięciem moduł sprawdza, czy stan się nie zmienił. Jeśli plik w międzyczasie przeniesiono, V mówi o tym i niczego nie nadpisuje.
+
+### Kopia zapasowa
+
+Ustalone jest samo zadanie 3.13 ([0041](decyzje/0041-kopia-i-zaznaczony-tekst.md)). Szczegóły to **Propozycja, tak zbudowano**:
+
+- Okno V raz dziennie pobiera z rdzenia jeden plik zip (`GET /backup`) i zapisuje go w folderze wybranym przez użytkownika. Zostaje 7 ostatnich kopii, a innych plików w tym folderze V nie rusza. Bez wybranego folderu kopii nie ma.
+- W pliku jest cała baza (rozmowa, dzienniki, zgody, rutyny, ustawienia) i dane modułów działających w rdzeniu (pamięć, przypomnienia, miejsce dla pogody). Nie ma tokenu z `.env` ani danych modułów z komputera, bo te mogą trzymać klucze, np. do Discorda. Plik nie jest zaszyfrowany. Gdy folder wygląda na chmurę, Ustawienia mówią, że kopie opuszczą komputer.
+- Nieudana kopia daje powiadomienie, po jednym na każdy nowy problem, a powód zostaje w Ustawieniach. Następna próba jest po pół godziny. Gdy rdzeń nie działa, V tylko czeka, bo mówi o tym już ikona.
+- „Przywróć” w Ustawieniach najpierw robi kopię obecnego stanu, więc przywrócenie da się cofnąć tak samo. Rdzeń sprawdza plik (`POST /restore`), odkłada go i kończy pracę. Docker uruchamia go ponownie, a rdzeń podmienia pliki, zanim ktokolwiek je otworzy. Poprzednie dane leżą do następnego przywrócenia w `before-restore`. Kopia z nowszej wersji V jest odrzucana.
+- Po utracie wolumenu albo na nowym komputerze wystarczy wskazać folder ze starymi kopiami i nacisnąć „Przywróć”.
+- Folder i ostatni problem są w `%LOCALAPPDATA%\ProjectV\backup.json`, a nie w rdzeniu, żeby przetrwały utratę wolumenu.
+- Model nie ma narzędzia do kopii ani do przywracania.
 
 ### Przechowywanie
 

@@ -111,6 +111,12 @@ Próbę 6.3 zrób dopiero, gdy plan z 6.2 wygląda dobrze. Nie dawaj tu na razie
 | 8.5 | `/karta` przed grą | pamięć karty w Menedżerze zadań wyraźnie spada |
 | 8.6 | `tryb oszczędny`, potem zwykłe pytanie, a na koniec `pełny tryb` | V odpowiada wolniej, a pamięć karty jest mniejsza niż w trybie pełnym |
 
+## 9. Kopia zapasowa
+
+1. W Ustawieniach, w części „Kopia zapasowa”, wybierz folder i naciśnij „Zrób teraz”. Na liście pojawia się kopia z bieżącą godziną.
+2. Napisz „zapamiętaj, że to jest próba kopii”, a potem naciśnij „Przywróć” przy tej kopii i potwierdź. Okno na chwilę traci połączenie, a potem nowego faktu nie ma w „Pamięć”.
+3. Na liście jest druga kopia, sprzed przywrócenia. „Przywróć” przy niej oddaje ten fakt.
+
 ## Testy automatyczne
 
 Najpierw zakończ pracę V przez `exit`, bo działający V może blokować pliki.

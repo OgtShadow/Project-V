@@ -115,6 +115,7 @@ function loadSettings() {
   loadFacts();
   loadComputer();
   ask('storage').then(showStorage);
+  ask('backup').then(state => showBackup(state));
   ask('hints').then(showHints);
   showView();
   ask('startup').then(showStartup);
@@ -170,6 +171,48 @@ function showStorage(storage) {
       button('−', 'lower', change(lower), { 'aria-label': 'Zmniejsz limit', disabled: !lower }),
       element('span', { role: 'status' }, size(storage.limit)),
       button('+', 'higher', change(higher), { 'aria-label': 'Zwiększ limit', disabled: !higher }))));
+}
+
+/** The problem of this moment goes before the one from the newest copy. */
+function showBackup(state, problem = state?.problem) {
+  if (!state) return;
+  const { folder, copies } = state;
+  const choose = button(folder ? 'Zmień' : 'Wybierz folder', 'backupFolder', async () => showBackup(await ask('backupFolder') ?? state));
+  if (!folder) {
+    redraw(at('backup'), row('Kopii jeszcze nie ma', 'Najlepszy jest folder na innym dysku niż Docker.', choose));
+    return;
+  }
+  const working = (wait, work) => async ({ currentTarget }) => {
+    for (const other of at('backup').querySelectorAll('button')) other.disabled = true;
+    currentTarget.textContent = wait;
+    await work();
+  };
+  redraw(at('backup'),
+    row('Raz dziennie', `${folder}. ${state.cloud ? 'Ten folder wysyła pliki do chmury, więc kopie opuszczą komputer. ' : ''}Zostaje 7 ostatnich kopii.`,
+      element('div', { class: 'buttons' }, choose, button('Wyłącz', 'backupOff', async () => showBackup(await ask('backupOff'))))),
+    row(problem ? 'Nie udało się' : copies.length ? 'Ostatnia kopia jest gotowa' : 'Nie ma jeszcze żadnej kopii', problem ? `${problem[0].toUpperCase()}${problem.slice(1)}.` : null,
+      button('Zrób teraz', 'backupNow', working('Zapisuję…', async () => {
+        const made = await ask('backupNow');
+        showBackup(made.state, made.problem);
+      }))),
+    ...copies.map(copy => row(moment.format(new Date(copy.at)), size(copy.size), restoring(copy, state, working))));
+}
+
+function restoring(copy, state, working) {
+  const label = 'Przywróć', sure = 'Na pewno przywrócić?';
+  const restore = working('Przywracam…', async () => {
+    const { problem } = await ask('restore', { name: copy.name });
+    // The old conversation must not stay in the page.
+    if (problem) showBackup(await ask('backup') ?? state, problem);
+    else location.reload();
+  });
+  return button(label, copy.name, event => {
+    if (event.currentTarget.textContent === sure) restore(event);
+    else event.currentTarget.textContent = sure;
+  }, {
+    onblur: ({ currentTarget }) => { if (currentTarget.textContent === sure) currentTarget.textContent = label; },
+    title: 'V wróci do tego dnia. Najpierw powstanie kopia obecnego stanu.',
+  });
 }
 
 function showHints(hints) {

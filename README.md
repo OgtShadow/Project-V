@@ -42,7 +42,8 @@ powershell -ExecutionPolicy Bypass -File scripts/install.ps1 -Model gemma4:12b
 ```
 
 Skrypt tworzy `.env` z losowym tokenem, uruchamia rdzen w Dockerze i wklada V do `%LOCALAPPDATA%\Programs\ProjectV`. Potem V startuje sam po zalogowaniu
-do Windows, bez okna PowerShella. Wylacznik jest w ustawieniach V. Rozmowa, dziennik i zgody zostaja w wolumenie Dockera.
+do Windows, bez okna PowerShella. Wylacznik jest w ustawieniach V. Rozmowa, dziennik i zgody zostaja w wolumenie Dockera,
+a kopie zapasowa wlacza sie w ustawieniach V, w czesci "Kopia zapasowa".
 Port 5780 jest dostepny tylko z tego komputera.
 
 Aktualizacja: `git pull` i jeszcze raz `scripts/install.ps1`. Usuniecie programow: `scripts/install.ps1 -Remove`, a rdzenia: `docker compose down`.
