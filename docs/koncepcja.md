@@ -50,7 +50,7 @@ Oba tryby łączą narzędzia kilku modułów, a żaden moduł nie wie o pozosta
 | Muzyka i dźwięk | pauza, następny utwór, głośność |
 | Pamięć | „zapamiętaj”, „co o mnie wiesz”, „zapomnij” |
 | Rutyny i tryby | „zaczynamy pracę”, „czas na granie” |
-| Discord | uruchom i połącz z kanałem głosowym; dopisany na podstawie trybu gry |
+| Discord | połącz z kanałem głosowym, wycisz, udostępnij okno gry; bez wiadomości |
 | Głos | mowa po polsku w obie strony |
 | Dom | światła, ogrzewanie, sceny |
 | Moje dokumenty | „znajdź umowę z operatorem i powiedz, do kiedy trwa” |

@@ -716,6 +716,8 @@ Project-V/
 - `src/ProjectV.Web/`: strony i `tokens.css`, wspólne dla programu w Windows i innych urządzeń w przyszłości. Zwykłe HTML, CSS i JavaScript, bez frameworka i kroku budowania.
 - `src/ProjectV.Client/`: mała biblioteka z obsługą rozmowy, wspólna dla konsoli i okna.
 
+**Etap 4** ([0040](decyzje/0040-plan-etapu-4.md)) dodaje `src/ProjectV.Voice/`: mikrofon, mowę na tekst i głos V. Opisuje go plik [Głos](glos.md).
+
 Kod próby leży w `trials/quick-bar/`, poza `ProjectV.sln`, i znika po zadaniu 2.2.
 
 ### Kto od kogo zależy

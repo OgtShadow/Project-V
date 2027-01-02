@@ -43,3 +43,6 @@ Są tu tylko decyzje potwierdzone przez użytkownika. Propozycje leżą w [pytan
 | [0037](0037-rutyna-koniec-pracy.md) | Rutyna „koniec pracy” zamyka VS Code | przyjęta |
 | [0038](0038-plan-symulowanego-domu.md) | Plan symulowanego domu przyjęty | przyjęta |
 | [0039](0039-trzy-stany-karty.md) | Trzy stany karty: pełny, oszczędny, poza kartą | przyjęta |
+| [0040](0040-plan-etapu-4.md) | Plan etapu 4 przyjęty: głos | przyjęta |
+| [0041](0041-kopia-i-zaznaczony-tekst.md) | Kopia zapasowa V i pomoc z zaznaczonym tekstem | przyjęta |
+| [0042](0042-pelna-integracja-discord.md) | Pełna integracja z Discordem | przyjęta |

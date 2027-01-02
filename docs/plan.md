@@ -18,7 +18,7 @@
 | Pamięć | `memory` | 3 | zaplanowane |
 | Rutyny i tryby | rdzeń | 3 | zaplanowane |
 | Discord | `discord` | 3 | zaplanowane |
-| Głos | klient głosowy | 4 | do zaplanowania |
+| Głos | klient głosowy | 4 | zaplanowane |
 | Dom | `home` | 5 | do zaplanowania |
 | Moje dokumenty | `documents` | 6 | do zaplanowania |
 | Ekran | `screen` | 6 | do zaplanowania |
@@ -193,12 +193,14 @@ V zaczyna pamiętać, zna zestawy czynności i sam się odzywa, gdy ma to sens. 
 | 3.6 | Zadania cykliczne, rdzeń | uruchamianie rutyn o wybranej porze, np. „w dni robocze o 8 tryb pracy”. Tylko rutyny, bo mają stałe kroki | rutyna rusza o czasie także bez modelu. Spóźniona o ponad godzinę nie rusza sama, tylko pyta. Bez stałej zgody V pyta, a nie wykonuje |
 | 3.7 | Reszta modułu `system` | co obciąża komputer, blokada ekranu, uśpienie, wyłączenie i ponowne uruchomienie | wyłączenie ma 60 sekund na rozmyślenie się, a uśpienie nie gubi kolejki i przypomnień |
 | 3.8 | Podpowiedzi | mało miejsca na dysku, stare instalatory w Pobranych i powtarzany zestaw czynności, z którego V proponuje rutynę. Układa je kod, nie model | najwyżej jedna naraz, nigdy w pełnym ekranie, „Nie teraz” ucisza temat na tydzień, a całość można wyłączyć |
-| 3.9 | Moduł `discord`, w Windows | najpierw krótka próba techniczna, potem: dołącz do kanału głosowego, rozłącz, wycisz mikrofon. Nie czyta ani nie wysyła wiadomości | V dołącza do kanału z listy użytkownika, a tryb gry może mieć to jako krok |
+| 3.9 | Moduł `discord`, w Windows: część podstawowa | próba techniczna, potem: dołącz do kanału głosowego, rozłącz, wycisz mikrofon, wycisz dźwięk, głośność. Nie czyta ani nie wysyła wiadomości | V dołącza do kanału z listy użytkownika, a tryb gry może mieć to jako krok |
+| 3.9a | Moduł `discord`: stream i kamera ([0042](decyzje/0042-pelna-integracja-discord.md)) | druga próba techniczna, potem udostępnianie okna wybranego programu i kamera. Uprawnienia do nich są osobne, więc odmowa Discorda nie psuje części podstawowej | „pokaż im Factorio” pyta o zgodę i udostępnia tylko okno gry, a „skończ stream” działa od razu |
 | 3.10 | Zestaw poleceń dla etapu 3 | pełny pomiar na końcu etapu. Nowe polecenia dochodzą do zestawu przy każdym zadaniu, żeby pogorszenie wyszło od razu | wybrany model jest na nim zmierzony, a stare polecenia nie wypadają gorzej |
 | 3.11 | V startuje razem z Windows | węzeł i okno działają w tle po zalogowaniu, bez skryptu i otwartego PowerShella. Programy są zainstalowane w osobnym folderze i mają prostą aktualizację. Ustawienia mają wyłącznik | po restarcie komputera skrót otwiera pasek bez żadnej czynności użytkownika, a gdy Docker jeszcze wstaje, V mówi o tym i sam się łączy. Okno podnosi węzeł po awarii |
 | 3.12 | Trzy stany karty ([0039](decyzje/0039-trzy-stany-karty.md)) | najpierw pomiar dwóch wariantów stanu oszczędnego, także podczas gry: Gemma 4 E4B i Gemma 4 12B częściowo w RAM, przy kilku podziałach między kartę i RAM oraz ze skróconym kontekstem. Potem wybór stanu zdaniem, przyciskiem i w rutynie, także „aż do…”, oraz stan zapamiętany dla każdej gry | V dobiera stan do zwykłego zdania, np. „zostaw więcej miejsca dla gry”, i mówi, ile karty zajmuje. Z każdego stanu da się wrócić także bez modelu |
+| 3.13 | Kopia zapasowa V ([0041](decyzje/0041-kopia-i-zaznaczony-tekst.md)) | **Propozycja** szczegółów: raz dziennie pamięć, rutyny, zgody, ustawienia i rozmowa trafiają do wybranego folderu, zostaje 7 ostatnich kopii. Bez tokenów i kluczy dostępu. Przywracanie z Ustawień albo skryptem | na próbnym V kopia przywraca pamięć, rutyny i zgody po usunięciu wolumenu, a nieudana kopia jest widoczna, a nie cicha |
 
-**Kolejność:** 3.11, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 3.12, 3.10. Start z Windows jest pierwszy, bo bez niego przypomnienia i rutyny o stałej porze zależą od ręcznego uruchomienia. Tryby powstają przed Discordem, więc działają, nawet jeśli próba 3.9 się nie uda.
+**Kolejność:** 3.11, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 3.9a, 3.12, 3.10, 3.13. Zadania 3.9a i 3.12 mogą się wyprzedzać, bo nie zależą od siebie. Start z Windows jest pierwszy, bo bez niego przypomnienia i rutyny o stałej porze zależą od ręcznego uruchomienia. Tryby powstają przed Discordem, więc działają, nawet jeśli próba 3.9 się nie uda.
 
 **Ustalenia techniczne** po przejrzeniu kodu:
 
@@ -222,9 +224,48 @@ V zaczyna pamiętać, zna zestawy czynności i sam się odzywa, gdy ma to sens. 
 - **Discord.** [Sterowanie lokalnym Discordem](https://docs.discord.com/developers/topics/rpc) bez zatwierdzenia aplikacji działa tylko dla kont z listy testerów, a nowym projektom Discord zaleca inne narzędzie. Potrzebna jest więc własna, prywatna aplikacja w panelu Discorda. Plan awaryjny: V tylko otwiera Discorda. Dokumentacja Discorda jest tu niespójna: strona o RPC dopuszcza testerów, a [strona o OAuth2](https://docs.discord.com/developers/topics/oauth2) mówi o zatwierdzonych partnerach. Rozstrzygnie próba. Wystarczy Client ID, bo logowanie z PKCE nie wymaga hasła aplikacji.
 - **Pamięć** jest zwykłym tekstem w bazie na tym komputerze. Nie nadaje się na hasła.
 
+### Discord: zakres pełnej integracji
+
+Pełna integracja jest ustalona ([0042](decyzje/0042-pelna-integracja-discord.md)). Lista i poziomy zgody to **Propozycja**.
+
+| Funkcja | Oparcie | Zgoda | Zadanie |
+|---|---|---|---|
+| dołącz, rozłącz, zmień kanał | [oficjalna dokumentacja](https://docs.discord.com/developers/topics/rpc) | nie pyta | 3.9 |
+| wycisz i włącz mikrofon, wycisz dźwięk | oficjalna | nie pyta | 3.9 |
+| głośność mikrofonu, rozmowy i jednej osoby, np. „ścisz Kubę” | oficjalna | nie pyta | 3.9 |
+| tłumienie szumów, wybór mikrofonu i głośników | oficjalna | nie pyta | 3.9 |
+| stream okna wybranego programu | [nieoficjalny opis](https://docs.discord.food/topics/rpc), używają go [inne programy](https://github.com/ersinkoc/phonebox/pull/370) | pyta; stała zgoda dotyczy jednego programu na jednym kanale | 3.9a |
+| stream całego ekranu | jak wyżej, V otwiera tylko okno wyboru w Discordzie | wybiera użytkownik | 3.9a |
+| koniec streamu, wyłączenie kamery | jak wyżej | nie pyta | 3.9a |
+| włączenie kamery | jak wyżej | pyta zawsze, bez stałej zgody | 3.9a |
+| dźwięki z tablicy kanału | jak wyżej | nie pyta | później |
+| czytanie i pisanie wiadomości | wymagałoby bota albo konta użytkownika | nie robimy | |
+
+- **Co widzą inni.** Pytanie przed streamem podaje program, kanał i liczbę osób. V udostępnia jedno okno, a nie ekran, żeby nie pokazać powiadomień ani innych okien. Gdy nie umie wskazać okna, otwiera wybór w Discordzie.
+- **Ryzyko.** Uprawnień do streamu i kamery nie ma w oficjalnej dokumentacji, więc Discord może ich odmówić prywatnej aplikacji albo je zmienić. Wtedy V powie, że tego nie potrafi, a reszta działa dalej.
+- **Ustawienia głosu.** Według dokumentacji zmienia je naraz tylko jeden program, a po jego rozłączeniu wracają do poprzednich. Wyciszenie może więc zniknąć, gdy V się zamknie. Sprawdzi to próba.
+
 ## Etap 4. Głos po polsku
-Najpierw mówienie po wciśnięciu skrótu, potem budzenie zwrotem, np. „hej V” ([0031](decyzje/0031-budzenie-zwrotem.md)). Przed etapem potrzebna jest próba zwrotów na głosie użytkownika. Użytkownik ma mikrofon na wysięgniku i chce mówić z całego pokoju, więc nagramy zwroty przy biurku i z drugiego końca pokoju, także przy grającej muzyce.
+
+**Ustalone:** najpierw mówienie po wciśnięciu skrótu, potem budzenie zwrotem, np. „hej V” ([0031](decyzje/0031-budzenie-zwrotem.md)). Przed etapem potrzebna jest próba na głosie użytkownika: przy biurku i z drugiego końca pokoju, także przy grającej muzyce.
+
+**Plan przyjęty** 2027-01-02 ([0040](decyzje/0040-plan-etapu-4.md)). Szczegóły są w pliku [Głos](glos.md), a zadania poniżej. Mowa działa na procesorze, więc nie zabiera pamięci karty w żadnym z trzech stanów.
+
 - **Gotowe, gdy:** te same polecenia testowe wypowiedziane na głos działają, a działania nieodwracalnego nie da się zatwierdzić przypadkowym „tak”.
+
+| Nr | Zadanie | Gałąź | Gotowe, gdy |
+|---|---|---|---|
+| 4.1 | Próba na głosie użytkownika: zwroty, polecenia, głosy V, czas i RAM | `core/voice-trial` | jest tabela wyników wobec progów z [opisu próby](glos.md#próba-przed-etapem), wybrany głos V i sposób wykrywania zwrotu, a nagrania są usunięte |
+| 4.2 | Program głosu: mikrofon i mowa na tekst po przytrzymaniu skrótu | `core/voice` | przytrzymanie skrótu wpisuje zdanie do paska, a puszczenie je wysyła. Awaria programu głosu nie zamyka paska, a brak mikrofonu daje jasny komunikat |
+| 4.3 | Nazwy, liczby i własne poprawki | `core/voice-names` | „głośność na trzydzieści” i „odpal Genshina” działają głosem bez modelu, a poprawka podana raz działa na stałe |
+| 4.4 | V mówi: krótka odpowiedź, przerywanie, przyciszanie muzyki | `core/voice-speech` | na głos V odpowiada głosem, najwyżej dwoma zdaniami, „stop” ucisza go w pół sekundy, a muzyka wraca do poprzedniej głośności |
+| 4.5 | Zgoda głosem | `core/voice-consent` | „tak, zamknij” zatwierdza jedno działanie, a samo „tak”, cisza, głos V i odpowiedź po 10 sekundach niczego nie zatwierdzają |
+| 4.6 | Budzenie zwrotem, wyłącznik i znak, że V słucha | `core/wake` | progi z próby są spełnione w codziennym użyciu, słuchanie wyłącza się jednym kliknięciem, a wypowiedzi bez zwrotu nie zostawiają śladu na dysku |
+| 4.7 | Zestaw poleceń głosem, także przy grze i w trzech stanach karty | `core/stage-4-check` | różnica wobec tych samych poleceń pisanych jest znana, a gra nie przycina wyraźnie bardziej niż bez głosu |
+| 4.8 | Dyktowanie do dowolnego programu | `core/dictation` | osobny skrót wpisuje powiedziany tekst w miejscu kursora, także w edytorze i przeglądarce, niczego nie wysyła i nie naciska `Enter` |
+| 4.9 | Wyciszanie Discorda, gdy użytkownik mówi do V, po 3.9 | `core/voice-discord` | przy skrócie znajomi nie słyszą polecenia, a mikrofon wraca do stanu sprzed polecenia, także po awarii programu głosu |
+
+**Kolejność:** 4.1–4.6, 4.8, 4.9 i na końcu pomiar 4.7. Przy budzeniu zwrotem znajomi usłyszą samo „hej V”, bo wyciszyć można dopiero po jego rozpoznaniu. 4.1 może ruszyć przed końcem etapu 3, bo nie zależy od jego kodu. Gdy zwrot nie przejdzie próby, pozostałe zadania robimy bez 4.6.
 
 ## Etap 5. Dom
 
@@ -253,7 +294,7 @@ Home Assistant działa naprawdę, a zmyślone są tylko urządzenia, więc po za
 **Kolejność:** 5.1 i 5.2 od razu, reszta jak w tabeli, po etapach 3 i 4. Zadanie 5.7 czeka na prawdziwe urządzenia, a umieszczenie Home Assistant na osobnym, stale włączonym urządzeniu jest nadal propozycją ([R6](pytania.md)).
 
 ## Etap 6. Rozszerzenia
-Dokumenty i ekran. Kolejność wybierzemy na podstawie tego, czego zabraknie w codziennym użyciu.
+Na początek pomoc z zaznaczonym tekstem: „przetłumacz to”, „streść”, „co to za błąd?” ([0041](decyzje/0041-kopia-i-zaznaczony-tekst.md)). Potem dokumenty i ekran. Dalszą kolejność wybierzemy na podstawie tego, czego zabraknie w codziennym użyciu.
 
 ## Warunek dla modułów czytających obcą treść
 
