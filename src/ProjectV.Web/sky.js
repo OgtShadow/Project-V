@@ -33,19 +33,27 @@ function paint() {
   }
 }
 
-let working = false, quiet = false, ramp = 0;
+const tick = 250; // ms between the small moves of the waiting sky
+let working = false, quiet = false, ramp = 0, slow = 0;
 function move() {
-  for (const { way } of layers) {
-    if (quiet || reducedMotion.matches || document.hidden) way.pause();
-    else way.play();
-  }
   cancelAnimationFrame(ramp);
+  clearInterval(slow);
+  const still = quiet || reducedMotion.matches || document.hidden;
   const goal = working ? 1 : idle;
+  if (still || layers[0].way.playbackRate === goal && !working) return wait(still);
+  for (const { way } of layers) way.play();
   (function step() {
     const rate = layers[0].way.playbackRate, next = Math.abs(goal - rate) < 0.01 ? goal : rate + (goal - rate) / 20;
     for (const { way } of layers) way.playbackRate = next;
     if (next !== goal) ramp = requestAnimationFrame(step);
+    else if (!working) wait(false);
   })();
+}
+
+/** Less than a pixel at a time looks the same as a smooth move, but the window is drawn 4 times a second and not 60. */
+function wait(still) {
+  for (const { way } of layers) way.pause();
+  if (!still) slow = setInterval(() => { for (const { way } of layers) way.currentTime += tick * idle; }, tick);
 }
 
 /** @param changes working: V does something now; quiet: a game takes the whole screen */

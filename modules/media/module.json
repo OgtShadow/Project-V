@@ -17,7 +17,7 @@
     "media_previous": { "title": "Poprzedni utwór", "risk": 1, "undo": "media_restore",
       "phrases": { "poprzedni utwór": {}, "poprzednia piosenka": {}, "poprzedni kawałek": {}, "poprzednia": {} } },
     "media_restore": { "title": "Przywrócenie muzyki", "risk": 1 },
-    "media_volume": { "title": "Głośność muzyki: {percent}{change}", "risk": 1, "undo": "media_restore",
+    "media_volume": { "title": "Głośność muzyki: {percent}{change:+}", "risk": 1, "undo": "media_restore",
       "phrases": {
         "głośniej": { "change": 20 }, "ciszej": { "change": -20 }, "podgłośnij muzykę": { "change": 20 }, "ścisz muzykę": { "change": -20 },
         "głośność {percent}": {}, "głośność na {percent}": {}, "muzyka na {percent} procent": {}

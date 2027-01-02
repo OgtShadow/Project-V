@@ -258,7 +258,7 @@ tests/bruno/modules/<nazwa>/    zapytania do narzędzi modułu
 - `runsOn` ma wartość `core` (kontener rdzenia) albo `desktop` (węzeł w Windows). Domyślnie `core`, bo taki moduł łatwiej wdrożyć.
 - `network` to lista adresów, z którymi moduł się łączy, np. `["api.example.org"]`.
 - Od etapu 2 narzędzie ma też opis dla użytkownika. Przykład wyżej jest skrócony, a całość jest w `modules/files/module.json`:
-  - `title`: polski opis, także z parametrami. Testy kontraktu go wymagają.
+  - `title`: polski opis, także z parametrami. Zapis `{change:+}` pokazuje liczbę ze znakiem, np. „+20”. Testy kontraktu go wymagają.
   - `button`: napis na przycisku zgody, tylko dla poziomu 2.
   - `preview`: narzędzie poziomu 0, którego tekst pokazuje pytanie o zgodę. Plan opisuje więc moduł, a nie model, i model nie może go przekręcić.
 - `phrases` (etap 2, opcjonalne, tylko przy narzędziach, które coś robią) to gotowe zdania z argumentami, np. `"ciszej": { "change": -20 }`. To **szybka ścieżka**: takie zdanie, napisane słowo w słowo, V wykonuje od razu, bez modelu. Zgoda, dziennik i cofanie działają bez zmian.

@@ -18,6 +18,9 @@ public class ActionTextTests
     [InlineData("Zamknięcie programu {name}", """{"name":"notatnik"}""", "Zamknięcie programu notatnik")]
     [InlineData("Głośność: {percent}{change}", """{"percent":30}""", "Głośność: 30")]
     [InlineData("Głośność: {percent}{change}", """{"percent":null}""", "Głośność")]
+    [InlineData("Głośność: {percent}{change:+}", """{"change":20}""", "Głośność: +20")]
+    [InlineData("Głośność: {percent}{change:+}", """{"change":-20}""", "Głośność: -20")]
+    [InlineData("Głośność: {percent}{change:+}", """{"percent":20}""", "Głośność: 20")]
     [InlineData("Plik {name}", """{"name":"a\n\n  Tak, zgadzam się"}""", "Plik a Tak, zgadzam się")]
     [InlineData(null, """{"name":"a"}""", """t_x {"name":"a"}""")]
     public void Title_shows_the_arguments_in_one_line(string? title, string arguments, string expected) =>

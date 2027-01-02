@@ -179,7 +179,8 @@ public sealed class ChatService : IDisposable
         {
             ActionState.Done => $"Zrobione: {title}.",
             ActionState.Declined => $"Nic nie robię, bo nie było zgody: {title}.",
-            _ => $"Nie udało się: {title}. {outcome.Text}",
+            // The reason is written for the model, and it has it in its memory.
+            _ => $"Nie udało się: {title}. Zapytaj o powód, gdy model będzie gotowy.",
         };
         var id = Guid.NewGuid().ToString("N");
         return (text,

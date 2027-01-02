@@ -16,7 +16,8 @@ public static class ActionText
         if (tools.Find(tool)?.Title is not { } title)
             return $"{tool} {arguments}";
         var values = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(arguments)!;
-        return ToolManifest.ArgumentPattern().Replace(title, m => values.TryGetValue(m.Groups[1].Value, out var value) ? Plain(value) : "").Trim(' ', ':');
+        return ToolManifest.ArgumentPattern().Replace(title, m => values.TryGetValue(m.Groups[1].Value, out var value)
+            ? (m.Groups[2].Success && value.ValueKind == JsonValueKind.Number && value.GetDouble() > 0 ? "+" : "") + Plain(value) : "").Trim(' ', ':');
     }
 
     /// <summary>Arguments that the title does not show, so that the user agrees to nothing unseen.</summary>

@@ -27,7 +27,7 @@ rozumienia intencji uzytkownika i wykonywania praktycznych zadan na komputerze i
 ## Aktualny status
 
 Etap 1 dziala: rozmowa z lokalnym modelem, zgody, dwa dzienniki i cofanie. Rdzen dziala w Dockerze, a wezel w Windows.
-Etap 2 trwa. Skrot Win+Alt+V otwiera pasek, a okno pokazuje cala rozmowe, ktora zostaje po restarcie.
+Etap 2 trwa. Skrot Win+Alt+V otwiera pasek, a okno pokazuje cala rozmowe, kroki, kolejke, dziennik i ustawienia.
 Moduly: `apps` otwiera i zamyka programy, `system` podaje stan dyskow, pamieci i karty graficznej, `reminders` przypomina o wybranej porze, `media` steruje Spotify, `files` szuka plikow i porzadkuje Pobrane i OneDrive, a `weather` podaje pogode z [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0).
 
 ## Uruchomienie
@@ -41,7 +41,8 @@ powershell -ExecutionPolicy Bypass -File scripts/dev.ps1
 Skrypt tworzy `.env` z losowym tokenem, uruchamia rdzen w Dockerze i rozmowe z V w tym oknie. `exit` konczy rozmowe,
 a `docker compose down` rdzen. Dziennik i zgody zostaja w wolumenie Dockera. Port 5780 jest dostepny tylko z tego komputera.
 
-Bez modelu dzialaja komendy: `/cofnij`, `/cofnij wszystko` (cale ostatnie polecenie), `/nowy`, `/szukaj`, `/zgody`, `/odwolaj 1`, `/dziennik` i `/karta`.
+Bez modelu dzialaja komendy: `/cofnij`, `/cofnij wszystko` (cale ostatnie polecenie), `/nowy`, `/szukaj`, `/zgody`, `/odwolaj 1`, `/dziennik`, `/kolejka` i `/karta`,
+a takze najprostsze polecenia, po jednym naraz: "pauza", "nastepny utwor", "glosnosc 30", "otworz Spotify", "zamknij Spotify" i "ktora godzina?".
 Model ustawia `OLLAMA_MODEL` w pliku `.env`. Gdy w Ollamie jest kilka modeli, przy pierwszym uruchomieniu podaj `-Model <nazwa>`.
 
 ## Struktura

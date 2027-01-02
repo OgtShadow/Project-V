@@ -10,7 +10,7 @@ public enum RunsOn { Core, Desktop }
 /// <summary>Risk 0: read only, 1: reversible, 2: irreversible or affecting many things. No value means 2.</summary>
 /// <param name="Undo">Tool of the same module that reverses this one.</param>
 /// <param name="Scope">Arguments that limit a standing grant, e.g. "folder". No value means all arguments.</param>
-/// <param name="Title">What the tool does, in Polish, for the user. "{name}" stands for the argument with this name.</param>
+/// <param name="Title">What the tool does, in Polish, for the user. "{name}" stands for the argument with this name, and "{change:+}" shows a number with its sign.</param>
 /// <param name="Phrases">Messages that mean this tool, with its arguments, e.g. "ciszej": { "change": -20 }. They work without the model. One argument may come from the message: "zamknij {name}".</param>
 /// <param name="Preview">Tool of the same module that only reads. It gets the same arguments and returns, in Polish, what exactly would be done.</param>
 /// <param name="Button">Name of the action on the button that agrees to it, e.g. "Zamknij".</param>
@@ -21,7 +21,7 @@ public sealed partial record ToolManifest(
     /// <summary>Names of the arguments that the title shows.</summary>
     public IEnumerable<string> ShownArguments() => Title is null ? [] : ArgumentPattern().Matches(Title).Select(m => m.Groups[1].Value);
 
-    [GeneratedRegex(@"\{(\w+)\}")] public static partial Regex ArgumentPattern();
+    [GeneratedRegex(@"\{(\w+)(:\+)?\}")] public static partial Regex ArgumentPattern();
 
     public const int HighestRisk = 2;
 
