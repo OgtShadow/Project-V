@@ -73,7 +73,7 @@ internal abstract class WebWindow(string page, bool seeThrough) : Form
         web.WebMessageReceived += (_, e) => Receive(JsonDocument.Parse(e.WebMessageAsJson).RootElement);
         web.Navigate($"https://{Host}/{page}");
         await _ready.Task.WaitAsync(TimeSpan.FromSeconds(30));
-        _controller.IsVisible = Visible;
+        _controller.IsVisible = Seen;
     }
 
     /// <summary>Hides the window. Nothing that V does stops.</summary>
@@ -118,17 +118,22 @@ internal abstract class WebWindow(string page, bool seeThrough) : Form
     /// <summary>Sizes in the code are for 100% scale.</summary>
     protected int Scaled(int size) => size * DeviceDpi / 96;
 
+    private bool Seen => Visible && WindowState != FormWindowState.Minimized;
+
     protected override void OnVisibleChanged(EventArgs e)
     {
         base.OnVisibleChanged(e);
         if (_controller is not null)
-            _controller.IsVisible = Visible; // a hidden page does not draw and does not use the graphics card
+            _controller.IsVisible = Seen; // a hidden page does not draw and does not use the graphics card
     }
 
     protected override void OnResize(EventArgs e)
     {
         base.OnResize(e);
-        if (_controller is not null)
+        if (_controller is null)
+            return;
+        _controller.IsVisible = Seen;
+        if (Seen)
             _controller.Bounds = new Rectangle(Point.Empty, ClientSize);
     }
 
