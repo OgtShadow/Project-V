@@ -1,6 +1,6 @@
 # Interfejs
 
-**Stan na 2027-01-02:** pasek, okno, powiadomienia i kolejka z etapu 2 są zbudowane i działają na `main`. Użytkownik właśnie je ogląda, więc wygląd, pył i wybory oznaczone jako **Propozycja** czekają na jego potwierdzenie. Jeszcze nie ma: działu „Rutyny” i zapisywania trybu jako rutyny (etap 3), wyboru połowy lub całej szerokości kafelków w „Dzisiaj” oraz wyłączania modułów z okna. Wyniki testów są w [planie](plan.md).
+**Stan na 2027-01-02:** pasek, okno, powiadomienia i kolejka z etapu 2 są zbudowane i działają na `main`. Użytkownik właśnie je ogląda, więc wygląd, pył i wybory oznaczone jako **Propozycja** czekają na jego potwierdzenie. Dział „Rutyny”, szerokość kafelków i wyłączanie modułów (zadanie 3.4) są na gałęzi i czekają na próbę w Windows. Wyniki testów są w [planie](plan.md).
 
 **Ustalone** (2027-01-01, po dyskusji):
 
@@ -81,7 +81,15 @@ Pytanie czeka na odpowiedź do wygaśnięcia i nie przejmuje klawiatury, więc `
 - **Zatrzymanie i wstrzymanie.** Ustalone: to przyciski z samymi ikonami, jeden obok drugiego. „Zatrzymaj” (kwadrat) stoi na końcu kafelka z krokami, a „Wstrzymaj kolejkę” (dwie kreski, po wstrzymaniu trójkąt) na początku kafelka z kolejką.
 - **Zasada podziału.** Prawa strona to „teraz”: rozmowa, kroki i kolejka. Lewa to „przed” i „po”: co uruchomić, co nadchodzi i co już zrobiono. Dzięki temu nic nie powtarza się po obu stronach, a pusty kafelek nie zajmuje miejsca. Ostatni kafelek wypełnia wolną wysokość.
 - **Rozmiary.** Uchwyt między działami a czatem zmienia ich szerokość, a uchwyt pod kafelkiem z krokami jego wysokość. Uchwyty działają myszą i strzałkami, a dwuklik przywraca rozmiar. Każdy kafelek w „Dzisiaj” może zająć połowę albo całą szerokość. V pamięta układ, a „Przywróć” w Ustawieniach wraca do początkowego. Żaden kafelek nie zwęża się tak, żeby tekst przestał być czytelny.
-- **Stan po zadaniu 2.6 (Propozycja).** Są trzy działy: Dzisiaj, Dziennik i Ustawienia. Rutyny dojdą w etapie 3, żeby do tego czasu nie było pustego działu. Ustawienia to jedna strona bez podstron: Zgody, Pamięć (od zadania 3.2), Komputer, Rozmowa (limit), Okno (także jasny lub ciemny wygląd) i Moduły. Kafelki w „Dzisiaj” stoją na razie jeden pod drugim, bo jest ich najwyżej trzy. Wybór połowy albo całej szerokości dojdzie razem z rutynami. Modułu nie da się jeszcze wyłączyć z okna.
+- **Stan po zadaniu 2.6 (Propozycja).** Były trzy działy: Dzisiaj, Dziennik i Ustawienia. Od zadania 3.4 są też Rutyny. Ustawienia to jedna strona bez podstron: Zgody, Pamięć (od zadania 3.2), Komputer, Rozmowa (limit), Okno (także jasny lub ciemny wygląd) i Moduły.
+- **Rutyny, zadanie 3.4 (Propozycja).**
+  - Lista pokazuje nazwę, liczbę kroków i to, czy jest stała zgoda. Po rozwinięciu widać kroki. Odznaczony krok V tym razem pominie.
+  - „Uruchom” wysyła zwykłe polecenie, np. „tryb pracy bez kroku 2”, więc rutyna czeka na swoją kolej i widać ją w rozmowie.
+  - W edytorze są nazwa, własne zdania i kroki. Krok można dodać, przesunąć wyżej, usunąć albo oznaczyć „Zawsze pytaj o ten krok”. Kroki wybiera się z tego, co V ostatnio zrobił. Gdy czegoś tam nie ma, wystarczy raz wydać zwykłe polecenie.
+  - „Usuń rutynę” wymaga drugiego kliknięcia, bo usunięcia nie da się cofnąć.
+  - W „Dzisiaj” każda rutyna ma przycisk, a kafelek znika, gdy nie ma żadnej.
+- **Szerokość kafelków, zadanie 3.4 (Propozycja).** Przycisk w rogu kafelka w „Dzisiaj” przełącza połowę i całą szerokość. Połowa, która nie ma pary albo byłaby zbyt wąska do czytania, sama zajmuje cały wiersz.
+- **Wyłączanie modułów, zadanie 3.4 (Propozycja).** Każdy moduł w Ustawieniach ma przycisk „Wyłącz” lub „Włącz”. Skutki opisuje [architektura](architektura.md#wyłączanie-modułów).
 - Ikona w zasobniku pokazuje stan V i otwiera pasek. Zamknięcie okna niczego nie przerywa.
 - **Czat nie ma górnego paska.** Ustalone: znikają z niego logo, opis stanu i przycisk „Schowaj”, a całą wysokość dostaje rozmowa. Okno chowa się klawiszem `Esc` i przyciskiem zamykania, a rozmowę przeszukuje komenda `/szukaj`, która zawęża ją już podczas pisania.
 - **Własna ramka okna.** Ustalone 2027-01-02: zamiast paska tytułu z Windows okno ma własne przyciski minimalizowania, maksymalizowania i zamykania oraz własny, cienki pasek przewijania bez strzałek. **Propozycja, szczegóły:**
@@ -196,7 +204,7 @@ Kolory, pismo, odstępy i ruch są zapisane jako tokeny w [konwencji stylu](styl
 
 Okno dostaje od rdzenia wiadomości w chwili zdarzenia: postęp, pytanie o zgodę, przypomnienie i zmianę stanu. Idą własnym stałym połączeniem okna z rdzeniem (`/events`), na tym samym porcie i z tym samym tokenem. Szczegóły opisuje [architektura](architektura.md).
 
-Okno korzysta też z wczytywania starszych wiadomości i wyszukiwania w nich, streszczeń i zajętości kontekstu, postępu i zatrzymania zadania z wielu kroków, kolejki poleceń i przypomnień. Rutyny i włączanie modułów dojdą później. Lista osobnych rozmów nie jest już potrzebna.
+Okno korzysta też z wczytywania starszych wiadomości i wyszukiwania w nich, streszczeń i zajętości kontekstu, postępu i zatrzymania zadania z wielu kroków, kolejki poleceń i przypomnień. Od zadania 3.4 korzysta też z rutyn i włączania modułów. Lista osobnych rozmów nie jest już potrzebna.
 
 ## 7. Podział na zadania etapu 2
 

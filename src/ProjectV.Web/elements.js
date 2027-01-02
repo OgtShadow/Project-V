@@ -14,7 +14,7 @@ export function ask(what, data = {}) {
   return new Promise(resolve => {
     const id = asks.size ? Math.max(...asks.keys()) + 1 : 1;
     asks.set(id, resolve);
-    send('ask', { id, what, ...data });
+    send('ask', { id, what, details: data }); // apart, because the details may have an id too
   });
 }
 receive({
@@ -47,11 +47,17 @@ export function element(tag, attributes = {}, ...children) {
   return node;
 }
 
+/** A row of a list: what it is, a note under it and the buttons. */
+export const row = (title, note, ...controls) => element('li', { class: 'row' },
+  element('span', { class: 'text' }, element('span', {}, title), note && element('span', { class: 'muted' }, note)), ...controls);
+export const button = (label, key, onclick, attributes = {}) => element('button', { class: 'button', 'data-key': key, onclick, ...attributes }, label);
+export const nothing = text => element('li', { class: 'muted' }, text);
+
 /** Draws a list again. The button that had the keyboard keeps it, if it is still there (data-key). */
 export function redraw(list, ...rows) {
   const focused = list.contains(document.activeElement) && document.activeElement.dataset.key;
   list.replaceChildren(...rows);
-  if (focused) [...list.querySelectorAll('button')].find(node => node.dataset.key === focused)?.focus();
+  if (focused) [...list.querySelectorAll('[data-key]')].find(node => node.dataset.key === focused)?.focus();
 }
 
 export function drawing(className, size, viewBox, ...paths) {

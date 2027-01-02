@@ -115,6 +115,13 @@ internal sealed class ChatWindow : WebWindow
         "facts" => await _assistant.AskAsync(HttpMethod.Get, "/facts"),
         "forget" => await _assistant.AskAsync(HttpMethod.Delete, $"/facts/{details.GetProperty("module").GetString()}/{details.GetProperty("id").GetInt32()}"),
         "modules" => await _assistant.AskAsync(HttpMethod.Get, "/modules"),
+        "switchModule" => await _assistant.AskAsync(HttpMethod.Put, $"/modules/{details.GetProperty("name").GetString()}", new { on = details.GetProperty("on").GetBoolean() }),
+        "routines" => await _assistant.AskAsync(HttpMethod.Get, "/routines"),
+        "routineSteps" => await _assistant.AskAsync(HttpMethod.Get, "/routines/steps"),
+        "saveRoutine" => details.GetProperty("id").GetString() is { } id
+            ? await _assistant.AskAsync(HttpMethod.Put, $"/routines/{id}", details.GetProperty("draft"))
+            : await _assistant.AskAsync(HttpMethod.Post, "/routines", details.GetProperty("draft")),
+        "deleteRoutine" => await _assistant.AskAsync(HttpMethod.Delete, $"/routines/{details.GetProperty("id").GetString()}"),
         "storage" => await _assistant.AskAsync(HttpMethod.Get, "/chat/storage"),
         "limit" => await _assistant.AskAsync(HttpMethod.Put, "/chat/storage", new { limit = details.GetProperty("limit").GetInt64() }),
         "card" => await _assistant.AskAsync(HttpMethod.Get, "/card"),

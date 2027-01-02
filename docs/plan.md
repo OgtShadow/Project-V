@@ -177,7 +177,7 @@ V działa w tle. Otwiera się szybkim paskiem, a pełne okno ma kafelki i jeden 
 
 **Ustalone** 2027-01-02 ([0035](decyzje/0035-plan-etapu-3.md)). Zawartość trybów opisuje decyzja [0030](decyzje/0030-tryb-pracy-i-gry.md). Scalenie z `main` wymaga zgody użytkownika.
 
-**Stan:** 3.11 jest na `main`. 3.1 i 3.2 mają kod, testy, opis i próbę w Windows. 3.3 ma kod, testy i opis na gałęzi `core/routines` i czeka na próbę z prawdziwym modelem. Następne jest 3.4.
+**Stan:** 3.11 jest na `main`. 3.1 i 3.2 mają kod, testy, opis i próbę w Windows. 3.3 ma kod, testy i opis na gałęzi `core/routines` i czeka na próbę z prawdziwym modelem. 3.4 ma kod, testy i opis na gałęzi `core/routines-window` i czeka na próbę w Windows. Następne jest 3.5.
 
 V zaczyna pamiętać, zna zestawy czynności i sam się odzywa, gdy ma to sens. Tryby działają tu bez świateł, które dojdą w etapie 5.
 
@@ -227,7 +227,9 @@ Najpierw mówienie po wciśnięciu skrótu, potem budzenie zwrotem, np. „hej V
 
 **Ustalone** 2027-01-02 ([0036](decyzje/0036-symulowany-dom.md), [0038](decyzje/0038-plan-symulowanego-domu.md)). Pokoje, urządzenia i sposób budowy opisuje [symulowany dom](symulowany-dom.md), a narzędzia [moduł `home`](umiejetnosci/home.md).
 
-**Stan:** zaplanowane, czeka na swoją kolej.
+**Stan:** użytkownik zlecił 2027-01-02 przygotowanie symulowanego domu przed etapem, więc zadania 5.1 i 5.2 ruszyły wcześniej. Kod jest na gałęzi `core/simulated-home`, sprawdzony w Dockerze na Linuksie. Próba w Docker Desktop na komputerze użytkownika jeszcze się nie odbyła. Pozostałe zadania czekają na swoją kolej.
+
+Wyniki 5.1 na Linuksie: konto bez uprawnień administratora steruje urządzeniami i czyta pokoje oraz etykiety, stan wraca po restarcie, Home Assistant zajmuje ok. 300 MB RAM, a inny kontener łączy się z nim pod `http://homeassistant:8123`.
 
 Home Assistant działa naprawdę, a zmyślone są tylko urządzenia, więc po zakupach wymieniamy urządzenia i adres, a moduł zostaje. Automatyzacje działające przy wyłączonym komputerze należą do zadania 5.7.
 
@@ -235,7 +237,7 @@ Home Assistant działa naprawdę, a zmyślone są tylko urządzenia, więc po za
 
 | Nr | Zadanie | Gałąź | Gotowe, gdy |
 |---|---|---|---|
-| 5.1 | Próba techniczna: kontener, jedna lampa, token | `core/home-trial` | Home Assistant działa w Docker Desktop, rdzeń zapala lampę tokenem konta bez uprawnień administratora i odczytuje jej pokój, stan wraca po restarcie, a zużycie RAM jest zapisane |
+| 5.1 | Próba techniczna: kontener, jedna lampa, token | `core/simulated-home`, razem z 5.2 | Home Assistant działa w Docker Desktop, rdzeń zapala lampę tokenem konta bez uprawnień administratora i odczytuje jej pokój, stan wraca po restarcie, a zużycie RAM jest zapisane |
 | 5.2 | Symulowany dom: wszystkie urządzenia, pilot symulacji i skrypt | `core/simulated-home` | jedno polecenie stawia dom od zera, drugie przywraca stan początkowy, każde urządzenie z tabeli da się przełączyć na stronie, a obie awarie działają |
 | 5.2a | Adres z ustawień modułu w polu `network` | `core/network-setting` | moduł może wpisać `"setting:address"` zamiast adresu, pilnuje tego test kontraktu, a Ustawienia pokazują „adres podany przez użytkownika” |
 | 5.2b | Upraszczanie tekstu i ostrożne dopasowanie nazw z `apps` w `ModuleSdk`, po scaleniu 3.2. Luźne szukanie zostaje w `memory`, bo przy sterowaniu domem mogłoby trafić w złe urządzenie | `core/name-matching` | `apps` korzysta z obu funkcji, a `files`, `reminders` i `memory` z upraszczania tekstu. Ich testy przechodzą bez zmian, a osobne testy sprawdzają odmianę nazw z domu, np. „lampa” i „lampę” |
@@ -245,7 +247,7 @@ Home Assistant działa naprawdę, a zmyślone są tylko urządzenia, więc po za
 | 5.6 | Zestaw poleceń o domu, po 5.4 | `core/stage-5-check` | około 25 poleceń po polsku jest zmierzonych, a starsze nie wypadają gorzej |
 | 5.7 | Prawdziwy dom: osobne urządzenie i pierwsze zakupy | do zaplanowania | ten sam moduł steruje prawdziwą lampą bez zmiany kodu |
 
-**Kolejność:** jak w tabeli, po etapach 3 i 4. Zadanie 5.7 czeka na prawdziwe urządzenia, a umieszczenie Home Assistant na osobnym, stale włączonym urządzeniu jest nadal propozycją ([R6](pytania.md)).
+**Kolejność:** 5.1 i 5.2 od razu, reszta jak w tabeli, po etapach 3 i 4. Zadanie 5.7 czeka na prawdziwe urządzenia, a umieszczenie Home Assistant na osobnym, stale włączonym urządzeniu jest nadal propozycją ([R6](pytania.md)).
 
 ## Etap 6. Rozszerzenia
 Dokumenty i ekran. Kolejność wybierzemy na podstawie tego, czego zabraknie w codziennym użyciu.

@@ -116,7 +116,7 @@ internal abstract class WebWindow(string page, bool seeThrough) : Form
     private async void Tell(JsonElement message)
     {
         // The exception of a page that asks for something unknown should be seen during work on it.
-        var value = await AskedAsync(message.GetProperty("what").GetString()!, message);
+        var value = await AskedAsync(message.GetProperty("what").GetString()!, message.GetProperty("details"));
         if (!IsDisposed)
             Send(new { kind = "told", id = message.GetProperty("id").GetInt32(), value });
     }

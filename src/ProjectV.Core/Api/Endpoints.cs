@@ -17,6 +17,8 @@ public sealed record Decision(Answer? Answer);
 /// <param name="Limit">Bytes that the conversations may take.</param>
 public sealed record StorageLimit(long Limit);
 
+public sealed record ModuleState(bool On);
+
 public static class Endpoints
 {
     private const long LowestLimit = 50L << 20, HighestLimit = 100L << 30;
@@ -26,12 +28,20 @@ public static class Endpoints
         app.MapGet(Token.PublicPath, async (NodeRegistry nodes, ModelCheck model) =>
             new { Status = "ok", Model = await model.IsReadyAsync(), Node = nodes.Online });
 
-        app.MapGet("/modules", (ModuleRegistry local, NodeRegistry nodes) => new
+        app.MapGet("/modules", (ModuleRegistry local, NodeRegistry nodes, ModuleSwitch modules) => new
         {
             Node = nodes.Info is { } node ? new { node.Name, nodes.Online } : null,
-            Modules = local.Modules.Select(m => Describe(m.Manifest, m.Tools, available: true))
-                .Concat((nodes.Info?.Modules ?? []).Select(m => Describe(m.Manifest, NodeRegistry.ReadTools(m), nodes.Online))),
+            Modules = local.Modules.Select(m => Describe(m.Manifest, m.Tools, available: true, modules.IsOn(m.Manifest.Name)))
+                .Concat((nodes.Info?.Modules ?? []).Select(m => Describe(m.Manifest, NodeRegistry.ReadTools(m), nodes.Online, modules.IsOn(m.Manifest.Name)))),
             Failures = local.Failures.Select(f => new NodeModuleFailure(f.Module, f.Reason)).Concat(nodes.Info?.Failures ?? []),
+        });
+
+        app.MapPut("/modules/{name}", (string name, ModuleState state, ModuleRegistry local, NodeRegistry nodes, ModuleSwitch modules) =>
+        {
+            if (!local.Modules.Select(m => m.Manifest).Concat((nodes.Info?.Modules ?? []).Select(m => m.Manifest)).Any(m => m.Name == name))
+                return Results.NotFound();
+            modules.Set(name, state.On);
+            return Results.Ok(new { Name = name, On = modules.IsOn(name) });
         });
 
         app.MapPost("/tools/{name}", async (string name, Dictionary<string, JsonElement> arguments, IToolSource tools, WaitingActions actions) =>
@@ -132,7 +142,7 @@ public static class Endpoints
         app.MapGet("/upcoming", async (ModuleLists lists, CancellationToken cancellationToken) => (await lists.UpcomingAsync(cancellationToken)).Take(20));
 
         // Newest first.
-        app.MapGet("/facts", async (ModuleLists lists, CancellationToken cancellationToken) => (await lists.FactsAsync(cancellationToken))
+        app.MapGet("/facts", async (ModuleLists lists, CancellationToken cancellationToken) => (await lists.AllFactsAsync(cancellationToken))
             .SelectMany(m => m.Facts, (m, f) => new { Module = m.Module, f.Id, f.Text, f.At, f.AtHand }).OrderByDescending(f => f.At));
         app.MapDelete("/facts/{module}/{id:int}", async (string module, int id, ModuleLists lists, WaitingActions actions) =>
             lists.FactToolsOf(module) is { } tools
@@ -140,7 +150,7 @@ public static class Endpoints
                 : Results.NotFound());
 
         app.MapGet("/routines", (RoutineBook routines) => routines.All());
-        app.MapGet("/routines/last", (RoutineBook routines) => routines.OfLastCommand());
+        app.MapGet("/routines/steps", (RoutineBook routines) => routines.Recent());
         app.MapPost("/routines", (RoutineDraft draft, RoutineBook routines) => Saved(routines.Save(draft)));
         app.MapPut("/routines/{id}", (string id, RoutineDraft draft, RoutineBook routines) => Saved(routines.Save(draft, id)));
         app.MapDelete("/routines/{id}", (string id, RoutineBook routines) => routines.Delete(id) ? Results.NoContent() : Results.NotFound());
@@ -174,7 +184,7 @@ public static class Endpoints
 
     private static IResult OrNotFound(object? value) => value is null ? Results.NotFound() : Results.Ok(value);
 
-    private static object Describe(ModuleManifest module, IEnumerable<Tool> tools, bool available) => new
+    private static object Describe(ModuleManifest module, IEnumerable<Tool> tools, bool available, bool on) => new
     {
         module.Name,
         module.Version,
@@ -182,6 +192,7 @@ public static class Endpoints
         module.RunsOn,
         module.Network,
         Available = available,
+        On = on,
         Tools = tools.Select(t => new
         {
             t.Name,

@@ -1,0 +1,20 @@
+meta {
+  name: modul, wlaczenie
+  type: http
+  seq: 85
+}
+
+put {
+  url: {{coreUrl}}/modules/sample
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "on": true }
+}
+
+assert {
+  res.status: eq 200
+  res.body.on: eq true
+}

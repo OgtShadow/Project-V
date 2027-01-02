@@ -689,7 +689,7 @@ public sealed class ChatTests : IAsyncLifetime
         var file = Directory.GetFiles(Path.Combine(_folder, "data"), "*.db").Single();
         using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
 
-        await Assert.ThrowsAsync<HttpRequestException>(() => chat.AskAsync(HttpMethod.Put, "/chat/storage", new { limit = 1000 }, default));
+        Assert.Contains("limit musi", (await chat.AskAsync(HttpMethod.Put, "/chat/storage", new { limit = 1000 }, default))!.Value.GetProperty("error").GetString());
         var storage = (await chat.AskAsync(HttpMethod.Put, "/chat/storage", new { limit = 50 << 20 }, default))!.Value;
 
         Assert.Equal(47 << 20, storage.GetProperty("used").GetInt64());
@@ -1010,6 +1010,62 @@ public sealed class ChatTests : IAsyncLifetime
         await UntilAsync(assistant, v => v.Queue!.Commands is [{ Consent: QueuedConsent.Given }]);
         await assistant.AnswerAsync(first.ActionId, ConsentAnswer.No);
         await UntilAsync(assistant, v => v.Answer?.Text.StartsWith("Rutyna „Porządki”, zrobione: sample_set") == true);
+    }
+
+    [Fact]
+    public async Task Steps_can_be_left_out_by_number()
+    {
+        using var http = await WithRoutineAsync("Porządki", Step("sample_set", new { value = "a" }), Step("sample_clear", new { reason = "x" }), Step("sample_remember", new { text = "x" }));
+        using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
+
+        // Without the only step that needs a consent there is no question.
+        var reply = await chat.SendAsync("porządki bez 2 i 3", default);
+        Assert.Equal("Rutyna „Porządki”, zrobione: sample_set {\"value\":\"a\"}.", reply.Text);
+
+        var question = (await chat.SendAsync("porządki, bez kroku 1.", default)).Question!;
+        Assert.Contains("1. sample_set {\"value\":\"a\"} (pomijam)", question.Preview);
+        await chat.AnswerAsync(question.ActionId, ConsentAnswer.Always, default);
+        Assert.DoesNotContain("sample_set", (await chat.NextAsync(default)).Text);
+        Assert.Null((await chat.SendAsync("porządki", default)).Question); // the consent is for the whole
+
+        Assert.Empty(_requests);
+        ModelSays("Nie ma kroku 7.");
+        await chat.SendAsync("porządki bez 7", default);
+        Assert.Single(_requests);
+    }
+
+    [Fact]
+    public async Task Routine_is_put_together_from_what_was_done()
+    {
+        using var http = await WithRoutineAsync("Porządki", Step("sample_set", new { value = "a" }), Step("sample_set", new { value = "b" }), Step("sample_set", new { value = "a" }));
+        using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
+        await chat.SendAsync("porządki", default);
+
+        var steps = (await http.GetFromJsonAsync<JsonArray>("/routines/steps"))!;
+        Assert.Equal(["a", "b"], steps.Select(s => s!["arguments"]!["value"]!.ToString()));
+        Assert.True((await http.PostAsJsonAsync("/routines", new { name = "z listy", steps })).IsSuccessStatusCode);
+    }
+
+    [Fact]
+    public async Task Module_that_is_switched_off_does_nothing_but_can_be_undone()
+    {
+        using var http = await WithRoutineAsync("Porządki", Step("sample_set", new { value = "a" }));
+        using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
+        await chat.SendAsync("porządki", default);
+        var modules = (await http.GetFromJsonAsync<JsonObject>("/modules"))!["modules"]!.AsArray();
+        var name = modules.Single(m => m!["tools"]!.AsArray().Any(t => t!["name"]!.ToString() == "sample_set"))!["name"]!.ToString();
+        Assert.Equal(404, (int)(await http.PutAsJsonAsync("/modules/none", new { on = false })).StatusCode);
+        Assert.True((await http.PutAsJsonAsync($"/modules/{name}", new { on = false })).IsSuccessStatusCode);
+
+        Assert.Contains("Nie udało się: sample_set", (await chat.SendAsync("porządki", default)).Text);
+        Assert.Contains("jest wyłączony", await (await http.PostAsJsonAsync("/tools/sample_set", new { value = "b" })).Content.ReadAsStringAsync());
+        ModelSays("Nie mam takiego narzędzia.");
+        await chat.SendAsync("zmień na b", default);
+        Assert.DoesNotContain("sample_set", _requests.Last()["tools"]!.AsArray().Select(t => t!["function"]!["name"]!.ToString()));
+        Assert.Contains("Cofnięte: sample_set", (await chat.SendAsync("cofnij", default)).Text);
+
+        await http.PutAsJsonAsync($"/modules/{name}", new { on = true });
+        Assert.Contains("zrobione: sample_set", (await chat.SendAsync("porządki", default)).Text);
     }
 
     [Fact]

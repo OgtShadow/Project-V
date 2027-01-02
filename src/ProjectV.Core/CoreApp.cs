@@ -72,6 +72,7 @@ public static class CoreApp
             .AddSingleton<UndoJournal>()
             .AddSingleton<GrantStore>()
             .AddSingleton<NodeRegistry>()
+            .AddSingleton<ModuleSwitch>()
             .AddSingleton<RoutineStore>()
             .AddSingleton<RoutineBook>()
             .AddSingleton<IToolCatalog, AllTools>()

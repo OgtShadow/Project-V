@@ -1,0 +1,21 @@
+meta {
+  name: modul, wylaczony nie dziala
+  type: http
+  seq: 84
+}
+
+post {
+  url: {{coreUrl}}/tools/sample_set
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "value": "nie" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.state: eq failed
+  res.body.text: contains wyłączony
+}

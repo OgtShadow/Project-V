@@ -1,0 +1,19 @@
+meta {
+  name: modul, nieznany
+  type: http
+  seq: 86
+}
+
+put {
+  url: {{coreUrl}}/modules/brak
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "on": true }
+}
+
+assert {
+  res.status: eq 404
+}

@@ -1,6 +1,6 @@
 # Symulowany dom
 
-**Stan:** plan przyjęty 2027-01-02 ([0038](decyzje/0038-plan-symulowanego-domu.md)). Nic jeszcze nie powstało, a założenia z części „Na co uważać” sprawdzi zadanie 5.1.
+**Stan:** plan przyjęty 2027-01-02 ([0038](decyzje/0038-plan-symulowanego-domu.md)). Na prośbę użytkownika dom powstał wcześniej, na gałęzi `core/simulated-home`. W Dockerze na Linuksie działa w całości, a próba w Docker Desktop na docelowym komputerze jest przed nami. V jeszcze nim nie steruje: moduł `home` powstanie w swojej kolejności.
 
 Ten plik opisuje dom: pokoje, urządzenia i sposób ich symulowania. To, co V potrafi z nim zrobić, opisuje [moduł `home`](umiejetnosci/home.md).
 
@@ -91,19 +91,38 @@ Symulacja nie pokaże zasięgu, rozładowanych baterii ani dziwactw konkretnych 
 
 Stan każdego urządzenia trzymają pomocnicze [przełączniki](https://www.home-assistant.io/integrations/input_boolean/) i [liczby](https://www.home-assistant.io/integrations/input_number) Home Assistant, bo one wracają po restarcie.
 
-**Uruchamianie.**
+## Uruchamianie
 
-- Nowa usługa w `docker-compose.yml`, włączana profilem `home`. Kto nie chce symulacji, ten jej nie uruchamia.
-- Strona Home Assistant jest dostępna tylko na tym komputerze, pod `127.0.0.1:8123`.
-- Opis domu leży w `simulated-home/`. Konta, tokeny i historia zostają w wolumenie Dockera, poza repozytorium.
-- Jeden skrypt stawia dom od zera i przywraca go do stanu początkowego, żeby testy zawsze zaczynały tak samo.
-- Wersja jest przypięta, nie starsza niż 2026.12.2, bo wcześniejsze mają [poważną lukę](https://www.home-assistant.io/blog/2026/12/11/critical-security-update-in-home-assistant-2026-12-2/).
+Potrzebny jest Docker Desktop. Za pierwszym razem pobiera się około 700 MB, a na dysku zajmuje to niecałe 4 GB.
+
+| Polecenie | Co robi |
+|---|---|
+| `scripts/home.ps1` | stawia i uruchamia dom, a na końcu podaje adres strony, login i hasło |
+| `scripts/home.ps1 -Reset` | przywraca stan początkowy urządzeń. To samo robi przycisk na stronie pilota |
+| `scripts/home.ps1 -Check` | sprawdza wszystkie urządzenia i awarie, około pół minuty, i przywraca stan początkowy |
+| `scripts/home.ps1 -Stop` | zatrzymuje dom, stan urządzeń zostaje |
+| `scripts/home.ps1 -New` | usuwa dom razem z kontami i historią, i stawia go od nowa |
+
+- Strona jest pod adresem `http://127.0.0.1:8123/simulated-home`, tylko na tym komputerze. Pierwsza zakładka to dom, druga to pilot symulacji.
+- Dom działa osobno od V: to usługa `homeassistant` w `docker-compose.yml`, włączana profilem `home`. Uruchomiony wstaje razem z Dockerem, dopóki nie zatrzyma go `-Stop`.
+- Opis urządzeń leży w `simulated-home/`, po jednym pliku na pokój. Po zmianie wystarczy ponownie uruchomić `scripts/home.ps1`.
+- Konta, tokeny i historia są w wolumenie Dockera, poza repozytorium. Hasło jest losowe.
+- Wersja Home Assistant jest przypięta, nie starsza niż 2026.12.2, bo wcześniejsze mają [poważną lukę](https://www.home-assistant.io/blog/2026/12/11/critical-security-update-in-home-assistant-2026-12-2/).
+
+## Co już wiadomo
+
+Sprawdzone 2027-01-02 w Dockerze na Linuksie:
+
+- Dom wstaje od zera w kilkanaście sekund, a wszystkie urządzenia i obie awarie przechodzą `-Check`.
+- Konto V nie ma uprawnień administratora, a mimo to odczytuje pokoje i etykiety oraz steruje urządzeniami. Lista urządzeń w osobnym pliku nie będzie więc potrzebna.
+- Inny kontener w tej samej sieci steruje domem pod adresem `http://homeassistant:8123`. Tak samo połączy się rdzeń.
+- Stan przetrwał restart. Roleta zatrzymana w połowie drogi dokończyła ruch.
+- Kontener zajmuje około 300 MB pamięci RAM.
+- Pokoje i konta zakłada skrypt przez API, którego część nie jest opisana w dokumentacji. Przy zmianie wersji trzeba uruchomić `-New -Check`.
 
 ## Na co uważać
 
-- **Docker Desktop.** Home Assistant [pisze, że Docker Desktop nie zadziała](https://www.home-assistant.io/installation/generic-x86-64-other/), i zaleca tryb sieci hosta. Spodziewamy się, że symulacji wystarczy zwykły port, bo nie szuka urządzeń w sieci. To założenie, więc sprawdza je pierwsze zadanie. Jeśli się nie potwierdzi, Home Assistant stanie w maszynie wirtualnej.
-- **Pokoje.** Dokumentacja opisuje ich tworzenie [w ustawieniach Home Assistant](https://www.home-assistant.io/docs/organizing/areas/), a nie w pliku. Skrypt musi je więc założyć przez API. Plan awaryjny to jednorazowa instrukcja do przeklikania.
-- **Pamięć RAM.** Dochodzi stale działający kontener. Ile zajmie, zmierzymy w pierwszym zadaniu.
+- **Docker Desktop.** Home Assistant [pisze, że Docker Desktop nie zadziała](https://www.home-assistant.io/installation/generic-x86-64-other/), i zaleca tryb sieci hosta. Spodziewamy się, że symulacji wystarczy zwykły port, bo nie szuka urządzeń w sieci. To założenie, które trzeba jeszcze sprawdzić na docelowym komputerze. Jeśli się nie potwierdzi, Home Assistant stanie w maszynie wirtualnej.
 
 ## Zadania
 

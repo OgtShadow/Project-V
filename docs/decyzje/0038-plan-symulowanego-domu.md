@@ -12,7 +12,7 @@ Użytkownik przyjął plan: [symulowany dom](../symulowany-dom.md), [moduł `hom
 - mieszkanie jest wymyślone: pięć pomieszczeń i 21 urządzeń;
 - Home Assistant działa naprawdę, w kontenerze na tym samym komputerze, a urządzenia powstają z jego szablonów;
 - V łączy się z nim przez REST i WebSocket, tokenem konta bez uprawnień administratora;
-- kolejność etapów się nie zmienia: dom powstaje po etapach 3 i 4.
+- kolejność etapów się nie zmienia: dom powstaje po etapach 3 i 4. Tego samego dnia użytkownik zlecił przygotowanie samego kontenera z symulowanym domem wcześniej, więc zadania 5.1 i 5.2 nie czekają na etap 5.
 
 ## Rozważane opcje
 - Serwer MCP w Home Assistant: jego narzędzia nie mają naszych poziomów ryzyka i cofania, a dokumentacja opisuje logowanie przez OAuth.

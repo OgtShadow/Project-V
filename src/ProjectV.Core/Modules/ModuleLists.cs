@@ -12,7 +12,7 @@ public interface IFactSource
 }
 
 /// <summary>What the modules tell about themselves, without the model. Nothing is done, so nothing goes to the journal.</summary>
-public sealed class ModuleLists(ModuleRegistry local, NodeRegistry nodes, IToolSource tools) : IFactSource
+public sealed class ModuleLists(ModuleRegistry local, NodeRegistry nodes, IToolSource tools, ModuleSwitch modules) : IFactSource
 {
     public async Task<IEnumerable<Upcoming>> UpcomingAsync(CancellationToken cancellationToken)
     {
@@ -20,8 +20,14 @@ public sealed class ModuleLists(ModuleRegistry local, NodeRegistry nodes, IToolS
         return lists.SelectMany(l => l).OrderBy(u => u.At);
     }
 
-    public Task<ModuleFacts[]> FactsAsync(CancellationToken cancellationToken) =>
-        Task.WhenAll(Modules.Where(m => m.Facts is not null).Select(async m => new ModuleFacts(m.Name, await ReadAsync<Fact>(m.Facts!.List, Fact.MetadataKey, cancellationToken))));
+    /// <summary>For the conversation, so without the modules that are switched off.</summary>
+    public Task<ModuleFacts[]> FactsAsync(CancellationToken cancellationToken) => FactsAsync(m => modules.IsOn(m.Name), cancellationToken);
+
+    /// <summary>For the user, who may see and delete all of them.</summary>
+    public Task<ModuleFacts[]> AllFactsAsync(CancellationToken cancellationToken) => FactsAsync(_ => true, cancellationToken);
+
+    private Task<ModuleFacts[]> FactsAsync(Func<ModuleManifest, bool> from, CancellationToken cancellationToken) =>
+        Task.WhenAll(Modules.Where(m => m.Facts is not null && from(m)).Select(async m => new ModuleFacts(m.Name, await ReadAsync<Fact>(m.Facts!.List, Fact.MetadataKey, cancellationToken))));
 
     public FactTools? FactToolsOf(string module) => Modules.FirstOrDefault(m => m.Name == module)?.Facts;
 

@@ -49,9 +49,18 @@ public sealed class RoutineBook(RoutineStore store, IToolCatalog tools, GrantSto
     {
         // What the core ran for a module has the source "uses" and happens again by itself.
         var done = journal.Latest(200).Where(a => a is { Source: "chat", State: ActionState.Done, Risk: > 0 } && a.Undo != UndoState.Undone && a.Tool != RoutineStore.Tool).ToList();
-        return [.. done.Where(a => a.GroupId == done[0].GroupId).Reverse()
-            .Select(a => new RoutineStep(a.Tool, JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(a.Arguments)!, Title: ActionText.Title(tools, a.Tool, a.Arguments)))];
+        return [.. done.Where(a => a.GroupId == done[0].GroupId).Reverse().Select(StepOf)];
     }
+
+    /// <summary>What V has done lately and could do again, the newest first. This is how a routine is put together without writing.</summary>
+    public IReadOnlyList<RoutineStep> Recent() =>
+    [
+        .. journal.Latest(500).Where(a => a is { Source: "chat", State: ActionState.Done, Risk: > 0 } && a.Tool != RoutineStore.Tool && tools.Find(a.Tool) is { Preview: null })
+            .DistinctBy(a => (a.Tool, a.Arguments)).Take(MostSteps).Select(StepOf),
+    ];
+
+    private RoutineStep StepOf(ActionEntry action) =>
+        new(action.Tool, JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(action.Arguments)!, Title: ActionText.Title(tools, action.Tool, action.Arguments));
 
     private void Revoke(Routine routine)
     {

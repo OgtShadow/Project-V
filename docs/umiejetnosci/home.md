@@ -65,7 +65,7 @@ Nie używamy [serwera MCP Home Assistant](https://www.home-assistant.io/integrat
 - jego narzędzia nie mają naszych poziomów ryzyka, cofania ani polskich opisów, więc moduł i tak musiałby je opakować;
 - jego dokumentacja opisuje logowanie przez OAuth, a API wystarczy token.
 
-**Token** należy do osobnego konta Home Assistant bez uprawnień administratora. Leży razem z adresem w folderze danych modułu, poza repozytorium. Model go nie widzi.
+**Token** należy do osobnego konta Home Assistant bez uprawnień administratora. Takie konto odczytuje pokoje i etykiety, co sprawdzono na symulowanym domu. Token leży razem z adresem w folderze danych modułu, poza repozytorium. Model go nie widzi.
 
 - W symulacji adres i token zapisuje skrypt stawiający dom.
 - Przy prawdziwym domu użytkownik wpisuje je w skrypcie, który pyta o nie w PowerShellu i zapisuje w danych modułu. Okna ustawień modułu jeszcze nie ma.
@@ -95,10 +95,6 @@ Miejsce działania: `core`, w kontenerze. Foldery: tylko własny. Sieć: tylko a
 - **Bruno** (`tests/bruno/modules/home/`): na symulowanym domu, po przywróceniu stanu początkowego. Na GitHubie tylko wtedy, gdy Home Assistant wstaje tam rozsądnie szybko.
 - **Zestaw poleceń:** około 25 zdań, w tym niejednoznaczne („zgaś światło” bez pokoju), z kilkoma krokami i takie, których V ma nie wykonać.
 - **Oko użytkownika:** strona Home Assistant obok okna V. Widać na niej, czy lampa naprawdę zgasła.
-
-## Do sprawdzenia w zadaniu 5.1
-
-- Czy konto bez uprawnień administratora może odczytać pokoje i etykiety. Jeśli nie, listę urządzeń trzyma plik w folderze modułu.
 
 ## Zmiany w rdzeniu przed modułem
 

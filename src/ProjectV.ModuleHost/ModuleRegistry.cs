@@ -14,6 +14,9 @@ public interface IToolSource
     /// <summary>True when the tool changes what V remembers about the user.</summary>
     bool Remembers(string tool) => false;
 
+    /// <returns>The module of the tool when the user has switched it off. What was done before can still be undone.</returns>
+    string? SwitchedOff(string tool) => null;
+
     Task<CallToolResult> CallAsync(string tool, IReadOnlyDictionary<string, object?> arguments, CancellationToken cancellationToken = default);
 }
 
@@ -58,6 +61,8 @@ public sealed class ModuleRegistry : IToolSource, IAsyncDisposable
 
     public ToolManifest? Find(string tool) =>
         _byTool.TryGetValue(tool, out var module) ? module.Manifest.Tools[tool] : null;
+
+    public string? ModuleOf(string tool) => _byTool.GetValueOrDefault(tool)?.Manifest.Name;
 
     public bool MayUse(string tool, string other) => _byTool.TryGetValue(tool, out var module) && module.Manifest.Uses.Contains(other);
 

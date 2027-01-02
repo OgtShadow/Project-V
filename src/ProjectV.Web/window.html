@@ -12,19 +12,24 @@
     <nav id="sections" aria-label="Działy">
       <button class="section" data-section="today">Dzisiaj</button>
       <button class="section" data-section="journal">Dziennik</button>
+      <button class="section" data-section="routines">Rutyny</button>
       <button class="section" data-section="settings">Ustawienia</button>
     </nav>
     <div id="today" class="section-page">
       <section id="waiting" class="tile" hidden>
-        <h2>Czeka na Ciebie</h2>
+        <div class="tile-title"><h2>Czeka na Ciebie</h2></div>
         <div class="row"><span id="waitingFor"></span><button id="showQuestion" class="button button-main">Pokaż</button></div>
       </section>
+      <section id="starting" class="tile" hidden>
+        <div class="tile-title"><h2>Rutyny</h2></div>
+        <div id="routineButtons" class="buttons"></div>
+      </section>
       <section id="coming" class="tile" hidden>
-        <h2>Nadchodzi</h2>
+        <div class="tile-title"><h2>Nadchodzi</h2></div>
         <ul id="upcoming" class="list"></ul>
       </section>
-      <section class="tile">
-        <h2>Ostatnio zrobione</h2>
+      <section id="lately" class="tile">
+        <div class="tile-title"><h2>Ostatnio zrobione</h2></div>
         <ul id="recent" class="list"></ul>
       </section>
     </div>
@@ -36,6 +41,30 @@
         <ul id="entries" class="list"></ul>
         <button id="more" class="button" hidden>Pokaż starsze</button>
       </section>
+    </div>
+    <div id="routines" class="section-page" hidden>
+      <section id="routineOverview" class="tile">
+        <h1>Rutyny</h1>
+        <p class="muted">Kilka kroków pod jedną nazwą. Uruchamia je też sama nazwa napisana do V.</p>
+        <ul id="routineList" class="list"></ul>
+        <button id="newRoutine" class="button">Nowa rutyna</button>
+      </section>
+      <form id="routineEditor" class="tile" hidden>
+        <h1 id="routineTitle"></h1>
+        <label class="labelled">Nazwa <input id="routineName" class="input" maxlength="60" autocomplete="off" placeholder="np. tryb pracy"></label>
+        <label class="labelled">Inne zdania, które ją uruchamiają, po jednym w linii <textarea id="routinePhrases" class="input" rows="3" placeholder="np. zaczynam pracę"></textarea></label>
+        <h2>Kroki</h2>
+        <ol id="routineSteps" class="list"></ol>
+        <h2>Dodaj krok</h2>
+        <p class="muted">To V ostatnio dla Ciebie robił.</p>
+        <ul id="routineChoice" class="list"></ul>
+        <p id="routineProblem" class="warning" role="alert" hidden></p>
+        <div class="buttons">
+          <button class="button button-main">Zapisz</button>
+          <button id="cancelRoutine" type="button" class="button">Anuluj</button>
+          <button id="deleteRoutine" type="button" class="button">Usuń rutynę</button>
+        </div>
+      </form>
     </div>
     <div id="settings" class="section-page" hidden>
       <section class="tile">
@@ -57,6 +86,7 @@
           <ul id="startupList" class="list"></ul>
         </div>
         <h2>Moduły</h2>
+        <p class="muted">Wyłączony moduł nie przyjmuje poleceń. To, co już ustawiono, np. przypomnienia, działa dalej.</p>
         <ul id="modules" class="list"></ul>
       </section>
     </div>

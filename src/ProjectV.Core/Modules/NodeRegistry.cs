@@ -73,6 +73,8 @@ public sealed class NodeRegistry(IHubContext<NodeHub> hub, ModuleRegistry local,
     public ToolManifest? Find(string tool) =>
         _node is { } node && node.ByTool.TryGetValue(tool, out var module) ? module.Manifest.Tools[tool] : null;
 
+    public string? ModuleOf(string tool) => _node is { } node && node.ByTool.TryGetValue(tool, out var module) ? module.Manifest.Name : null;
+
     public bool MayUse(string tool, string other) =>
         _node is { } node && node.ByTool.TryGetValue(tool, out var module) && module.Manifest.Uses.Contains(other);
 
@@ -152,7 +154,7 @@ public interface IToolCatalog : IToolSource
 }
 
 /// <summary>All tools, no matter if their module runs in the core or on the node.</summary>
-public sealed class AllTools(ModuleRegistry local, NodeRegistry nodes, RoutineStore routines) : IToolCatalog
+public sealed class AllTools(ModuleRegistry local, NodeRegistry nodes, RoutineStore routines, ModuleSwitch modules) : IToolCatalog
 {
     public ToolManifest? Find(string tool) => tool switch
     {
@@ -165,17 +167,19 @@ public sealed class AllTools(ModuleRegistry local, NodeRegistry nodes, RoutineSt
 
     public bool Remembers(string tool) => local.Find(tool) is null ? nodes.Remembers(tool) : local.Remembers(tool);
 
-    public IEnumerable<Tool> List() => local.Modules.SelectMany(m => m.Tools).Concat(nodes.Online ? nodes.Tools : []);
+    public string? SwitchedOff(string tool) => (local.ModuleOf(tool) ?? nodes.ModuleOf(tool)) is { } module && !modules.IsOn(module) ? module : null;
+
+    public IEnumerable<Tool> List() => local.Modules.SelectMany(m => m.Tools).Concat(nodes.Online ? nodes.Tools : []).Where(t => SwitchedOff(t.Name) is null);
 
     public Task<CallToolResult> CallAsync(string tool, IReadOnlyDictionary<string, object?> arguments, CancellationToken cancellationToken = default) =>
-        tool is RoutineStore.Tool or RoutineStore.ShowTool ? Task.FromResult(Show(arguments.GetValueOrDefault("name")?.ToString() ?? ""))
+        tool is RoutineStore.Tool or RoutineStore.ShowTool ? Task.FromResult(Show(arguments.GetValueOrDefault("name")?.ToString() ?? "", RoutineStore.SkipOf(arguments)))
         : local.Find(tool) is null ? nodes.CallAsync(tool, arguments, cancellationToken) : local.CallAsync(tool, arguments, cancellationToken);
 
     /// <summary>The steps themselves go through the guard one by one, so here the routine only says what they are.</summary>
-    private CallToolResult Show(string name)
+    private CallToolResult Show(string name, IReadOnlyCollection<int> skip)
     {
         var steps = routines.Named(name)?.Steps ?? throw new ModuleException($"nie ma rutyny „{name}”");
-        var text = string.Join('\n', steps.Select((s, i) => $"{i + 1}. {RoutineBook.TitleOf(this, s)}{(s.AlwaysAsk ? " (zapytam osobno)" : "")}"));
+        var text = string.Join('\n', steps.Select((s, i) => $"{i + 1}. {RoutineBook.TitleOf(this, s)}{(skip.Contains(i + 1) ? " (pomijam)" : s.AlwaysAsk ? " (zapytam osobno)" : "")}"));
         return new() { Content = [new TextContentBlock { Text = text }] };
     }
 }

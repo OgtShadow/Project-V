@@ -170,13 +170,16 @@ public sealed class Assistant(CoreChat core) : IDisposable
         return false;
     }
 
-    /// <summary>What the field for typing can suggest: earlier commands, the newest first, and the names of the basic ones.</summary>
+    /// <summary>What the field for typing can suggest: earlier commands, the newest first, and the names of the basic ones and of the routines.</summary>
     public async Task<TypingHelp> TypingAsync()
     {
         try
         {
             var said = await core.SaidAsync(_stop.Token);
-            return new([.. said.Select(m => m.Text).Where(t => !t.Contains('\n')).Reverse().Distinct()], [.. (await CommandsAsync()).Select(c => c.Name)]);
+            return new([.. said.Select(m => m.Text).Where(t => !t.Contains('\n')).Reverse().Distinct()], [
+                .. (await CommandsAsync()).Select(c => c.Name),
+                .. (await core.AskAsync(HttpMethod.Get, "/routines", null, _stop.Token))?.EnumerateArray().Select(r => r.GetProperty("name").GetString()!) ?? [],
+            ]);
         }
         catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
         {

@@ -71,6 +71,8 @@ Gdy Windows ma wyłączone animacje, tokeny ruchu mają wartość `0`.
 | Karta z pytaniem | pełne tło `--color-surface`; przyciski zawsze w kolejności: wykonaj, zawsze, nie |
 | Wiersz listy | tytuł, pod nim opis `--color-text-muted`, przycisk po prawej, linia między wierszami |
 | Wiadomość | użytkownik po prawej w dymku bez wypełnienia, z ramką 2px `--color-accent` i tekstem `--color-text`, V po lewej ze znakiem i bez dymku |
+| Pole formularza | podpis nad polem, `--color-surface`, obramowanie, `--radius-sm`, `--size-control` |
+| Pole wyboru | kwadrat `--space-4`; zaznaczone ma tło `--color-accent` i znak w `--color-on-accent`. Klika się też podpis |
 | Pole pisania | pełne tło, `--radius-lg`, przycisk wysyłania po prawej |
 | Powiadomienie | pełne tło, treść i przyciski jak w karcie z pytaniem |
 

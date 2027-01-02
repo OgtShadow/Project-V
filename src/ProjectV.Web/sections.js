@@ -1,7 +1,8 @@
-// The left side of the window: Dzisiaj, Dziennik and Ustawienia. Every list comes from the core, so a new module appears here without a change.
-import { ask, send, element, redraw, setLook } from './elements.js';
+// The left side of the window: Dzisiaj, Dziennik, Rutyny and Ustawienia. Every list comes from the core, so a new module appears here without a change.
+import { ask, send, element, redraw, row, button, nothing, drawing, setLook } from './elements.js';
+import { loadRoutines, loadRoutineButtons } from './routines.js';
 
-const pages = { today: loadToday, journal: loadJournal, settings: loadSettings };
+const pages = { today: loadToday, journal: loadJournal, routines: loadRoutines, settings: loadSettings };
 const at = id => document.getElementById(id);
 const moment = new Intl.DateTimeFormat('pl', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const time = new Intl.DateTimeFormat('pl', { hour: '2-digit', minute: '2-digit' });
@@ -19,12 +20,6 @@ for (const button of document.querySelectorAll('[data-section]')) button.addEven
 /** Something has happened, so what is on the screen may be out of date. */
 export const refreshSection = () => pages[current]();
 
-/** A row: what it is, a note under it and the buttons. */
-const row = (title, note, ...controls) => element('li', { class: 'row' },
-  element('span', { class: 'text' }, element('span', {}, title), note && element('span', { class: 'muted' }, note)), ...controls);
-const button = (label, key, onclick, attributes = {}) => element('button', { class: 'button', 'data-key': key, onclick, ...attributes }, label);
-const nothing = text => element('li', { class: 'muted' }, text);
-
 // ---- Dzisiaj. "Ostatnio zrobione" is in window.js, because the conversation needs the same list.
 
 export function showWaiting(question, show) {
@@ -35,6 +30,7 @@ export function showWaiting(question, show) {
 
 let nextLook = 0;
 async function loadToday() {
+  loadRoutineButtons();
   const coming = await ask('upcoming') ?? [];
   at('coming').hidden = coming.length === 0;
   redraw(at('upcoming'), ...coming.map(({ title, at }) => row(title, when(new Date(at)))));
@@ -42,6 +38,32 @@ async function loadToday() {
   clearTimeout(nextLook);
   const left = coming.length ? new Date(coming[0].at) - Date.now() + 1500 : Infinity;
   nextLook = setTimeout(() => { if (current === 'today' && !document.hidden) loadToday(); }, Math.min(Math.max(left, 1500), 60_000));
+}
+
+// Every tile takes the whole width or a half. A half that stands alone, or would be too narrow to read, fills the row by itself.
+const halves = new Set(JSON.parse(localStorage.getItem('halves') ?? '[]'));
+const wide = 'M2 4H16V14H2ZM4 6V12H14V6Z', narrow = 'M2 4H16V14H2ZM10 6V12H14V6Z';
+for (const tile of document.querySelectorAll('#today > .tile')) {
+  const change = element('button', { class: 'frame-button' });
+  const show = () => {
+    const half = halves.has(tile.id);
+    tile.classList.toggle('half', half);
+    change.title = half ? 'Na całą szerokość' : 'Na połowę szerokości';
+    change.setAttribute('aria-label', `${tile.querySelector('h2').textContent}: ${change.title.toLowerCase()}`);
+    change.replaceChildren(drawing('', 18, '0 0 18 18', ['', half ? wide : narrow]));
+  };
+  change.addEventListener('click', () => {
+    if (!halves.delete(tile.id)) halves.add(tile.id);
+    localStorage.setItem('halves', JSON.stringify([...halves]));
+    show();
+  });
+  addEventListener('layout', () => {
+    halves.clear();
+    localStorage.removeItem('halves');
+    show();
+  });
+  tile.querySelector('h2').after(change);
+  show();
 }
 
 function when(date) {
@@ -149,7 +171,7 @@ function showView() {
   const dark = document.documentElement.dataset.theme === 'dark';
   redraw(at('view'),
     row('Wygląd', dark ? 'ciemny' : 'jasny', button(dark ? 'Włącz jasny' : 'Włącz ciemny', 'look', () => { setLook(dark ? 'light' : 'dark'); showView(); })),
-    row('Układ', 'Uchwyty między częściami okna zmieniają ich rozmiar, a logo przesuwa szybki pasek.', button('Przywróć', 'layout', () => {
+    row('Układ', 'Uchwyty między częściami okna zmieniają ich rozmiar, przyciski na kafelkach w „Dzisiaj” ich szerokość, a logo przesuwa szybki pasek.', button('Przywróć', 'layout', () => {
       dispatchEvent(new Event('layout'));
       localStorage.removeItem('bar');
     })),
@@ -172,7 +194,12 @@ async function loadModules() {
   redraw(at('modules'),
     ...failures.map(({ module, reason }) => row(module, `Nie działa: ${reason}`)),
     ...modules.map(module => row(module.description,
-      `${module.available ? '' : 'Komputer nie jest połączony. '}${module.network.length ? `Łączy się z: ${module.network.join(', ')}` : 'Bez internetu'}`)));
+      `${module.available ? '' : 'Komputer nie jest połączony. '}${module.network.length ? `Łączy się z: ${module.network.join(', ')}` : 'Bez internetu'}${module.on ? '' : '. Wyłączony: V z niego nie korzysta.'}`,
+      button(module.on ? 'Wyłącz' : 'Włącz', module.name, async event => {
+        event.currentTarget.disabled = true;
+        await ask('switchModule', { name: module.name, on: !module.on });
+        loadModules();
+      }, { 'aria-label': `${module.on ? 'Wyłącz' : 'Włącz'}: ${module.description}` }))));
 }
 
 open('today');

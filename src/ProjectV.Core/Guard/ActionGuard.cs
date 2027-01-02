@@ -50,6 +50,9 @@ public sealed class ActionGuard(
         var action = Record(request, tool);
         if (tool is null)
             return Finish(action, ActionState.Failed, $"Nie ma narzędzia „{request.Tool}”.");
+        // The user may look after the data of a module also when V does not use it.
+        if (request.Source != "window" && tools.SwitchedOff(request.Tool) is { } module)
+            return Finish(action, ActionState.Failed, $"Moduł „{module}” jest wyłączony w Ustawieniach.");
 
         ActionDecision decision;
         try
@@ -76,7 +79,7 @@ public sealed class ActionGuard(
     public async Task<(bool Allowed, Approval? Approval)> AskAheadAsync(
         ActionRequest request, Action<ActionEntry> onWaiting, CancellationToken cancellationToken = default)
     {
-        if (tools.Find(request.Tool) is not { } tool)
+        if (tools.Find(request.Tool) is not { } tool || tools.SwitchedOff(request.Tool) is not null)
             return (true, null); // the action itself will say what is wrong
         var action = new ActionEntry(Guid.CreateVersion7().ToString(), request.GroupId ?? "", request.Source, request.Tool,
             JsonSerializer.Serialize(request.Arguments, Json), tool.Risk, ActionState.Waiting, null, null, default, null);
@@ -271,7 +274,7 @@ public sealed class ActionGuard(
         if (result.IsError != true || result.Meta?[NeededTool.MetadataKey] is not { } meta)
             return null;
         var needed = meta.Deserialize<NeededTool>(JsonSerializerOptions.Web);
-        return needed is not null && tools.MayUse(action.Tool, needed.Tool) && tools.Find(needed.Tool) is { Risk: < ToolManifest.HighestRisk } ? needed : null;
+        return needed is not null && tools.MayUse(action.Tool, needed.Tool) && tools.SwitchedOff(needed.Tool) is null && tools.Find(needed.Tool) is { Risk: < ToolManifest.HighestRisk } ? needed : null;
     }
 
     /// <summary>An entry of its own in both journals, in the same group. What this tool needs is not run, so modules cannot call each other in a circle.</summary>

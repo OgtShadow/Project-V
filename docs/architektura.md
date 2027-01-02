@@ -169,12 +169,21 @@ Przy pytaniu są trzy odpowiedzi: **tak, tym razem**, **tak, zawsze dla tego zad
 Zbudowane w zadaniu 3.3. Rutyna to lista od 1 do 20 kroków z narzędzi różnych modułów. Prowadzi ją rdzeń, więc moduły nic o niej nie wiedzą.
 
 - **Uruchamianie.** Nazwa albo jedno z własnych zdań, napisane słowo w słowo, uruchamia rutynę od razu i bez modelu. Wielkość liter, polskie znaki i „proszę” nie mają znaczenia. Inne słowa, np. „zaczynamy pracę, ale bez muzyki”, rozumie model: widzi listę rutyn i może jedną uruchomić, także z pominięciem kroków.
+- **Pominięcie kroku.** „Tryb pracy bez 2 i 3” pomija kroki o tych numerach, także bez modelu. Okno wysyła takie samo zdanie, gdy krok jest odznaczony. Jeśli żaden z pozostałych kroków nie wymaga zgody, V nie pyta.
 - **Zgoda.** Jeśli któryś krok ma poziom 2, V pyta raz o całą rutynę i pokazuje wszystkie kroki. Stała zgoda obejmuje tylko tę rutynę, a nie jej narzędzia osobno, i przestaje działać po każdej zmianie nazwy lub kroków. Zmiana samych zdań jej nie rusza. Zgodę odwołuje się tak jak pozostałe.
 - **„Zawsze pytaj”.** Krok z tym znacznikiem ma własne pytanie, mimo zgody na całość. Odmowa pomija tylko ten krok.
 - **Błędy i cofanie.** Kroki nie zależą od siebie, więc nieudany nie zatrzymuje reszty, a V na końcu go wymienia. „Cofnij wszystko” i przycisk pod odpowiedzią cofają całą rutynę od ostatniego kroku i mówią, czego nie da się cofnąć.
-- **Tworzenie.** „Zapisz to jako rutynę tryb pracy” zapisuje to, co zrobiło ostatnie polecenie, bez kroków nieudanych i samego odczytu. Układanie listy w oknie dojdzie w 3.4. Model nie ma narzędzia, które tworzy, zmienia lub usuwa rutynę.
+- **Tworzenie.** „Zapisz to jako rutynę tryb pracy” zapisuje to, co zrobiło ostatnie polecenie, bez kroków nieudanych i samego odczytu. W oknie (zadanie 3.4) listę układa się z tego, co V ostatnio zrobił, więc nie trzeba znać narzędzi ani ich argumentów. Model nie ma narzędzia, które tworzy, zmienia lub usuwa rutynę.
 - **Czego rutyna nie przyjmie.** Narzędzi, które tylko odczytują, oraz wykonania planu, np. `files_apply_plan`, bo plan jest za każdym razem inny.
-- **Propozycja:** usunięcia rutyny nie da się cofnąć, więc okno zapyta o nie przed usunięciem.
+- **Propozycja:** usunięcia rutyny nie da się cofnąć, więc przycisk w oknie prosi o drugie kliknięcie.
+
+### Wyłączanie modułów
+
+Zbudowane w zadaniu 3.4. Moduł wyłączony w Ustawieniach znika z narzędzi modelu i z gotowych zdań, a rdzeń odrzuca każde wywołanie jego narzędzia, także z rutyny i z `uses` innego modułu. Wybór jest w tabeli `setting` i przetrwa restart.
+
+- To, co moduł zrobił wcześniej, nadal da się cofnąć.
+- Model nie widzi też faktów z wyłączonego modułu, np. z pamięci. Użytkownik nadal widzi je w Ustawieniach i może je usunąć.
+- **Propozycja:** proces modułu działa dalej, więc ustawione wcześniej przypomnienia przyjdą. Wyłączenie ma ograniczać V, a nie gubić to, o co już poproszono.
 
 Podgląd: [dzialanie.svg](diagramy/dzialanie.svg)
 
@@ -441,7 +450,7 @@ Obu naraz nie uruchamiamy, bo zajmują ten sam port i kartę.
 | Uruchamianie mowy | sherpa-onnx | [pakiet dla .NET](https://www.nuget.org/packages/org.k2fsa.sherpa.onnx), więc może obejdzie się bez Pythona; do sprawdzenia w etapie 4 |
 | Słowo wybudzające | własny model openWakeWord albo LiveKit WakeWord | patrz [słowo wybudzające](#słowo-wybudzające) |
 | Discord | lokalne RPC Discorda | [pozwala dołączyć do kanału głosowego](https://docs.discord.com/developers/topics/rpc). Aplikacja bez zatwierdzenia działa tylko dla kont z listy testerów, więc trzeba założyć własną aplikację i dodać do niej swoje konto |
-| Dom | Home Assistant przez REST i WebSocket ([0038](decyzje/0038-plan-symulowanego-domu.md)) | wystarczy token konta bez uprawnień administratora, co potwierdzi zadanie 5.1. Narzędzia serwera MCP nie mają naszych poziomów ryzyka i cofania |
+| Dom | Home Assistant przez REST i WebSocket ([0038](decyzje/0038-plan-symulowanego-domu.md)) | wystarczy token konta bez uprawnień administratora, co potwierdziła próba na Linuksie. Narzędzia serwera MCP nie mają naszych poziomów ryzyka i cofania |
 
 ### Wybór modelu
 
@@ -559,7 +568,8 @@ Jedna kolekcja leży w `tests/bruno/`. Otwiera się ją w aplikacji Bruno, a te 
 | `GET /messages` (etap 2) | starsze wiadomości i wyszukiwanie: `before`, `count`, `search`, `kind` (`kind=User` daje historię poleceń do podpowiedzi) |
 | `GET /upcoming` (etap 2) | co nadchodzi, zebrane z modułów, które to zgłaszają |
 | `GET /routines`, `POST /routines`, `PUT` i `DELETE /routines/{id}` (etap 3) | rutyny z krokami i informacją o stałej zgodzie; uruchamia je wiadomość z nazwą |
-| `GET /routines/last` (etap 3) | co zrobiło ostatnie polecenie, jako gotowe kroki |
+| `GET /routines/steps` (etap 3) | co V ostatnio zrobił, jako gotowe kroki do rutyny, najnowsze pierwsze |
+| `PUT /modules/{nazwa}` (etap 3) | `{ "on": false }` wyłącza moduł, `true` go włącza; `GET /modules` podaje stan w polu `on` |
 | `GET /facts`, `DELETE /facts/{moduł}/{id}` (etap 3) | co V pamięta o użytkowniku, od najnowszego, i usunięcie jednego wpisu |
 | `GET /chat/storage`, `PUT /chat/storage` (etap 2) | miejsce zajęte przez rozmowę i limit w bajtach, od 50 MB do 100 GB |
 | `GET /card`, `POST /card/release` (etap 2) | czy model zajmuje kartę graficzną i jej zwolnienie |
@@ -646,6 +656,7 @@ Project-V/
 ├── simulated-home/               opis symulowanego domu dla Home Assistant (etap 5)
 └── scripts/
     ├── new-module.ps1            tworzy szkielet modułu
+    ├── home.ps1                  stawia symulowany dom i przywraca jego stan początkowy (etap 5)
     ├── install.ps1               instaluje i aktualizuje V, który startuje razem z Windows
     └── dev.ps1                   do pracy nad kodem: uruchamia rdzeń i węzeł z repozytorium
 ```

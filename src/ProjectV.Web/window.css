@@ -31,6 +31,20 @@ body { background: var(--color-bg); }
 .section-page { flex: 1; min-height: 0; overflow-y: auto; }
 .section-page > .tile { padding: var(--space-4); }
 .tile:not(:last-child) { border-bottom: var(--space-4) solid var(--color-gap); }
+/* The gap on the right is drawn by the tile itself. In the last one of a row it falls outside. */
+#today { display: flex; flex-wrap: wrap; align-content: flex-start; column-gap: var(--space-4); overflow-x: hidden; }
+#today > .tile { flex: 1 1 100%; min-width: 0; border-bottom: var(--space-4) solid var(--color-gap); box-shadow: var(--space-4) 0 var(--color-gap); }
+#today > .half { flex-basis: max(40%, 14 * var(--text-md)); }
+.tile-title { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-2); }
+.tile-title .frame-button { flex: none; border-radius: var(--radius-sm); }
+
+.row.routine { align-items: flex-start; }
+.routine summary { cursor: pointer; white-space: pre-line; }
+.routine p { margin: var(--space-2) 0; }
+.routine .button { margin-top: var(--space-1); }
+#newRoutine { margin-top: var(--space-4); }
+#routineEditor .list { margin-bottom: var(--space-5); }
+
 .tile h1 { margin: 0 0 var(--space-3); font-size: var(--text-xl); font-weight: var(--weight-strong); }
 .tile h2 { margin: 0; font-size: var(--text-md); font-weight: var(--weight-strong); }
 .tile p { margin: 0 0 var(--space-3); }

@@ -142,7 +142,8 @@ public sealed class CoreChat : IDisposable
         using var response = await _http.SendAsync(request, cancellationToken);
         if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.NoContent)
             return null;
-        response.EnsureSuccessStatusCode();
+        if (response.StatusCode != HttpStatusCode.BadRequest) // it has the reason, in "error"
+            response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
     }
 

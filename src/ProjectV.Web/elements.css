@@ -11,7 +11,7 @@ body {
   cursor: default;
 }
 
-button, input { font: inherit; color: inherit; }
+button, input, textarea { font: inherit; color: inherit; }
 
 :focus-visible { outline: 2px solid var(--color-text); outline-offset: 2px; }
 
@@ -49,6 +49,16 @@ button, input { font: inherit; color: inherit; }
 .field input { flex: 1; min-width: 0; }
 .hint { position: absolute; inset: 0; display: flex; align-items: center; overflow: hidden; white-space: pre; color: var(--color-text-muted); pointer-events: none; }
 .hint > :first-child { visibility: hidden; }
+
+/* A field with a label above it, in a form. */
+.labelled { display: flex; flex-direction: column; gap: var(--space-1); margin-bottom: var(--space-4); font-size: var(--text-sm); }
+.input { min-height: var(--size-control); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); resize: vertical; }
+.input::placeholder { color: var(--color-text-muted); opacity: 1; }
+
+.choice { display: flex; align-items: center; gap: var(--space-2); min-height: var(--space-5); }
+.choice input { flex: none; width: var(--space-4); height: var(--space-4); margin: 0; display: grid; place-items: center; appearance: none; border: 1px solid var(--color-text-muted); border-radius: calc(var(--radius-sm) / 2); background: var(--color-surface); }
+.choice input:checked { border-color: var(--color-accent); background: var(--color-accent); }
+.choice input:checked::after { content: "✓"; color: var(--color-on-accent); font-size: var(--text-sm); font-weight: var(--weight-strong); line-height: 1; }
 
 .buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 

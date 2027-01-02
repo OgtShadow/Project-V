@@ -139,8 +139,8 @@ public sealed class ChatService : IDisposable
     /// <returns>Null when the model gave nothing useful.</returns>
     public async Task<Plan?> PlanAsync(string message, CancellationToken cancellationToken)
     {
-        if (_routines.Named(message) is { } routine)
-            return NeedsConsent(routine) ? new([(RoutineStore.Tool, RoutineStore.ArgumentsOf(routine), ToolManifest.HighestRisk)], "", [], "") : null;
+        if (_routines.Asked(message, out var skip) is { } routine)
+            return NeedsConsent(routine, skip) ? new([(RoutineStore.Tool, RoutineStore.ArgumentsOf(routine, skip), ToolManifest.HighestRisk)], "", [], "") : null;
         if (_phrases.Find(message, guess: false) is { } known)
             return new([(known.Tool, known.Arguments, _tools.Find(known.Tool)!.Risk)], "", [], "");
 
@@ -154,8 +154,11 @@ public sealed class ChatService : IDisposable
             {
                 // It has many steps, so it keeps its turn.
                 waits = true;
-                if (_routines.Named(arguments.GetValueOrDefault("name")?.ToString() ?? "") is { } asked && NeedsConsent(asked))
-                    actions.Add((RoutineStore.Tool, RoutineStore.ArgumentsOf(asked), ToolManifest.HighestRisk));
+                var (asked, without, wrong) = ReadRoutine(arguments);
+                if (wrong is not null)
+                    return new("", ActionState.Failed, wrong);
+                if (NeedsConsent(asked!, without))
+                    actions.Add((RoutineStore.Tool, RoutineStore.ArgumentsOf(asked!, without), ToolManifest.HighestRisk));
                 return new("", ActionState.Done, "Accepted. It will be done in its turn, so go on as if it was done.");
             }
             var risk = _tools.Find(tool)?.Risk ?? ToolManifest.HighestRisk;
@@ -391,9 +394,11 @@ public sealed class ChatService : IDisposable
     private async Task<string> AnswerWithModelAsync(Exchange exchange, string message)
     {
         _messages.Add(MessageKind.User, message);
-        if (_routines.Named(message) is { } routine)
+        if (_routines.Asked(message, out var skip) is { } routine)
         {
-            var (report, arguments) = (await RunRoutineAsync(exchange, routine, []), new Dictionary<string, object?> { ["name"] = routine.Name });
+            var (report, arguments) = (await RunRoutineAsync(exchange, routine, skip), new Dictionary<string, object?> { ["name"] = routine.Name });
+            if (skip.Count > 0)
+                arguments["skip"] = skip;
             Remember(exchange, report.Text, TurnOf(message, RunRoutine, arguments, report, report.Text));
             return report.Text;
         }
@@ -601,13 +606,20 @@ public sealed class ChatService : IDisposable
     }
 
     /// <summary>One question for the whole routine. Steps that the user always wants to be asked about have their own.</summary>
-    private bool NeedsConsent(Routine routine) => routine.Steps.Any(s => !s.AlwaysAsk && (_tools.Find(s.Tool)?.Risk ?? ToolManifest.HighestRisk) == ToolManifest.HighestRisk);
+    private bool NeedsConsent(Routine routine, IReadOnlyCollection<int> skip) => routine.Steps.Where((_, i) => !skip.Contains(i + 1)).Any(s => !s.AlwaysAsk && (_tools.Find(s.Tool)?.Risk ?? ToolManifest.HighestRisk) == ToolManifest.HighestRisk);
 
     private async Task<ActionOutcome> RunRoutineAsync(Exchange exchange, IReadOnlyDictionary<string, object?> arguments)
     {
+        var (routine, skip, problem) = ReadRoutine(arguments);
+        return problem is null ? await RunRoutineAsync(exchange, routine!, skip) : new("", ActionState.Failed, problem);
+    }
+
+    /// <summary>What the model asks for. Without a problem there is a routine.</summary>
+    private (Routine? Routine, IReadOnlyCollection<int> Skip, string? Problem) ReadRoutine(IReadOnlyDictionary<string, object?> arguments)
+    {
         var name = arguments.GetValueOrDefault("name")?.ToString() ?? "";
         if (_routines.Named(name) is not { } routine)
-            return new("", ActionState.Failed, $"There is no routine '{name}'.");
+            return (null, [], $"There is no routine '{name}'.");
         List<int> skip;
         try
         {
@@ -615,19 +627,18 @@ public sealed class ChatService : IDisposable
         }
         catch (JsonException)
         {
-            return new("", ActionState.Failed, "skip must be a list of step numbers.");
+            return (null, [], "skip must be a list of step numbers.");
         }
-        return skip.Any(n => n < 1 || n > routine.Steps.Count) ? new("", ActionState.Failed, $"Steps have numbers from 1 to {routine.Steps.Count}.")
-            : await RunRoutineAsync(exchange, routine, skip);
+        return skip.Any(n => n < 1 || n > routine.Steps.Count) ? (null, [], $"Steps have numbers from 1 to {routine.Steps.Count}.") : (routine, skip, null);
     }
 
     /// <param name="skip">Numbers of steps, from 1.</param>
     /// <returns>Done also when a step failed, because the text says which one.</returns>
     private async Task<ActionOutcome> RunRoutineAsync(Exchange exchange, Routine routine, IReadOnlyCollection<int> skip)
     {
-        if (NeedsConsent(routine))
+        if (NeedsConsent(routine, skip))
         {
-            var agreed = await RunToolAsync(exchange, RoutineStore.Tool, RoutineStore.ArgumentsOf(routine));
+            var agreed = await RunToolAsync(exchange, RoutineStore.Tool, RoutineStore.ArgumentsOf(routine, skip));
             if (agreed.State != ActionState.Done)
                 return agreed.State == ActionState.Declined ? agreed with { Text = $"Nic nie robię, bo nie było zgody: rutyna „{routine.Name}”." } : agreed;
         }
