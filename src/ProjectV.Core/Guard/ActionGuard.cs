@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using ModelContextProtocol.Protocol;
@@ -31,6 +32,9 @@ public sealed class ActionGuard(
 {
     /// <summary>Keeps Polish letters readable in the journal and in questions.</summary>
     public static readonly JsonSerializerOptions Json = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    /// <summary>Groups of actions in which the model has read a text of somebody else. They end with their message, so nothing has to survive a restart.</summary>
+    private readonly ConcurrentDictionary<string, bool> _foreign = new();
 
     private readonly TimeSpan _answerTimeout = answerTimeout ?? TimeSpan.FromMinutes(5);
 
@@ -131,6 +135,9 @@ public sealed class ActionGuard(
         }
     }
 
+    /// <summary>True when the user is asked only because of a text of somebody else.</summary>
+    public bool AsksDespiteGrant(ActionEntry action, string scope) => _foreign.ContainsKey(action.GroupId) && grants.Covers(action.Tool, scope);
+
     private ActionEntry Record(ActionRequest request, ToolManifest? tool) =>
         journal.Add(request.GroupId ?? Guid.CreateVersion7().ToString(), request.Source, request.Tool,
             JsonSerializer.Serialize(request.Arguments, Json), tool?.Risk ?? ToolManifest.HighestRisk);
@@ -161,7 +168,7 @@ public sealed class ActionGuard(
 
         var arguments = request.Arguments;
         var scope = GrantStore.ScopeOf(tool, arguments);
-        if (grants.Covers(action.Tool, scope))
+        if (grants.Covers(action.Tool, scope) && !_foreign.ContainsKey(action.GroupId))
             return (ActionDecision.StandingGrant, null);
 
         string? fingerprint = null;
@@ -211,6 +218,8 @@ public sealed class ActionGuard(
         ActionEntry action, ToolManifest tool, IReadOnlyDictionary<string, object?> arguments, ActionDecision decision, CancellationToken cancellationToken,
         bool mayNeed = true)
     {
+        if (tool.Foreign)
+            _foreign[action.GroupId] = true;
         journal.Start(action.Id, decision);
         CallToolResult result;
         var problem = "";

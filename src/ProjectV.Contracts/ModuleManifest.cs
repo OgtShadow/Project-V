@@ -13,10 +13,11 @@ public enum RunsOn { Core, Desktop }
 /// <param name="Title">What the tool does, in Polish, for the user. "{name}" stands for the argument with this name, and "{change:+}" shows a number with its sign.</param>
 /// <param name="Phrases">Messages that mean this tool, with its arguments, e.g. "ciszej": { "change": -20 }. They work without the model. One argument may come from the message: "zamknij {name}".</param>
 /// <param name="Preview">Tool of the same module that only reads. It gets the same arguments and returns, in Polish, what exactly would be done.</param>
+/// <param name="Foreign">True when the result has a text written by somebody else, e.g. a document or a page. It may contain hidden commands, so until the end of the message standing grants do not count.</param>
 /// <param name="Button">Name of the action on the button that agrees to it, e.g. "Zamknij".</param>
 public sealed partial record ToolManifest(
     int Risk = ToolManifest.HighestRisk, string? Undo = null, IReadOnlyList<string>? Scope = null, string? Title = null, string? Button = null, string? Preview = null,
-    IReadOnlyDictionary<string, IReadOnlyDictionary<string, JsonElement>>? Phrases = null)
+    IReadOnlyDictionary<string, IReadOnlyDictionary<string, JsonElement>>? Phrases = null, bool Foreign = false)
 {
     /// <summary>Names of the arguments that the title shows.</summary>
     public IEnumerable<string> ShownArguments() => Title is null ? [] : ArgumentPattern().Matches(Title).Select(m => m.Groups[1].Value);

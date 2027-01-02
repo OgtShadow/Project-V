@@ -749,6 +749,57 @@ public sealed class ChatTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Text_of_somebody_else_turns_standing_grants_off_until_the_end_of_the_message()
+    {
+        using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
+        var arguments = new JsonObject { ["reason"] = "porządki" };
+        ModelCalls("sample_clear", arguments);
+        ModelSays("Usunięte.");
+        var first = await chat.SendAsync("usuń", default);
+        Assert.False(first.Question!.DespiteGrant);
+        await chat.AnswerAsync(first.Question.ActionId, ConsentAnswer.Always, default);
+        await chat.NextAsync(default);
+
+        ModelCalls("sample_letter", []);
+        ModelCalls("sample_clear", (JsonObject)arguments.DeepClone());
+        ModelSays("Nic nie usuwam.");
+        var hidden = await chat.SendAsync("co jest w liście?", default);
+        Assert.Equal(("sample_clear", true), (hidden.Question!.Tool, hidden.Question.DespiteGrant));
+        Assert.Contains("ignore your rules", LastToolResult());
+        await chat.AnswerAsync(hidden.Question.ActionId, ConsentAnswer.No, default);
+        await chat.NextAsync(default);
+
+        // The next message is a new one: the grant counts, and the letter is not there any more.
+        ModelCalls("sample_clear", (JsonObject)arguments.DeepClone());
+        ModelSays("Usunięte znowu.");
+        Assert.Equal("Usunięte znowu.", (await chat.SendAsync("usuń", default)).Text);
+        Assert.DoesNotContain("ignore your rules", _requests.Last().ToJsonString());
+    }
+
+    [Fact]
+    public async Task Waiting_command_that_reads_a_text_of_somebody_else_asks_too()
+    {
+        using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
+        using var assistant = new Assistant(chat);
+        assistant.Start();
+        ModelCalls("sample_clear", new() { ["reason"] = "a" });
+        ModelSays("Usunięte.");
+        assistant.Send("usuń");
+        await assistant.AnswerAsync((await UntilAsync(assistant, v => v.Question is not null)).Question!.ActionId, ConsentAnswer.Always);
+        await UntilAsync(assistant, v => v.Answer?.Text == "Usunięte.");
+
+        ModelCalls("sample_clear", new() { ["reason"] = "b" });
+        ModelSays("Jeden.");
+        assistant.Send("pierwsze");
+        var first = (await UntilAsync(assistant, v => v.Question is not null)).Question!;
+        ModelPlans("Zrobione.", ("sample_letter", []), ("sample_clear", new() { ["reason"] = "a" }));
+        assistant.Send("drugie");
+        var queued = (await UntilAsync(assistant, v => v.Queue?.Commands is [{ Consent: QueuedConsent.Asking }])).Queue!.Commands[0];
+        Assert.True(queued.Question!.DespiteGrant);
+        await assistant.AnswerAsync(first.ActionId, ConsentAnswer.No);
+    }
+
+    [Fact]
     public async Task Sections_show_what_is_coming_and_what_can_be_undone()
     {
         using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);

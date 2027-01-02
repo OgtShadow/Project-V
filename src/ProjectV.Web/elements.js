@@ -82,6 +82,7 @@ export function consent(question) {
     element('span', { class: 'asked' }, question.title),
     question.preview && element('span', { class: 'preview' }, question.preview),
     details.length > 0 && element('dl', { class: 'details' }, ...details.flatMap(([name, value]) => [element('dt', {}, name), element('dd', {}, value)])),
+    question.despiteGrant && element('span', { class: 'muted' }, 'V czytał przed chwilą cudzy tekst, więc pyta mimo stałej zgody.'),
     question.canUndo
       ? element('span', { class: 'muted' }, 'To da się potem cofnąć. Bez odpowiedzi pytanie wygaśnie po 5 minutach.')
       : element('span', { class: 'warning' }, 'Tego może się nie dać cofnąć. Bez odpowiedzi pytanie wygaśnie po 5 minutach.'),

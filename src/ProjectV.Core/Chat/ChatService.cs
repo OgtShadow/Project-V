@@ -124,21 +124,23 @@ public sealed class ChatService : IDisposable
     public bool Busy { get { lock (_lock) return _current is { Busy: true }; } }
 
     /// <summary>What the model would do. Reading is real, and everything else is only written down.</summary>
-    public sealed record Plan(IReadOnlyList<(string Tool, IReadOnlyDictionary<string, object?> Arguments, int Risk)> Actions, string Text, IReadOnlyList<ChatMessage> Answer);
+    /// <param name="Group">Of everything that was read, so that the guard knows about texts of somebody else.</param>
+    public sealed record Plan(IReadOnlyList<(string Tool, IReadOnlyDictionary<string, object?> Arguments, int Risk)> Actions, string Text, IReadOnlyList<ChatMessage> Answer, string Group);
 
     /// <returns>Null when the model gave nothing useful.</returns>
     public async Task<Plan?> PlanAsync(string message, CancellationToken cancellationToken)
     {
         if (_phrases.Find(message, guess: false) is { } known)
-            return new([(known.Tool, known.Arguments, _tools.Find(known.Tool)!.Risk)], "", []);
+            return new([(known.Tool, known.Arguments, _tools.Find(known.Tool)!.Risk)], "", [], "");
 
+        var group = Guid.CreateVersion7().ToString();
         var actions = new List<(string, IReadOnlyDictionary<string, object?>, int)>();
         async Task<ActionOutcome> RunAsync(string tool, IReadOnlyDictionary<string, object?> arguments)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var risk = _tools.Find(tool)?.Risk ?? ToolManifest.HighestRisk;
             if (risk == 0)
-                return await _actions.RunToEndAsync(new(tool, arguments, "plan"), _ => { });
+                return await _actions.RunToEndAsync(new(tool, arguments, "plan", group), _ => { });
             actions.Add((tool, arguments, risk));
             return new("", ActionState.Done, "Accepted. It will be done in its turn, so go on as if it was done.");
         }
@@ -149,7 +151,7 @@ public sealed class ChatService : IDisposable
         var response = await _agent.RunAsync([.. Memory(), said], options: new ChatClientAgentRunOptions(options), cancellationToken: cancellationToken);
         return response.FinishReason == ChatFinishReason.Length || string.IsNullOrWhiteSpace(response.Text)
             ? null
-            : new(actions, response.Text.Trim(), [said, .. response.Messages]);
+            : new(actions, response.Text.Trim(), [said, .. response.Messages], group);
     }
 
     /// <summary>For a plan with at most one action, which needs no consent. It may run while V does something else.</summary>
@@ -202,7 +204,8 @@ public sealed class ChatService : IDisposable
         return new(
             action.Id, action.Tool, JsonSerializer.SerializeToElement(arguments), ActionText.Title(_tools, action.Tool, action.Arguments),
             action.Preview is null ? ActionText.Details(manifest, arguments) : new Dictionary<string, string>(),
-            ActionText.Title(_tools, action.Tool, GrantStore.ScopeOf(manifest, arguments)), manifest.Button, action.Preview, manifest.Undo is not null);
+            ActionText.Title(_tools, action.Tool, GrantStore.ScopeOf(manifest, arguments)), manifest.Button, action.Preview, manifest.Undo is not null,
+            DespiteGrant: _actions.AsksDespiteGrant(action, GrantStore.ScopeOf(manifest, arguments)));
     }
 
     /// <summary>The button under an answer. It works also when V does something else.</summary>
@@ -394,7 +397,15 @@ public sealed class ChatService : IDisposable
         var memory = _messages.Remembered();
         IEnumerable<ChatMessage> note = memory.Summary is null ? [] :
             [new(ChatRole.User, $"[Your note about our earlier conversation]\n{memory.Summary}"), new(ChatRole.Assistant, "OK.")];
-        return note.Concat(memory.Turns.SelectMany(t => WithoutRefusal(t.Messages)));
+        return note.Concat(memory.Turns.SelectMany(t => WithoutRefusal(WithoutForeign(t.Messages))));
+    }
+
+    /// <summary>A text of somebody else counts only for its own message, or a command hidden in it could wait there until standing grants count again. What V said about it stays.</summary>
+    private IReadOnlyList<ChatMessage> WithoutForeign(IReadOnlyList<ChatMessage> turn)
+    {
+        var foreign = turn.SelectMany(m => m.Contents).OfType<FunctionCallContent>().Where(c => _tools.Find(c.Name) is not { Foreign: false }).Select(c => c.CallId).ToHashSet();
+        return foreign.Count == 0 ? turn : [.. turn.Select(m => new ChatMessage(m.Role, [.. m.Contents.Select(c =>
+            c is FunctionResultContent result && foreign.Contains(result.CallId) ? new FunctionResultContent(result.CallId, "[Not kept. Call the tool again when you need it.]") : c)]))];
     }
 
     /// <summary>A refusal counts only for its own message. The model repeated the old "nie było zgody" instead of asking again, so it gets a note in place of that turn.</summary>
@@ -441,7 +452,7 @@ public sealed class ChatService : IDisposable
             return false;
 
         var text = new StringBuilder(memory.Summary is null ? "" : $"Earlier note:\n{memory.Summary}\n\n");
-        foreach (var content in old.SelectMany(t => t.Messages).SelectMany(m => m.Contents, (m, c) => (m.Role, Content: c)))
+        foreach (var content in old.SelectMany(t => WithoutForeign(t.Messages)).SelectMany(m => m.Contents, (m, c) => (m.Role, Content: c)))
         {
             text.AppendLine(content.Content switch
             {

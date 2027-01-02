@@ -75,7 +75,7 @@ public sealed class QueuePlanner(QueueStore queue, ChatService chat, CurrentTask
         {
             string? asked = null;
             await using var removed = cancellationToken.Register(() => { if (asked is not null) _ = actions.AnswerAsync(asked, Answer.No); });
-            var (allowed, approval) = await actions.AskAheadAsync(new(action.Tool, action.Arguments, "queue"), entry =>
+            var (allowed, approval) = await actions.AskAheadAsync(new(action.Tool, action.Arguments, "queue", plan.Group), entry =>
             {
                 asked = entry.Id;
                 queue.SetConsent(command.Number, QueuedConsent.Asking, chat.Describe(entry, action.Arguments) with { For = command.Text });
