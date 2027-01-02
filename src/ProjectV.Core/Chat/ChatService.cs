@@ -11,6 +11,7 @@ using ProjectV.Contracts;
 using ProjectV.Core.Guard;
 using ProjectV.Core.Journal;
 using ProjectV.Core.Modules;
+using ProjectV.Core.Storage;
 
 namespace ProjectV.Core.Chat;
 
@@ -34,9 +35,6 @@ public sealed class ChatService : IDisposable
         If the user did not agree to an action, only confirm that nothing was done. The system asks for consent, so never ask for it yourself.
         If no tool fits the request, say that you cannot do it yet.
         """;
-
-    /// <summary>Under a message that has others before it. Without it the model sometimes repeated its last answer to the same command and called nothing.</summary>
-    public const string NothingDoneYet = "\n\n[Nothing has been done for this message yet. If it asks to do or check something, call the tool now, also when you did the same before.]";
 
     private const string SummaryInstructions = """
         You write the memory note of V, a personal assistant on the user's computer. The note replaces the conversation below, so V will know only what you write.
@@ -154,7 +152,7 @@ public sealed class ChatService : IDisposable
         var options = Options();
         options.Tools = [.. _tools.List().Select(t => new ModuleFunction(t, RunAsync))];
         var said = new ChatMessage(ChatRole.User, message);
-        var response = await _agent.RunAsync(await WithMemoryAsync(message, cancellationToken), options: new ChatClientAgentRunOptions(options), cancellationToken: cancellationToken);
+        var response = await _agent.RunAsync([.. await MemoryAsync(message, cancellationToken), said], options: new ChatClientAgentRunOptions(options), cancellationToken: cancellationToken);
         return response.FinishReason == ChatFinishReason.Length || string.IsNullOrWhiteSpace(response.Text)
             ? null
             : new(actions, response.Text.Trim(), [said, .. response.Messages], group);
@@ -375,7 +373,7 @@ public sealed class ChatService : IDisposable
         IEnumerable<ChatMessage> answer;
         try
         {
-            (text, answer) = await AskModelAsync(exchange, await WithMemoryAsync(message, exchange.Stop.Token));
+            (text, answer) = await AskModelAsync(exchange, [.. await MemoryAsync(message, exchange.Stop.Token), said]);
         }
         catch (Exception ex) when (ex is HttpRequestException or ResponseError or OllamaException or TaskCanceledException
             && !exchange.Used && !exchange.Stop.IsCancellationRequested && _phrases.Find(message, guess: true) is { } guessed)
@@ -398,21 +396,24 @@ public sealed class ChatService : IDisposable
         return text;
     }
 
-    /// <summary>The message with everything that V remembers. The note under it is only for this request and is not remembered.</summary>
-    private async Task<List<ChatMessage>> WithMemoryAsync(string message, CancellationToken cancellationToken)
-    {
-        var memory = (await MemoryAsync(cancellationToken)).ToList();
-        return [.. memory, new(ChatRole.User, _messages.Remembered().Turns.Count > 0 ? message + NothingDoneYet : message)];
-    }
-
-    private async Task<IEnumerable<ChatMessage>> MemoryAsync(CancellationToken cancellationToken)
+    /// <param name="message">What the user says now.</param>
+    private async Task<IEnumerable<ChatMessage>> MemoryAsync(string message, CancellationToken cancellationToken)
     {
         var facts = (await _facts.FactsAsync(cancellationToken)).Where(m => m.Facts.Count > 0).ToList();
         var memory = _messages.Remembered();
         IEnumerable<ChatMessage> note = memory.Summary is null ? [] :
             [new(ChatRole.User, $"[Your note about our earlier conversation]\n{memory.Summary}"), new(ChatRole.Assistant, "OK.")];
-        return (facts.Count == 0 ? [] : Known(facts)).Concat(note).Concat(memory.Turns.SelectMany(t => WithoutRefusal(WithoutForeign(t.Messages))));
+        return (facts.Count == 0 ? [] : Known(facts)).Concat(note).Concat(memory.Turns.Where(t => !IsRepeated(t.Messages, message)).SelectMany(t => WithoutRefusal(WithoutForeign(t.Messages))));
     }
+
+    /// <summary>
+    /// The same command was given before and is closed. The model often repeated its old answer, e.g. "Otworzyłem notatnik.", and called nothing, so it does not see that turn.
+    /// A turn that ended with a question stays, because "tak" may answer the question that followed an earlier "tak".
+    /// </summary>
+    private static bool IsRepeated(IReadOnlyList<ChatMessage> turn, string message) =>
+        Plain(turn[0].Text) == Plain(message) && turn.Any(m => m.Contents.Any(c => c is FunctionCallContent)) && !turn[^1].Text.Contains('?');
+
+    private static string Plain(string text) => Database.Fold(text).Trim(' ', '.', '!', '?');
 
     /// <summary>First, because it seldom changes, so Ollama does not have to read the rest again.</summary>
     private static ChatMessage[] Known(IReadOnlyList<ModuleFacts> modules)
