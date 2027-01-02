@@ -8,9 +8,9 @@ using ProjectV.ModuleSdk;
 
 namespace ProjectV.Modules.Discord;
 
-/// <summary>Voice channels and the microphone. It neither reads nor sends messages.</summary>
+/// <summary>Voice channels and the microphone. Also the stream and the camera. It neither reads nor sends messages.</summary>
 [McpServerToolType]
-public sealed class DiscordTools(DiscordClient discord)
+public sealed class DiscordTools(DiscordClient discord, IWindows windows)
 {
     private const int MostChannels = 60;
 
@@ -31,13 +31,18 @@ public sealed class DiscordTools(DiscordClient discord)
         var channel = await discord.CurrentAsync(cancellationToken);
         var settings = await discord.SettingsAsync(cancellationToken);
         return ToolResult.Success($"{(channel is { } now ? $"In the voice channel {now.Name}." : "In no voice channel.")} The microphone is {(settings.Muted ? "muted" : "on")}, the sound is {(settings.Deaf ? "off" : "on")}. "
-            + $"Volume of the microphone {settings.Input.Volume}%, of the others {settings.Output.Volume}%. Noise suppression is {(settings.NoiseSuppression ? "on" : "off")}.");
+            + $"Volume of the microphone {settings.Input.Volume}%, of the others {settings.Output.Volume}%. Noise suppression is {(settings.NoiseSuppression ? "on" : "off")}."
+            + Shown("The user shares the screen.", await discord.IsOnAsync(Shared.Screen, cancellationToken)) + Shown("The camera is on.", await discord.IsOnAsync(Shared.Camera, cancellationToken)));
+
+        static string Shown(string text, bool? on) => on == true ? " " + text : "";
     });
 
     [McpServerTool(Name = "discord_channels"), Description("Lists the voice channels of Discord that the user can join. Use it when the user asks about them or when discord_join does not know the channel.")]
-    public Task<CallToolResult> Channels(CancellationToken cancellationToken) => RunAsync(async () =>
+    public Task<CallToolResult> Channels([Description("Name of one server. Leave it out for all of them.")] string? server = null, CancellationToken cancellationToken = default) => RunAsync(async () =>
     {
-        var all = await discord.ChannelsAsync(cancellationToken);
+        var all = (await discord.ChannelsAsync(cancellationToken)).Where(c => Plain(c.Server).Contains(Plain(server ?? ""))).ToList();
+        if (all.Count > MostChannels && string.IsNullOrWhiteSpace(server))
+            return ToolResult.Success($"There are {all.Count} voice channels, too many for one list. Ask for one server:\n" + string.Join('\n', all.GroupBy(c => c.Server).Select(s => $"{s.Key}: {s.Count()}")));
         return ToolResult.Success(all.Count == 0 ? "There are no voice channels." : string.Join('\n', all.Take(MostChannels).Select(c => $"{c.Name} (server {c.Server})"))
             + (all.Count > MostChannels ? $"\nand {all.Count - MostChannels} more" : ""));
     });
@@ -191,6 +196,65 @@ public sealed class DiscordTools(DiscordClient discord)
         return ToolResult.Undoable($"Discord uses {found[0].Name} now.", new { what, value = sound.DeviceId });
     });
 
+    [McpServerTool(Name = "discord_share"), Description("Shows the window of one open program to the others in the voice channel, as a stream. It never shows the whole screen.")]
+    public Task<CallToolResult> Share(
+        [Description("Name of the program, in its base form")] string program,
+        [Description("Name of the voice channel where the user is now. Look at discord_status first.")] string channel, CancellationToken cancellationToken = default) => RunAsync(async () =>
+    {
+        var (window, _, problem) = await ToShareAsync(program, channel, cancellationToken);
+        if (problem is not null)
+            return ToolResult.Error(problem);
+        return await discord.SwitchAsync(Shared.Screen, true, window!.Process, cancellationToken)
+            ? ToolResult.Undoable($"The others see the window of {window.Program} now.", new { })
+            : ToolResult.Error("The user already shares something. First stop it with discord_share_stop.");
+    });
+
+    [McpServerTool(Name = "discord_share_look"), Description("Used only by the system: tells the user what discord_share would show and to whom.")]
+    public Task<CallToolResult> LookAtShare([Description("Name of the program")] string program, [Description("Name of the voice channel")] string channel, CancellationToken cancellationToken = default) => RunAsync(async () =>
+    {
+        var (window, people, problem) = await ToShareAsync(program, channel, cancellationToken);
+        if (problem is not null)
+            return ToolResult.Error(problem);
+        var title = string.Join(' ', window!.Title.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        title = title.Length > 80 ? title[..80] + "…" : title;
+        return ToolResult.Preview($"Inni zobaczą okno „{title}” ({window.Program}). Osób na kanale razem z Tobą: {people}.", new { window.Process, people });
+    });
+
+    /// <summary>The channel comes with the call, because a standing consent is for one program in one channel.</summary>
+    private async Task<(OpenWindow? Window, int People, string? Problem)> ToShareAsync(string program, string channel, CancellationToken cancellationToken)
+    {
+        if (await discord.CurrentAsync(cancellationToken) is not { } now)
+            return (null, 0, "The user is in no voice channel, so nobody would see it.");
+        if (Plain(channel).Length == 0 || !Plain(now.Name).Equals(Plain(channel)))
+            return (null, 0, $"The user is in the channel \"{now.Name}\". Give exactly this name.");
+        var found = Best(windows.Open(), w => w.Names, program);
+        return found.Count switch
+        {
+            0 => (null, 0, $"{program} has no open window."),
+            1 => (found[0], (await discord.PeopleAsync(cancellationToken)).Count, null),
+            _ => (null, 0, $"{program} has several windows, and V cannot point to one of them. discord_share_choose lets the user choose it in Discord."),
+        };
+    }
+
+    [McpServerTool(Name = "discord_share_choose"), Description("Opens the window of Discord in which the user chooses what to show to the others. Use it for the whole screen, or when the user does not name a program.")]
+    public Task<CallToolResult> ChooseShare(CancellationToken cancellationToken) => RunAsync(async () =>
+        await discord.CurrentAsync(cancellationToken) is null ? ToolResult.Error("The user is in no voice channel, so nobody would see it.")
+            : await discord.SwitchAsync(Shared.Screen, true, null, cancellationToken) ? ToolResult.Undoable("The others see what the user has chosen.", new { })
+            : ToolResult.Error("The user already shares something. First stop it with discord_share_stop."));
+
+    [McpServerTool(Name = "discord_share_stop"), Description("Ends the stream: the others do not see the screen of the user any more.")]
+    public Task<CallToolResult> StopShare(CancellationToken cancellationToken) => RunAsync(async () =>
+        ToolResult.Success(await discord.SwitchAsync(Shared.Screen, false, null, cancellationToken) ? "The stream has ended." : "The user does not share anything."));
+
+    [McpServerTool(Name = "discord_camera_on"), Description("Turns on the camera of the user, so the others in the voice channel see them.")]
+    public Task<CallToolResult> CameraOn(CancellationToken cancellationToken) => RunAsync(async () =>
+        await discord.CurrentAsync(cancellationToken) is null ? ToolResult.Error("The user is in no voice channel, so nobody would see it.")
+            : await discord.SwitchAsync(Shared.Camera, true, null, cancellationToken) ? ToolResult.Undoable("The camera is on.", new { }) : ToolResult.Success("The camera already is on."));
+
+    [McpServerTool(Name = "discord_camera_off"), Description("Turns off the camera of the user.")]
+    public Task<CallToolResult> CameraOff(CancellationToken cancellationToken) => RunAsync(async () =>
+        ToolResult.Success(await discord.SwitchAsync(Shared.Camera, false, null, cancellationToken) ? "The camera is off." : "The camera already is off."));
+
     private static List<VoiceChannel> Find(IReadOnlyList<VoiceChannel> all, string channel, string? server) =>
         Best([.. all.Where(c => Plain(c.Server).Contains(Plain(server ?? "")))], c => [c.Name], channel);
 
@@ -216,6 +280,10 @@ public sealed class DiscordTools(DiscordClient discord)
         catch (NotConnectedException)
         {
             return ToolResult.Error("V has no access to Discord now. The user has to say \"połącz Discorda\", the first time with the Client ID of their application from the panel of Discord. Do not do it unasked, because it opens a window.");
+        }
+        catch (SwitchException ex)
+        {
+            return ToolResult.Error(ex.Message);
         }
         catch (NotOpenException)
         {

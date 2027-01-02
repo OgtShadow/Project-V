@@ -1,7 +1,7 @@
 {
   "name": "discord",
   "version": "1.0.0",
-  "description": "Discord: kanały głosowe i mikrofon",
+  "description": "Discord: kanały głosowe, mikrofon, stream i kamera",
   "runsOn": "desktop",
   "command": "ProjectV.Modules.Discord",
   "timeoutSeconds": 120,
@@ -29,6 +29,17 @@
       "phrases": { "ścisz discorda": { "change": -20 }, "podgłośnij discorda": { "change": 20 }, "ścisz {person}": { "change": -20 } } },
     "discord_microphone_volume": { "title": "Głośność mikrofonu na Discordzie: {percent}{change:+}", "risk": 1, "undo": "discord_restore" },
     "discord_noise": { "title": "Tłumienie szumów na Discordzie: {state}", "risk": 1, "undo": "discord_restore" },
-    "discord_device": { "title": "Urządzenie Discorda: {kind} {name}", "risk": 1, "undo": "discord_restore" }
+    "discord_device": { "title": "Urządzenie Discorda: {kind} {name}", "risk": 1, "undo": "discord_restore" },
+    "discord_share": { "title": "Stream okna {program} na kanale {channel}", "button": "Udostępnij", "risk": 2, "undo": "discord_share_stop",
+      "scope": ["program", "channel"], "preview": "discord_share_look" },
+    "discord_share_look": { "title": "Sprawdzenie, co pokaże stream", "risk": 0 },
+    "discord_share_choose": { "title": "Wybór w Discordzie, co udostępnić", "risk": 1, "undo": "discord_share_stop",
+      "phrases": { "udostępnij ekran": {}, "włącz stream": {} } },
+    "discord_share_stop": { "title": "Koniec streamu na Discordzie", "risk": 1,
+      "phrases": { "skończ stream": {}, "zakończ stream": {}, "wyłącz stream": {}, "przestań udostępniać ekran": {} } },
+    "discord_camera_on": { "title": "Włączenie kamery na Discordzie", "button": "Włącz kamerę", "risk": 2, "alwaysAsk": true, "undo": "discord_camera_off",
+      "phrases": { "włącz kamerę": {}, "włącz kamerkę": {} } },
+    "discord_camera_off": { "title": "Wyłączenie kamery na Discordzie", "risk": 1,
+      "phrases": { "wyłącz kamerę": {}, "wyłącz kamerkę": {} } }
   }
 }

@@ -25,7 +25,7 @@ public sealed class DiscordAccount(ModuleData data, HttpClient http)
     /// <summary>Discord does not describe these two, so it may refuse them. Then V asks for the rest alone.</summary>
     private static readonly string[] Full = [.. Basic, "rpc.screenshare.read", ScreenScope, "rpc.video.read", CameraScope];
 
-    private sealed record Key(string Client, string Token, DateTimeOffset Until);
+    private sealed record Key(string Client, string Token, DateTimeOffset Until, string? Refresh = null);
 
     private Key? _key;
 
@@ -43,63 +43,72 @@ public sealed class DiscordAccount(ModuleData data, HttpClient http)
     public async Task LogInAsync(DiscordPipe pipe, string client, bool mayAsk, CancellationToken cancellationToken)
     {
         _key ??= Load();
-        if (_key is { } known && known.Client == client && known.Until > DateTimeOffset.UtcNow)
+        if (_key is { } known && known.Client == client)
         {
-            try
+            if (known.Until > DateTimeOffset.UtcNow && await TryAsync(pipe, known.Token, cancellationToken))
+                return;
+            // It ends after a week. A new one comes without a window, unless the user has taken the access back in the settings of Discord.
+            if (known.Refresh is not null && await ExchangeAsync(client, new() { ["grant_type"] = "refresh_token", ["refresh_token"] = known.Refresh }, cancellationToken) is (not null, _) renewed
+                && await TryAsync(pipe, renewed.Key!.Token, cancellationToken))
             {
-                await AuthenticateAsync(pipe, known.Token, cancellationToken);
+                Save(_key = renewed.Key);
                 return;
             }
-            catch (DiscordException)
-            {
-                // Taken back in the settings of Discord, so it has to be asked again.
-            }
         }
 
+        // Discord may show its window for any question, also for one that should be quiet.
+        if (!mayAsk)
+            throw new NotConnectedException();
         var verifier = Encode(RandomNumberGenerator.GetBytes(48));
-        string? code = null;
-        DiscordException? refused = null;
-        var tooMuch = false;
-        foreach (var (scopes, quietly) in mayAsk ? new[] { (Full, true), (Full, false), (Basic, false) } : [(Full, true), (Basic, true)])
+        string code;
+        try
         {
-            // A second window is only for a set that Discord itself has refused, not for a user who has said no.
-            if (mayAsk && !quietly && tooMuch != (scopes == Basic))
-                continue;
-            try
-            {
-                code = await AskAsync(pipe, client, verifier, scopes, quietly, cancellationToken);
-                break;
-            }
-            catch (DiscordException ex) when (ex.Code != 0)
-            {
-                refused = ex;
-                tooMuch |= ex.Message.Contains("scope", StringComparison.OrdinalIgnoreCase);
-            }
+            code = await AskAsync(pipe, client, verifier, Full, cancellationToken);
         }
-        if (code is null)
-            throw mayAsk ? refused! : new NotConnectedException();
-
-        using var response = await http.PostAsync("https://discord.com/api/oauth2/token", new FormUrlEncodedContent(new Dictionary<string, string>
+        catch (DiscordException ex) when (ex.Message.Contains("scope", StringComparison.OrdinalIgnoreCase))
         {
-            ["client_id"] = client, ["grant_type"] = "authorization_code", ["code"] = code, ["redirect_uri"] = Redirect, ["code_verifier"] = verifier,
-        }), cancellationToken);
-        var answer = await response.Content.ReadFromJsonAsync<JsonNode>(cancellationToken);
-        if (!response.IsSuccessStatusCode || (string?)answer?["access_token"] is not { } token)
-            throw new DiscordException((int)response.StatusCode, $"{(string?)answer?["error"]} {(string?)answer?["error_description"]}".Trim());
+            code = await AskAsync(pipe, client, verifier, Basic, cancellationToken); // not when the user has said no
+        }
 
-        await AuthenticateAsync(pipe, token, cancellationToken);
-        Save(_key = new(client, token, DateTimeOffset.UtcNow.AddSeconds((int?)answer["expires_in"] ?? 0).AddMinutes(-10)));
+        var (key, problem) = await ExchangeAsync(client, new() { ["grant_type"] = "authorization_code", ["code"] = code, ["redirect_uri"] = Redirect, ["code_verifier"] = verifier }, cancellationToken);
+        if (key is null)
+            throw problem!;
+        await AuthenticateAsync(pipe, key.Token, cancellationToken);
+        Save(_key = key);
     }
 
-    private static async Task<string> AskAsync(DiscordPipe pipe, string client, string verifier, string[] scopes, bool quietly, CancellationToken cancellationToken)
+    private async Task<(Key? Key, DiscordException? Problem)> ExchangeAsync(string client, Dictionary<string, string> what, CancellationToken cancellationToken)
+    {
+        what["client_id"] = client;
+        using var response = await http.PostAsync("https://discord.com/api/oauth2/token", new FormUrlEncodedContent(what), cancellationToken);
+        if ((int)response.StatusCode >= 500)
+            throw new HttpRequestException($"discord.com: {(int)response.StatusCode}"); // the access is not lost
+        var answer = await response.Content.ReadFromJsonAsync<JsonNode>(cancellationToken);
+        return response.IsSuccessStatusCode && (string?)answer?["access_token"] is { } token
+            ? (new(client, token, DateTimeOffset.UtcNow.AddSeconds((int?)answer["expires_in"] ?? 0).AddMinutes(-10), (string?)answer["refresh_token"]), null)
+            : (null, new((int)response.StatusCode, $"{(string?)answer?["error"]} {(string?)answer?["error_description"]}".Trim()));
+    }
+
+    private async Task<bool> TryAsync(DiscordPipe pipe, string token, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await AuthenticateAsync(pipe, token, cancellationToken);
+            return true;
+        }
+        catch (DiscordException ex) when (ex.Code != 0)
+        {
+            return false;
+        }
+    }
+
+    private static async Task<string> AskAsync(DiscordPipe pipe, string client, string verifier, string[] scopes, CancellationToken cancellationToken)
     {
         var arguments = new JsonObject
         {
             ["client_id"] = client, ["scopes"] = new JsonArray([.. scopes.Select(s => JsonValue.Create(s))]),
             ["code_challenge"] = Encode(SHA256.HashData(Encoding.ASCII.GetBytes(verifier))), ["code_challenge_method"] = "S256",
         };
-        if (quietly)
-            arguments["prompt"] = "none";
         return (string?)(await pipe.CallAsync("AUTHORIZE", arguments, cancellationToken))?["code"] ?? throw new DiscordException(0, "Discord gave no code");
     }
 

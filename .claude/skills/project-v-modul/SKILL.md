@@ -46,6 +46,7 @@ Dokładny kontrakt, czyli układ folderów, plik `module.json`, nazwy narzędzi,
 - Moduł z rdzenia może odezwać się sam przez `INotices`, np. z przypomnieniem. Rdzeń przechowa to do zamknięcia przez użytkownika. Przycisk pod powiadomieniem wywołuje tylko narzędzie tego samego modułu.
 - Moduł, który potrzebuje funkcji Windows z przestrzeni `Windows.*`, ustawia w swoim projekcie i w projekcie testów `net10.0-windows10.0.19041.0` oraz `EnableWindowsTargeting`. Buduje się wtedy wszędzie, a wzorem jest `modules/media`.
 - Najczęstsze krótkie polecenia wpisz w `phrases` narzędzia, np. „pauza”. Działają wtedy od razu i bez modelu. Wzorem są `modules/media` i `modules/apps`, a zdania nie mogą pasować do dwóch narzędzi.
+- Działanie, którego nikt nie powinien zatwierdzić na zapas (np. kamera), ma poziom 2 i `"alwaysAsk": true`.
 - Narzędzie, które zwraca tekst napisany przez kogoś innego (dokument, strona, wiadomość), ma w `module.json` pole `"foreign": true`. Po jego użyciu V do końca polecenia pyta mimo stałych zgód.
 - Gdy narzędzie nie może działać bez cudzego, np. program jest zamknięty, wpisz tamto w `uses` i zwróć `ToolResult.NeedsFirst`. Nie licz na to, że model sam połączy oba narzędzia. Wzorem jest `modules/media`.
 - Moduł, który zna terminy, wskazuje w `module.json` pole `upcoming`: narzędzie poziomu 0 bez parametrów, które zwraca `ToolResult.WithUpcoming`. Okno samo pokaże je w „Nadchodzi”. Wzorem jest `modules/reminders`.

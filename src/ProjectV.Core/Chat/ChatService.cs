@@ -261,7 +261,7 @@ public sealed partial class ChatService : IDisposable
         return new(
             action.Id, action.Tool, JsonSerializer.SerializeToElement(arguments), ActionText.Title(_tools, action.Tool, action.Arguments),
             action.Preview is null ? ActionText.Details(manifest, arguments) : new Dictionary<string, string>(),
-            alwaysAsk || action.Risk < ToolManifest.HighestRisk ? null : ActionText.Title(_tools, action.Tool, GrantStore.ScopeOf(manifest, arguments)), manifest.Button, action.Preview, manifest.Undo is not null,
+            alwaysAsk || manifest.AlwaysAsk || action.Risk < ToolManifest.HighestRisk ? null : ActionText.Title(_tools, action.Tool, GrantStore.ScopeOf(manifest, arguments)), manifest.Button, action.Preview, manifest.Undo is not null,
             AfterForeign: _actions.AsksAfterForeign(action, GrantStore.ScopeOf(manifest, arguments)));
     }
 
@@ -687,7 +687,7 @@ public sealed partial class ChatService : IDisposable
     }
 
     /// <summary>One question for the whole routine. Steps that the user always wants to be asked about have their own, and a missing tool only fails.</summary>
-    private bool NeedsConsent(RoutineStore.Request wanted) => wanted.Routine.Steps.Where((_, i) => !wanted.Skip.Contains(i + 1)).Any(s => !s.AlwaysAsk && _tools.Find(s.Tool) is { Risk: ToolManifest.HighestRisk } && _tools.SwitchedOff(s.Tool) is null);
+    private bool NeedsConsent(RoutineStore.Request wanted) => wanted.Routine.Steps.Where((_, i) => !wanted.Skip.Contains(i + 1)).Any(s => !s.AlwaysAsk && _tools.Find(s.Tool) is { Risk: ToolManifest.HighestRisk, AlwaysAsk: false } && _tools.SwitchedOff(s.Tool) is null);
 
     private async Task<ActionOutcome> RunRoutineAsync(Exchange exchange, IReadOnlyDictionary<string, object?> arguments)
     {

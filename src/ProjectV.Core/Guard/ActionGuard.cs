@@ -174,14 +174,15 @@ public sealed class ActionGuard(
         ActionEntry action, ToolManifest tool, ActionRequest request,
         Action<ActionEntry>? onWaiting, CancellationToken cancellationToken)
     {
-        if (!request.AlwaysAsk && !NeedsConsent(action.Tool, tool.Risk, action.GroupId))
+        var alwaysAsk = request.AlwaysAsk || tool.AlwaysAsk;
+        if (!alwaysAsk && !NeedsConsent(action.Tool, tool.Risk, action.GroupId))
             return (ActionDecision.NotNeeded, null);
-        if (request.InRoutine && !request.AlwaysAsk)
+        if (request.InRoutine && !alwaysAsk)
             return (ActionDecision.Routine, null);
 
         var arguments = request.Arguments;
         var scope = GrantStore.ScopeOf(tool, arguments);
-        if (!request.AlwaysAsk && grants.Covers(action.Tool, scope) && !_foreign.ContainsKey(action.GroupId))
+        if (!alwaysAsk && grants.Covers(action.Tool, scope) && !_foreign.ContainsKey(action.GroupId))
             return (ActionDecision.StandingGrant, null);
 
         string? fingerprint = null;
@@ -215,7 +216,7 @@ public sealed class ActionGuard(
             throw;
         }
 
-        if (answer == Answer.Always && (request.AlwaysAsk || tool.Risk < ToolManifest.HighestRisk))
+        if (answer == Answer.Always && (alwaysAsk || tool.Risk < ToolManifest.HighestRisk))
             answer = Answer.Once; // the next time there is nothing to ask about
         if (answer == Answer.Always)
             grants.Add(action.Tool, scope);

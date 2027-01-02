@@ -1,0 +1,24 @@
+meta {
+  name: stream bez kanalu
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{coreUrl}}/tools/discord_share
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "program": "program ktorego nie ma", "channel": "kanal ktorego nie ma" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.state: eq failed
+}
+
+docs {
+  Program i kanal nie istnieja, wiec V nie pyta o zgode i niczego nie udostepnia.
+}

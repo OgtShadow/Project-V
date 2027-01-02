@@ -15,11 +15,12 @@ public enum RunsOn { Core, Desktop }
 /// <param name="Preview">Tool of the same module that only reads. It gets the same arguments and returns, in Polish, what exactly would be done.</param>
 /// <param name="Foreign">True when the result has a text written by somebody else, e.g. a document or a page. It may contain hidden commands, so until the end of the message standing grants do not count.</param>
 /// <param name="Labels">Names of the arguments for the user, e.g. "in_minutes": "za minut". For those that the title does not show.</param>
+/// <param name="AlwaysAsk">The user agrees each time, so there is no standing grant and no consent for a whole routine, e.g. for the camera.</param>
 /// <param name="Button">Name of the action on the button that agrees to it, e.g. "Zamknij".</param>
 public sealed partial record ToolManifest(
     int Risk = ToolManifest.HighestRisk, string? Undo = null, IReadOnlyList<string>? Scope = null, string? Title = null, string? Button = null, string? Preview = null,
     IReadOnlyDictionary<string, IReadOnlyDictionary<string, JsonElement>>? Phrases = null, bool Foreign = false,
-    IReadOnlyDictionary<string, string>? Labels = null)
+    IReadOnlyDictionary<string, string>? Labels = null, bool AlwaysAsk = false)
 {
     /// <summary>Names of the arguments that the title shows.</summary>
     public IEnumerable<string> ShownArguments() => Title is null ? [] : ArgumentPattern().Matches(Title).Select(m => m.Groups[1].Value);
@@ -202,6 +203,9 @@ public sealed partial record ModuleManifest
 
             if (settings.Scope is { Count: 0 })
                 yield return $"narzędzie „{tool}”: scope nie może być puste, bo zgoda objęłaby każde wywołanie";
+
+            if (settings is { AlwaysAsk: true, Risk: < ToolManifest.HighestRisk } or { AlwaysAsk: true, Scope: not null })
+                yield return $"narzędzie „{tool}”: alwaysAsk wymaga risk {ToolManifest.HighestRisk} i wyklucza scope";
 
             if (settings.Preview is { } preview && (!Tools.TryGetValue(preview, out var shows) || shows is not { Risk: 0 }))
                 yield return $"narzędzie „{tool}”: preview „{preview}” musi wskazywać narzędzie tego modułu z risk 0";

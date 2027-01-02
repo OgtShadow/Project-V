@@ -29,10 +29,16 @@ internal sealed class FakeDiscord : HttpMessageHandler
     public bool OnlyBasic { get; set; }
     private JsonArray _scopes = [];
 
-    /// <summary>The user has agreed before, so the quiet question is enough.</summary>
-    public bool Agreed { get; set; }
+    /// <summary>The user has taken the access back in the settings of Discord.</summary>
+    public bool TakenBack { get; set; }
     public string Key { get; set; } = "key";
     public bool Refuses { get; set; }
+
+    /// <summary>What the others see, with the process that Discord tells.</summary>
+    public Dictionary<Shared, int?> On { get; } = [];
+    public bool Silent { get; set; }
+    public bool Ignores { get; set; }
+    public int? Shows { get; set; }
 
     public void Open() => _work = Task.Run(ServeAsync);
 
@@ -59,9 +65,19 @@ internal sealed class FakeDiscord : HttpMessageHandler
                     var arguments = asked["args"]!;
                     if (command == "AUTHENTICATE")
                         loggedIn = (string?)arguments["access_token"] == Key;
+                    Shared? changed = command is "TOGGLE_SCREENSHARE" or "SUBSCRIBE" && Is(Shared.Screen) ? Shared.Screen : command is "TOGGLE_VIDEO" or "SUBSCRIBE" && Is(Shared.Camera) ? Shared.Camera : null;
+                    bool Is(Shared shared) => command != "SUBSCRIBE" || (string?)asked["evt"] == shared.Event;
                     var answer = command == "AUTHORIZE" ? Authorize(arguments) : loggedIn ? Answer(command, arguments) : Error(4006, "Not authenticated");
                     answer["nonce"] = (string)asked["nonce"]!;
                     await WriteAsync(server, 1, answer);
+                    if (changed is null || Silent)
+                        continue;
+                    if (command != "SUBSCRIBE" && !Ignores)
+                        On[changed] = On.ContainsKey(changed) ? null : Shows ?? (int?)arguments["pid"] ?? 0;
+                    if (On.GetValueOrDefault(changed) is null)
+                        On.Remove(changed);
+                    await WriteAsync(server, 1, new JsonObject { ["cmd"] = "DISPATCH", ["evt"] = changed.Event,
+                        ["data"] = new JsonObject { ["active"] = On.ContainsKey(changed), ["pid"] = On.GetValueOrDefault(changed) } });
                 }
             }
             catch (Exception ex) when (ex is IOException or ObjectDisposedException or OperationCanceledException)
@@ -74,9 +90,8 @@ internal sealed class FakeDiscord : HttpMessageHandler
     {
         if (OnlyBasic && arguments["scopes"]!.AsArray().Count > 3)
             return Error(5000, "OAuth2 Error: invalid_scope");
-        if (Refuses || (string?)arguments["prompt"] == "none" && !Agreed)
+        if (Refuses)
             return Error(5000, "User cancelled");
-        Agreed = true;
         _scopes = arguments["scopes"]!.DeepClone().AsArray();
         return new() { ["data"] = new JsonObject { ["code"] = (string)arguments["code_challenge"]! } };
     }
@@ -142,7 +157,9 @@ internal sealed class FakeDiscord : HttpMessageHandler
         Assert.Equal("https://discord.com/api/oauth2/token", request.RequestUri!.ToString());
         var form = HttpUtility.ParseQueryString(await request.Content!.ReadAsStringAsync(cancellationToken));
         TokenRequests.Add(form.AllKeys.ToDictionary(k => k!, k => form[k]));
-        return new(HttpStatusCode.OK) { Content = new StringContent($$"""{"access_token":"{{Key}}","expires_in":604800}""") };
+        return form["grant_type"] == "refresh_token" && (TakenBack || form["refresh_token"] != "again")
+            ? new(HttpStatusCode.BadRequest) { Content = new StringContent("""{"error":"invalid_grant"}""") }
+            : new(HttpStatusCode.OK) { Content = new StringContent($$"""{"access_token":"{{Key}}","expires_in":604800,"refresh_token":"again"}""") };
     }
 
     protected override void Dispose(bool disposing)

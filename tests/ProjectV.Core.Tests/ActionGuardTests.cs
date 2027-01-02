@@ -120,6 +120,19 @@ public sealed class ActionGuardTests : IDisposable
     }
 
     [Fact]
+    public async Task Some_actions_ask_each_time_also_in_a_routine()
+    {
+        _tools.Manifest["t_delete"] = new(2, AlwaysAsk: true);
+        _user.Answers.Enqueue(Answer.Always);
+        _user.Answers.Enqueue(Answer.Once);
+
+        Assert.Equal(ActionState.Done, (await RunAsync("t_delete")).State);
+        Assert.Empty(_grants.Active());
+        Assert.Equal(ActionState.Done, (await _guard.RunAsync(new("t_delete", new Dictionary<string, object?>(), "test", InRoutine: true))).State);
+        Assert.Equal(2, _user.Questions);
+    }
+
+    [Fact]
     public async Task User_sees_what_exactly_will_be_done()
     {
         _tools.Answer = tool => Result(tool == "t_read" ? "3 pliki" : "ok");

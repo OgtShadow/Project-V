@@ -52,13 +52,23 @@ public sealed class DiscordPipe : IAsyncDisposable
         return null;
     }
 
-    public async Task<JsonNode?> CallAsync(string command, JsonObject arguments, CancellationToken cancellationToken)
+    /// <summary>The newest event of each kind. They come between the answers, so each call reads those from before it.</summary>
+    public Dictionary<string, JsonNode> Events { get; } = [];
+    public HashSet<string> Subscribed { get; } = [];
+
+    /// <param name="about">Name of the event, only for subscribing.</param>
+    public async Task<JsonNode?> CallAsync(string command, JsonObject arguments, CancellationToken cancellationToken, string? about = null)
     {
         var nonce = Guid.NewGuid().ToString();
-        await WriteAsync(Frame, new JsonObject { ["cmd"] = command, ["args"] = arguments, ["nonce"] = nonce }, cancellationToken);
+        var request = new JsonObject { ["cmd"] = command, ["args"] = arguments, ["nonce"] = nonce };
+        if (about is not null)
+            request["evt"] = about;
+        await WriteAsync(Frame, request, cancellationToken);
         while (true)
         {
             var answer = await ReadAsync(cancellationToken);
+            if ((string?)answer["cmd"] == "DISPATCH" && (string?)answer["evt"] is { } name && answer["data"] is { } data)
+                Events[name] = data;
             if ((string?)answer["nonce"] != nonce)
                 continue; // an answer that nobody waits for any more
             return (string?)answer["evt"] == "ERROR"

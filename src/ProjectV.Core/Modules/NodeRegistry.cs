@@ -280,7 +280,7 @@ public sealed class AllTools(ModuleRegistry local, NodeRegistry nodes, RoutineSt
     {
         var routine = routines.Named(name) ?? throw new ModuleException($"nie ma rutyny „{name}”");
         var steps = RoutineStore.Fill(routine, with, skip).Routine.Steps;
-        var text = string.Join('\n', steps.Select((s, i) => $"{i + 1}. {RoutineBook.TitleOf(this, s)}{(skip.Contains(i + 1) ? " (pomijam)" : s.AlwaysAsk ? " (zapytam osobno)" : "")}"));
+        var text = string.Join('\n', steps.Select((s, i) => $"{i + 1}. {RoutineBook.TitleOf(this, s)}{(skip.Contains(i + 1) ? " (pomijam)" : s.AlwaysAsk || Find(s.Tool)?.AlwaysAsk == true ? " (zapytam osobno)" : "")}"));
         return new() { Content = [new TextContentBlock { Text = text }] };
     }
 }
