@@ -165,6 +165,7 @@ public sealed class ChatTests : IAsyncLifetime
     {
         ModelSays("Jeden.");
         ModelSays("Dwa.");
+        ModelSays("Dwa."); // the plan for a command whose turn has just come may take one
         using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
         using var assistant = new Assistant(chat);
         assistant.Send("pierwsze");
@@ -177,7 +178,7 @@ public sealed class ChatTests : IAsyncLifetime
         Assert.Equal(["> pierwsze", "Jeden.", "> drugie", "Dwa."], Lines(view));
         Assert.Equal(AssistantStatus.Ready, view.Status);
         Assert.Empty(view.Queue!.Commands);
-        Assert.Contains("pierwsze", _requests.Last()["messages"]!.AsArray().Select(m => m!["content"]!.ToString()));
+        Assert.Contains(_requests, r => r["messages"]!.AsArray().Select(m => m!["content"]!.ToString()).Intersect(["pierwsze", "drugie"]).Count() == 2);
     }
 
     [Fact]
