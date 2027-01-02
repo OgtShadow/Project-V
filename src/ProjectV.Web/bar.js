@@ -1,5 +1,5 @@
 import { send, receive, ask, askStar, logo, reducedMotion } from './elements.js';
-import { asking, describe } from './asking.js';
+import { asking, describe, presses } from './asking.js';
 import { typing } from './typing.js';
 
 const [bar, logoButton, text, ruler, dust] = ['bar', 'logo', 'text', 'ruler', 'dust'].map(id => document.getElementById(id));
@@ -9,23 +9,27 @@ logoButton.after(star);
 
 const typist = typing(text, () => {});
 const consent = asking(text);
+const enter = presses();
 const invitation = text.placeholder;
 
 // The question stands where the invitation does, so the first letter of a command hides it.
 function showQuestion() {
   bar.classList.toggle('asking', !!consent.question);
-  text.placeholder = consent.question ? describe(consent.question) : invitation;
+  text.placeholder = consent.question ? describe(consent.question, s => widthFor(s) <= room()) : invitation;
   typist.update();
   fit();
 }
 
 // The widest bar leaves a place for the dust on the right.
+const room = () => innerWidth - 2 * bar.offsetLeft - fade * 1.2;
+function widthFor(shown) {
+  ruler.textContent = shown;
+  return bar.offsetWidth - text.offsetWidth + ruler.offsetWidth + 8;
+}
 function fit() {
-  const room = innerWidth - 2 * bar.offsetLeft - fade * 1.2;
-  ruler.textContent = text.value + typist.rest || text.placeholder;
-  const wanted = bar.offsetWidth - text.offsetWidth + ruler.offsetWidth + 8;
-  bar.style.width = `${Math.min(wanted, room)}px`;
-  bar.classList.toggle('full', wanted > room);
+  const wanted = widthFor(text.value + typist.rest || text.placeholder);
+  bar.style.width = `${Math.min(wanted, room())}px`;
+  bar.classList.toggle('full', wanted > room());
 }
 
 // --- Dust. Every grain leaves the fading edge on its own, drifts to the right and dies out.
@@ -108,9 +112,10 @@ bar.addEventListener('submit', event => {
   fit();
   send('hide');
 });
+addEventListener('keyup', event => { if (event.key === 'Enter') enter.release(); });
 addEventListener('keydown', event => {
   if (event.key === 'Escape') send('hide');
-  if (event.key === 'Enter' && event.repeat) event.preventDefault(); // a key held since another program agrees to nothing
+  if (event.key === 'Enter' && !enter.press()) event.preventDefault(); // a key held since another program agrees to nothing
   // The field has its own handler, which comes first.
   if (['Tab', 'ArrowUp', 'ArrowDown'].includes(event.key)) fit();
 });
@@ -137,10 +142,11 @@ async function learn() {
 }
 
 receive({
-  show() {
+  show({ held }) {
     const style = getComputedStyle(document.documentElement);
     colors = { star: style.getPropertyValue('--color-star'), accent: style.getPropertyValue('--color-accent') };
     visible = true;
+    enter.open(!!held);
     consent.open();
     showQuestion();
     learn();

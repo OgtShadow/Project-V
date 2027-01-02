@@ -33,7 +33,7 @@ internal sealed class QuickBar : WebWindow
         Show();
         Activate();
         FocusPage();
-        Send(new { kind = "show" });
+        Send(new { kind = "show", held = GetAsyncKeyState(0x0D) < 0 }); // Enter
     }
 
     /// <summary>Enter in the empty bar agrees to this question. Null when nothing waits.</summary>
@@ -75,6 +75,9 @@ internal sealed class QuickBar : WebWindow
         Location = new Point(area.Left + area.Width / 8, area.Top + area.Height / 4);
         Size = new Size(area.Width * 3 / 4, Scaled(86));
     }
+
+    [DllImport("user32.dll")]
+    private static extern short GetAsyncKeyState(int key);
 
     [DllImport("user32.dll")]
     private static extern bool RegisterHotKey(nint window, int id, uint modifiers, uint key);
