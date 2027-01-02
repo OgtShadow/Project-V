@@ -135,6 +135,10 @@ public sealed class BackupTests : IAsyncLifetime
         Assert.Equal(Enumerable.Range(0, 7).Select(i => new DateTime(2027, 1, 10, 12, 0, 0).AddDays(-i)), state.Copies.Select(c => c.At));
         Assert.Equal(8, Directory.GetFiles(Copies).Length);
         Assert.False(state.Cloud);
+
+        // The copy from before comes as the eighth, and the oldest one is still there to be restored.
+        Assert.Null(await _backups.RestoreAsync(state.Copies[^1].Name, default));
+        Assert.Equal(8, _backups.State.Copies.Count);
     }
 
     [Fact]

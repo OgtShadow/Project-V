@@ -30,7 +30,7 @@ var thread = new Thread(() =>
 
     using var chat = new CoreChat(core, token);
     using var assistant = new Assistant(chat) { CoreStarting = () => HelpPrograms.DockerStarting };
-    var backups = new Backups(chat, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ProjectV", "backup.json"), TimeProvider.System);
+    var backups = new Backups(chat, Path.Combine(Installation.DataFolder, "backup.json"), TimeProvider.System);
     using var app = new DesktopApp(assistant, backups);
     app.Failed += ex =>
     {

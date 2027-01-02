@@ -48,14 +48,16 @@ public sealed partial class Backups(CoreChat core, string settingsFile, TimeProv
     }
 
     /// <returns>Null after success, otherwise the reason.</returns>
-    public async Task<string?> SaveAsync(CancellationToken cancellationToken)
+    public Task<string?> SaveAsync(CancellationToken cancellationToken) => SaveAsync(prune: true, cancellationToken);
+
+    private async Task<string?> SaveAsync(bool prune, CancellationToken cancellationToken)
     {
         await _turn.WaitAsync(cancellationToken);
         try
         {
             if (Read().Folder is not { } folder)
                 return "nie ma wybranego folderu";
-            var problem = await SaveToAsync(folder, cancellationToken);
+            var problem = await SaveToAsync(folder, prune, cancellationToken);
             Write(new(folder, problem));
             return problem;
         }
@@ -73,7 +75,7 @@ public sealed partial class Backups(CoreChat core, string settingsFile, TimeProv
         // Only a file from the list, and not any path that the page would give.
         if (state.Copies.All(c => c.Name != name))
             return "nie ma już tej kopii";
-        if (await SaveAsync(cancellationToken) is { } unsaved)
+        if (await SaveAsync(prune: false, cancellationToken) is { } unsaved) // or it could delete the very copy to restore
             return $"najpierw miała powstać kopia obecnego stanu, ale {unsaved}";
         try
         {
@@ -86,7 +88,7 @@ public sealed partial class Backups(CoreChat core, string settingsFile, TimeProv
         }
     }
 
-    private async Task<string?> SaveToAsync(string folder, CancellationToken cancellationToken)
+    private async Task<string?> SaveToAsync(string folder, bool prune, CancellationToken cancellationToken)
     {
         string? draft = null;
         try
@@ -106,7 +108,7 @@ public sealed partial class Backups(CoreChat core, string settingsFile, TimeProv
 
             File.Move(draft, target, overwrite: true);
             // The oldest goes only after a new one is safe. Other files in this folder are not touched.
-            foreach (var old in Copies(folder).Skip(Kept))
+            foreach (var old in Copies(folder).Skip(prune ? Kept : int.MaxValue))
                 File.Delete(Path.Combine(folder, old.Name));
             return null;
         }
