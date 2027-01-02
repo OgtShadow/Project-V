@@ -155,6 +155,8 @@ Ustalone: pytanie przed działaniem nieodwracalnym to uprawnienie, które użytk
 | 1 | odwracalne | od razu, z wpisem w dzienniku cofania | ścisz muzykę, otwórz program |
 | 2 | nieodwracalne lub masowe | pytanie, chyba że jest stała zgoda | zamknij program, uporządkuj 84 pliki |
 
+Po odmowie odpowiada sam rdzeń, np. „Nic nie robię, bo nie było zgody: …”, i wymienia to, co mimo odmowy zrobił. Model w takiej chwili potrafił napisać „Zamknęłam Paint.” albo jeszcze raz poprosić o zgodę słowami. Jego tekst zostaje tylko wtedy, gdy to samo polecenie coś odczytało albo się nie udało, a rdzeń dopisuje pod nim, czego nie zrobiono.
+
 Przy pytaniu są trzy odpowiedzi: **tak, tym razem**, **tak, zawsze dla tego zadania** i **nie**. Stała zgoda:
 
 - dotyczy konkretnego zadania: narzędzia z zakresem (np. `files_apply_plan` tylko w folderze Pobrane) albo całej rutyny;

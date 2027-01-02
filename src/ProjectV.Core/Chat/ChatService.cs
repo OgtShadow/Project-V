@@ -50,6 +50,11 @@ public sealed class ChatService : IDisposable
         public Channel<ChatReply> Replies { get; } = Channel.CreateUnbounded<ChatReply>();
         public CancellationTokenSource Stop { get; } = CancellationTokenSource.CreateLinkedTokenSource(stopping);
         public List<string> Done { get; } = [];
+        public List<string> Declined { get; } = [];
+
+        /// <summary>Set when a tool has read something or failed, so only the model can say what came out of it.</summary>
+        public bool Told { get; set; }
+
         public List<Approval> Approvals { get; init; } = [];
         public string Group { get; } = Guid.CreateVersion7().ToString();
         public string? Asked { get; set; }
@@ -411,8 +416,22 @@ public sealed class ChatService : IDisposable
             _log.LogWarning("Model nie odpowiedział, więc wystarczą słowa polecenia: {Reason}", ex.Message);
             return (await RunPhraseAsync(exchange, message, guessed, orModel: false))!;
         }
+        if (exchange.Declined.Count > 0)
+        {
+            text = AfterRefusal(exchange, text);
+            answer = [.. answer.SkipLast(1), new(ChatRole.Assistant, text)];
+        }
         Remember(exchange, text, [said, .. answer]);
         return text;
+    }
+
+    /// <summary>After a refusal the model sometimes said "Zamknęłam Paint." or asked for the consent in words, so V says what happened by itself.</summary>
+    private static string AfterRefusal(Exchange exchange, string text)
+    {
+        var declined = string.Join(", ", exchange.Declined.Distinct());
+        return exchange.Told ? $"{text}\nBez zgody, więc nie zrobione: {declined}."
+            : exchange.Done.Count == 0 ? $"Nic nie robię, bo nie było zgody: {declined}."
+            : $"Zrobione: {string.Join(", ", exchange.Done)}.\nBez zgody, więc nie zrobione: {declined}.";
     }
 
     /// <returns>Null when it failed and the model should try.</returns>
@@ -648,6 +667,10 @@ public sealed class ChatService : IDisposable
 
         if (outcome.State == ActionState.Done && tool != RoutineStore.Tool && _tools.Find(tool)?.Risk > 0)
             exchange.Done.Add(title);
+        else if (outcome.State == ActionState.Declined)
+            exchange.Declined.Add(title);
+        else if (tool != RoutineStore.Tool)
+            exchange.Told = true;
         return outcome;
 
         void Ask(ActionEntry action)

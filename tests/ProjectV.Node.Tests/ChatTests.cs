@@ -465,9 +465,9 @@ public sealed class ChatTests : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData("t", "Cleared: żart.")]
-    [InlineData("n", "Not done")]
-    public async Task User_decides_about_an_irreversible_action(string answer, string result)
+    [InlineData("t", "Cleared: żart.", "Koniec.")]
+    [InlineData("n", "Not done", "Nic nie robię, bo nie było zgody: sample_clear")]
+    public async Task User_decides_about_an_irreversible_action(string answer, string result, string reply)
     {
         ModelCalls("sample_clear", new() { ["reason"] = "żart" });
         ModelSays("Koniec.");
@@ -475,7 +475,7 @@ public sealed class ChatTests : IAsyncLifetime
         var output = await TypeAsync("wyczyść", "co?", answer);
 
         Assert.Contains("""V chce wykonać: sample_clear {"reason":"żart"}""", output);
-        Assert.Contains("Koniec.", output);
+        Assert.Contains(reply, output);
         Assert.Contains(result, LastToolResult());
     }
 
@@ -528,7 +528,7 @@ public sealed class ChatTests : IAsyncLifetime
         Assert.Equal(409, (int)(await http.PostAsJsonAsync("/chat", new ChatRequest("i co?"))).StatusCode);
 
         await http.PostAsJsonAsync($"/actions/{reply.Question!.ActionId}/decision", new { answer = "no" });
-        Assert.Equal("Koniec.", (await http.GetFromJsonAsync<ChatReply>("/chat"))!.Text);
+        Assert.Equal("""Nic nie robię, bo nie było zgody: sample_clear {"reason":"a"}.""", (await http.GetFromJsonAsync<ChatReply>("/chat"))!.Text);
         Assert.Equal(204, (int)(await http.GetAsync("/chat")).StatusCode);
     }
 
@@ -730,22 +730,27 @@ public sealed class ChatTests : IAsyncLifetime
     {
         ModelCalls("sample_set", new() { ["value"] = "a" });
         ModelCalls("sample_clear", new() { ["reason"] = "porządki" });
-        ModelSays("Nie było zgody.");
+        ModelSays("Usunęłam."); // not true, so V answers by itself
         ModelSays("Cześć.");
         using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
         var asked = await chat.SendAsync("ustaw a i usuń", default);
         await chat.AnswerAsync(asked.Question!.ActionId, ConsentAnswer.No, default);
-        Assert.Equal("Nie było zgody.", (await chat.NextAsync(default)).Text);
+        const string reply = """
+            Zrobione: sample_set {"value":"a"}.
+            Bez zgody, więc nie zrobione: sample_clear {"reason":"porządki"}.
+            """;
+        Assert.Equal(reply, (await chat.NextAsync(default)).Text, ignoreLineEndingDifferences: true);
 
         await chat.SendAsync("spróbuj jeszcze raz", default);
 
         var memory = _requests.Last()["messages"]!.AsArray().Select(m => m!["content"]?.ToString() ?? "").ToList();
-        Assert.DoesNotContain("Nie było zgody.", memory);
+        Assert.DoesNotContain(reply, memory);
+        Assert.DoesNotContain("Usunęłam.", memory);
         var note = Assert.Single(memory, m => m.StartsWith("[Note about"));
         Assert.Contains("""sample_set {"value":"a"}: Stored a.""", note);
         Assert.Contains("cancelled by the user", note);
         Assert.Equal("spróbuj jeszcze raz", memory[^1]);
-        Assert.Contains("Nie było zgody.", (await chat.MessagesAsync(null, null, default)).Select(m => m.Text)); // the user still sees it
+        Assert.Contains((await chat.MessagesAsync(null, null, default)), m => m.Text.Contains("Bez zgody, więc nie zrobione")); // the user still sees it
     }
 
     [Fact]
