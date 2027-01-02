@@ -79,7 +79,7 @@ public sealed class ChatTests : IAsyncLifetime
 
     private async Task StartCoreAsync()
     {
-        _core = CoreApp.Build(new(Token, Path.Combine(_folder, "data"), new Uri(_ollama.Urls.First()), "m", false, 32768, "http://127.0.0.1:0"), _modules);
+        _core = CoreApp.Build(new(Token, Path.Combine(_folder, "data"), new Uri(_ollama.Urls.First()), "m", false, 32768, "http://127.0.0.1:0") { Lean = LeanModel.Read("lean@7") }, _modules);
         await _core.StartAsync();
     }
 
@@ -1161,7 +1161,7 @@ public sealed class ChatTests : IAsyncLifetime
 
         Assert.StartsWith("Gra? Napisz całe polecenie", (await chat.SendAsync("tryb gry", default)).Text);
         var text = (await chat.SendAsync("sprzątamy Heroes III bez 2", default)).Text!; // its own phrase
-        Assert.Contains("sample_set {\"value\":\"Heroes III\"}, Zwolnienie karty: Heroes III", text);
+        Assert.Contains("sample_set {\"value\":\"Heroes III\"}, Tryb karty: Heroes III", text);
         Assert.DoesNotContain("sample_remember", text);
         Assert.Equal("do zamknięcia programu Heroes III", (string?)(await http.GetFromJsonAsync<JsonObject>("/card"))!["held"]);
         await chat.SendAsync("koniec grania", default);
@@ -1295,13 +1295,53 @@ public sealed class ChatTests : IAsyncLifetime
         ModelSays("Karta jest wolna, aż zamkniesz grę.");
         Assert.Equal("Karta jest wolna, aż zamkniesz grę.", (await chat.SendAsync("zwolnij kartę, aż zamknę grę", default)).Text); // no question in the middle
         Assert.Equal("do zamknięcia programu gra", await HeldAsync());
-        Assert.Contains("Cofnięte: Zwolnienie karty: gra", (await chat.SendAsync("cofnij", default)).Text);
+        Assert.Contains("Cofnięte: Tryb karty: gra", (await chat.SendAsync("cofnij", default)).Text);
         Assert.Null(await HeldAsync());
 
         await chat.SendAsync("zwolnij kartę na godzinę", default);
-        Assert.Contains("V może znów używać karty", (await chat.SendAsync("koniec grania", default)).Text);
+        Assert.Contains("V może znów używać całej karty", (await chat.SendAsync("koniec grania", default)).Text);
         Assert.Equal(404, (int)(await http.DeleteAsync("/card/hold")).StatusCode);
         Assert.Equal(404, (int)(await http.PostAsJsonAsync($"/tools/{CardHold.Tool}", new { })).StatusCode);
+    }
+
+    [Fact]
+    public async Task Lean_state_has_its_own_model_and_sees_only_the_end_of_the_conversation()
+    {
+        using var http = new HttpClient { BaseAddress = new Uri(_core.Urls.First()) };
+        http.DefaultRequestHeaders.Authorization = new("Bearer", Token);
+        using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
+        foreach (var number in new[] { "pierwsze", "drugie", "trzecie" })
+        {
+            ModelSays("Dobrze.");
+            await chat.SendAsync(number, default);
+        }
+        Assert.DoesNotContain("oszczędny\" of the graphics card", _requests.Last().ToJsonString(new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }).Replace("\\\"", "\""));
+
+        Assert.StartsWith("Tryb oszczędny do zamknięcia programu gra", (await chat.SendAsync("tryb oszczędny do zamknięcia gra", default)).Text);
+        ModelSays("Jestem.");
+        Assert.Equal("Jestem.", (await chat.SendAsync("jesteś?", default)).Text); // no question, the model still works
+        var request = _requests.Last();
+        Assert.Equal(("lean", 8192, 7), ((string?)request["model"], (int)request["options"]!["num_ctx"]!, (int)request["options"]!["num_gpu"]!));
+        var said = request["messages"]!.AsArray().Where(m => (string?)m!["role"] == "user").Select(m => (string?)m!["content"]).ToList();
+        Assert.Equal(["trzecie", "tryb oszczędny do zamknięcia gra", "jesteś?"], said);
+        Assert.Contains("do zamknięcia programu gra", (string?)request["messages"]![0]!["content"]);
+        Assert.Contains("całą rozmowę", (await chat.SendAsync("/streść", default)).Text);
+        var card = (await http.GetFromJsonAsync<JsonObject>("/card"))!;
+        Assert.Equal(("lean", "do zamknięcia programu gra"), ((string?)card["mode"], (string?)card["held"]));
+
+        Assert.StartsWith("Tryb pełny", (await chat.SendAsync("pełny tryb", default)).Text);
+        ModelSays("Dobrze.");
+        await chat.SendAsync("a teraz?", default);
+        Assert.Equal("m", (string?)_requests.Last()["model"]);
+        Assert.Contains("pierwsze", _requests.Last().ToJsonString());
+
+        // The last choice for the program counts when nobody names the state.
+        ModelCalls(CardHold.Tool, new() { ["until"] = "gra" });
+        ModelSays("Zostawiam miejsce dla gry.");
+        await chat.SendAsync("gram w grę", default);
+        Assert.Equal("lean", (string?)(await http.GetFromJsonAsync<JsonObject>("/card"))!["mode"]);
+        Assert.Equal(200, (int)(await http.PostAsync("/card/lean", null)).StatusCode);
+        Assert.Equal("do zamknięcia programu gra", (string?)(await http.GetFromJsonAsync<JsonObject>("/card"))!["held"]);
     }
 
     [Fact]

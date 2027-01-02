@@ -22,6 +22,7 @@ using ProjectV.Tests;
 // Compares models on the same Polish commands. The tools are described by the real modules, but never run.
 //   dotnet run --project tests/commands -- 5 gemma4:12b other-model
 //   dotnet run --project tests/commands -- 5 gemma4:12b@20                             only 20 layers on the graphics card
+//   OLLAMA_CONTEXT=8192 dotnet run --project tests/commands -- 5 gemma4:12b@20:lean    the same with the short memory of the lean state
 //   dotnet run --project tests/commands -- 5 gemma4:12b --only "jeszcze raz|steam"     commands that match
 
 Console.OutputEncoding = Encoding.UTF8;
@@ -85,7 +86,7 @@ return 0;
 static async Task ReleaseAsync(Uri ollama, IEnumerable<string> models)
 {
     using var http = new HttpClient { BaseAddress = ollama };
-    var names = models.Select(m => m.Split('@')[0]).ToHashSet();
+    var names = models.Select(m => LeanModel.Read(m.Replace(":lean", "")).Model).ToHashSet();
     for (var i = 0; i < 30; i++)
     {
         var loaded = (await http.GetFromJsonAsync<JsonElement>("/api/ps")).GetProperty("models").EnumerateArray()
@@ -160,6 +161,7 @@ internal sealed class ScriptedTools(ModuleRegistry[] modules, Dictionary<string,
 /// <summary>The real chat and guard with a database of its own.</summary>
 internal sealed class Tester : IDisposable
 {
+    private const string Lean = ":lean";
     private readonly string _folder = Directory.CreateTempSubdirectory("projectv-commands-").FullName;
     private readonly ScriptedTools _tools;
     private readonly ActionJournal _journal;
@@ -177,10 +179,15 @@ internal sealed class Tester : IDisposable
         _journal = new ActionJournal(database, TimeProvider.System);
         var guard = new ActionGuard(tools, questions, grants, _journal, undo);
         _actions = new WaitingActions(guard, questions, lifetime);
-        var settings = CoreSettings.FromEnvironment() with { DataFolder = _folder, OllamaUrl = ollama, Model = model.Split('@')[0], GpuLayers = model.Split('@') is [_, var layers] ? int.Parse(layers) : null, Think = false };
+        var lean = model.EndsWith(Lean, StringComparison.Ordinal);
+        var measured = LeanModel.Read(lean ? model[..^Lean.Length] : model);
+        var settings = CoreSettings.FromEnvironment() with { DataFolder = _folder, OllamaUrl = ollama, Model = measured.Model, GpuLayers = measured.GpuLayers, Think = false };
+        settings = settings with { Lean = measured with { Context = settings.Context } };
         var messages = new MessageStore(database, TimeProvider.System);
         _card = new GraphicsCard(settings);
-        var hold = new CardHold(TimeProvider.System);
+        var hold = new CardHold(TimeProvider.System, database);
+        if (lean)
+            hold.Start(CardMode.Lean, null, null);
         var routines = _routines = new RoutineStore(database);
         _chat = new ChatService(
             settings, tools, _actions,

@@ -192,7 +192,23 @@ Zbudowane w zadaniu 3.5. „Zwolnij kartę” usuwa model z pamięci karty raz, 
 - **Koniec.** Rezerwację kończą: warunek, „koniec grania”, „cofnij” albo przycisk w Ustawieniach. Model wczytuje się dopiero przy następnym poleceniu. Restart rdzenia też ją kończy.
 - **Zamknięcie programu** sprawdza moduł, który ma w `module.json` pole `running`. Rdzeń pyta go co 15 s i kończy po trzech odpowiedziach „nie działa” z rzędu, bo program startowy potrafi zniknąć na chwilę przed grą. Na pierwsze uruchomienie czeka do 10 minut.
 - **Gry.** Moduł `apps` porównuje tylko nazwy działających procesów z nazwą z menu Start. Nie zagląda do pamięci gry. **Otwarte:** League of Legends między meczami ma tylko klienta o innej nazwie, więc rezerwacja może się wtedy skończyć. Sprawdzi to próba na komputerze.
-- `card_release` to narzędzie rdzenia, a nie modułu, bo żaden moduł nie decyduje o modelu. Może być krokiem rutyny.
+- `card_mode` to narzędzie rdzenia, a nie modułu, bo żaden moduł nie decyduje o modelu. Może być krokiem rutyny.
+
+### Trzy stany karty
+
+Zbudowane w zadaniu 3.12 ([0039](decyzje/0039-trzy-stany-karty.md)). `card_mode` wybiera stan i czas, a mechanizm „aż do” jest ten sam co wyżej.
+
+| Stan | Model | Kontekst |
+|---|---|---|
+| pełny | `OLLAMA_MODEL` w całości na karcie | `OLLAMA_CONTEXT`, cała rozmowa ze streszczeniem |
+| oszczędny | `OLLAMA_LEAN`, np. `gemma4:12b@20`, czyli 20 warstw na karcie, a reszta na procesorze | 8192 tokeny: narzędzia, krótkie fakty i dwie ostatnie wymiany, bez streszczenia |
+| bez modelu | nie ma go w pamięci karty | działają gotowe zdania, komendy i rutyny |
+
+- **Wybór.** Opis narzędzia tłumaczy modelowi wszystkie trzy stany, a w stanie oszczędnym model wie też, że jest włączony i do kiedy. Zdania „tryb oszczędny”, „pełny tryb” i „zwolnij kartę” działają bez modelu. W Ustawieniach są przyciski.
+- **Stan dla gry.** V zapisuje ostatni wybór dla każdego programu. Gdy polecenie albo rutyna podaje tylko grę, obowiązuje ten wybór, a za pierwszym razem stan „bez modelu”.
+- **Zmiana w trakcie** zachowuje koniec: „tryb oszczędny” przy karcie wolnej do zamknięcia Factorio trwa do zamknięcia Factorio. Bez podanego czasu stan oszczędny trwa do odwołania albo do restartu rdzenia.
+- **Rozmowa** zapisuje się w całości, więc po powrocie do stanu pełnego V znów ją pamięta. W stanie oszczędnym nie jest streszczana.
+- Zmiana stanu usuwa model z pamięci karty po odpowiedzi, a następne polecenie wczytuje właściwy. Pierwsza odpowiedź po zmianie trwa więc dłużej.
 
 ### Podpowiedzi
 
@@ -601,8 +617,9 @@ Jedna kolekcja leży w `tests/bruno/`. Otwiera się ją w aplikacji Bruno, a te 
 | `PUT /modules/{nazwa}` (etap 3) | `{ "on": false }` wyłącza moduł, `true` go włącza; `GET /modules` podaje stan w polu `on` |
 | `GET /facts`, `DELETE /facts/{moduł}/{id}` (etap 3) | co V pamięta o użytkowniku, od najnowszego, i usunięcie jednego wpisu |
 | `GET /chat/storage`, `PUT /chat/storage` (etap 2) | miejsce zajęte przez rozmowę i limit w bajtach, od 50 MB do 100 GB |
-| `GET /card`, `POST /card/release` (etap 2) | czy model zajmuje kartę graficzną i jej zwolnienie; `held` mówi, do kiedy karta ma być wolna (etap 3) |
-| `DELETE /card/hold` (etap 3) | kończy rezerwację karty |
+| `GET /card`, `POST /card/release` (etap 2) | czy model zajmuje kartę graficzną i jej zwolnienie; `held` mówi, do kiedy trwa stan karty, a `mode`, który to stan: `full`, `lean` lub `off` (etap 3) |
+| `POST /card/lean` (etap 3) | włącza stan oszczędny; trwający czas zostaje |
+| `DELETE /card/hold` (etap 3) | wraca do stanu pełnego |
 | `GET /hints` i `PUT /hints` (etap 3) | czy V sam coś proponuje |
 | `GET /notices` (etap 2) | powiadomienia, których użytkownik jeszcze nie zamknął |
 | `POST /notices/{id}/seen` (etap 2) | oznacza powiadomienie jako zamknięte |

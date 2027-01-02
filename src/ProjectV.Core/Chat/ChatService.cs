@@ -22,6 +22,7 @@ public sealed class ChatService : IDisposable
     private const int MaxToolRounds = 10;
     private const int MaxAnswerTokens = 1024; // a model that repeats itself would never stop, and everyone else waits for it
     private const double SummarizeAbove = 0.8; // part of the context
+    private const int LeanTurns = 2; // what the model sees of the conversation in the lean state
     private const int KeptTurns = 4; // the newest ones stay word for word, so that "zrób to jeszcze raz" still works
 
     private const string Instructions = """
@@ -181,8 +182,7 @@ public sealed class ChatService : IDisposable
         }
 
         var options = Options();
-        if (_tools.SwitchedOff().ToList() is { Count: > 0 } off)
-            options.Instructions = $"The user has switched off these modules in Ustawienia, so their tools are missing: {string.Join("; ", off)}. When a request needs one of them, say that it is switched off in Ustawienia.";
+        options.Instructions = Situation();
         options.Tools = [.. Tools().Select(t => new ModuleFunction(t, RunAsync))];
         var said = new ChatMessage(ChatRole.User, message);
         var response = await _agent.RunAsync([.. await MemoryAsync(message, cancellationToken), said], options: new ChatClientAgentRunOptions(options), cancellationToken: cancellationToken);
@@ -322,7 +322,9 @@ public sealed class ChatService : IDisposable
         {
             // Ollama answered, so the address is right. The usual reason is a model that is not installed or does not support tools.
             _log.LogWarning("Ollama odrzuciła zapytanie: {Reason}", ex.Message);
-            reply = Unavailable($"Ollama działa, ale nie może użyć modelu {_settings.Model}. Sprawdź nazwę w „ollama list” i OLLAMA_MODEL w pliku .env.");
+            reply = Unavailable(_hold.Mode == CardMode.Lean
+                ? $"Ollama działa, ale nie może użyć modelu {_settings.Lean.Model} z trybu oszczędnego. Sprawdź nazwę w „ollama list” i OLLAMA_LEAN w pliku .env. Pełny model wraca po „koniec grania”."
+                : $"Ollama działa, ale nie może użyć modelu {_settings.Model}. Sprawdź nazwę w „ollama list” i OLLAMA_MODEL w pliku .env.");
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or OllamaException)
         {
@@ -338,7 +340,7 @@ public sealed class ChatService : IDisposable
 
         if (exchange.ReleasesCard)
             await _card.ReleaseAsync(_stopping);
-        else if (_hold.Reason is null && _messages.Remembered().Tokens > _settings.Context * SummarizeAbove)
+        else if (_hold.Mode == CardMode.Full && _messages.Remembered().Tokens > _settings.Context * SummarizeAbove)
             _tidying = Task.Run(SummarizeQuietlyAsync, CancellationToken.None);
 
         // Together, so that the next message cannot begin in between and get the end of this one.
@@ -376,6 +378,9 @@ public sealed class ChatService : IDisposable
 
             case BasicCommands.Summarize or "/stresc" when _hold.Reason is { } until:
                 return $"Do tego potrzebuję modelu, a karta ma być wolna {until}. Wcześniej kończy to „koniec grania”.";
+
+            case BasicCommands.Summarize or "/stresc" when _hold.Mode == CardMode.Lean:
+                return $"Do tego V musi widzieć całą rozmowę, a działa w trybie oszczędnym {_hold.Until}. Wcześniej kończy to „koniec grania”.";
 
             case BasicCommands.Summarize or "/stresc":
                 await _tidying.WaitAsync(exchange.Stop.Token);
@@ -492,9 +497,10 @@ public sealed class ChatService : IDisposable
     {
         var facts = (await _facts.FactsAsync(cancellationToken)).Where(m => m.Facts.Count > 0).ToList();
         var memory = _messages.Remembered();
-        IEnumerable<ChatMessage> note = memory.Summary is null ? [] :
+        var lean = _hold.Mode == CardMode.Lean;
+        IEnumerable<ChatMessage> note = memory.Summary is null || lean ? [] :
             [new(ChatRole.User, $"[Your note about our earlier conversation]\n{memory.Summary}"), new(ChatRole.Assistant, "OK.")];
-        return (facts.Count == 0 ? [] : Known(facts)).Concat(note).Concat(memory.Turns.Where(t => !IsRepeated(t.Messages, message)).SelectMany(t => WithoutRefusal(WithoutForeign(t.Messages))));
+        return (facts.Count == 0 ? [] : Known(facts)).Concat(note).Concat(memory.Turns.TakeLast(lean ? LeanTurns : int.MaxValue).Where(t => !IsRepeated(t.Messages, message)).SelectMany(t => WithoutRefusal(WithoutForeign(t.Messages))));
     }
 
     /// <summary>
@@ -596,10 +602,24 @@ public sealed class ChatService : IDisposable
     {
         var options = new ChatOptions { MaxOutputTokens = MaxAnswerTokens };
         options.AddOllamaOption(OllamaOption.Think, _settings.Think);
-        options.AddOllamaOption(OllamaOption.NumCtx, _settings.Context); // without it every model has its own, often small, limit
-        if (_settings.GpuLayers is { } layers)
+        var lean = _hold.Mode == CardMode.Lean;
+        if (lean)
+            options.ModelId = _settings.Lean.Model;
+        options.AddOllamaOption(OllamaOption.NumCtx, lean ? _settings.Lean.Context : _settings.Context); // without it every model has its own, often small, limit
+        if ((lean ? _settings.Lean.GpuLayers : _settings.GpuLayers) is { } layers)
             options.AddOllamaOption(OllamaOption.NumGpu, layers);
         return options;
+    }
+
+    /// <summary>What the model has to know besides its instructions.</summary>
+    private string? Situation()
+    {
+        var parts = new List<string>();
+        if (_tools.SwitchedOff().ToList() is { Count: > 0 } off)
+            parts.Add($"The user has switched off these modules in Ustawienia, so their tools are missing: {string.Join("; ", off)}. When a request needs one of them, say that it is switched off in Ustawienia.");
+        if (_hold.Mode == CardMode.Lean)
+            parts.Add($"You work in the state \"oszczędny\" of the graphics card {_hold.Until}, so you see only the end of the conversation. When the user means something from before it, say so and ask for the missing part.");
+        return parts.Count == 0 ? null : string.Join('\n', parts);
     }
 
     /// <summary>An answer cut by the limit may be wrong in any part, so nothing it asks for is done.</summary>
@@ -761,8 +781,7 @@ public sealed class ChatService : IDisposable
         _asking.Value = exchange;
         exchange.Used = false;
         var options = Options();
-        if (_tools.SwitchedOff().ToList() is { Count: > 0 } off)
-            options.Instructions = $"The user has switched off these modules in Ustawienia, so their tools are missing: {string.Join("; ", off)}. When a request needs one of them, say that it is switched off in Ustawienia.";
+        options.Instructions = Situation();
         options.Tools = [.. Tools().Select(t => new ModuleFunction(t, (tool, arguments) => tool == RunRoutine ? RunRoutineAsync(exchange, arguments) : RunToolAsync(exchange, tool, arguments)))];
         var response = await _agent.RunAsync(messages, options: new ChatClientAgentRunOptions(options), cancellationToken: exchange.Stop.Token);
         // It happens rarely and by chance, so the same request usually works. After a tool it could do something twice.

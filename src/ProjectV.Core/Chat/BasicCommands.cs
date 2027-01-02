@@ -26,7 +26,7 @@ public sealed partial class BasicCommands(ActionGuard guard, UndoJournal undo, A
         new("/rutyny", "pokazuje rutyny; „zapisz to jako rutynę tryb pracy” zapisuje ostatnie polecenie"),
         new("/dziennik", "pokazuje ostatnie działania"),
         new("/kolejka", "pokazuje, co czeka; „/kolejka stop” wstrzymuje, „/kolejka start” wznawia"),
-        new("/karta", "zwalnia kartę graficzną; „zwolnij kartę do zamknięcia Factorio” trzyma ją wolną, a „koniec grania” to kończy"),
+        new("/karta", "zwalnia kartę graficzną; „zwolnij kartę do zamknięcia Factorio” trzyma ją wolną, „tryb oszczędny” zostawia mniejszy model, a „koniec grania” to kończy"),
     ];
 
     public static readonly string Help = string.Join(", ", All.Where(c => c.Name != Summarize).Select(c => c.Name));
@@ -85,9 +85,9 @@ public sealed partial class BasicCommands(ActionGuard guard, UndoJournal undo, A
             ["/dziennik"] => ListActions(),
             ["/kolejka"] => ListQueue(),
             ["/kolejka", "stop" or "start"] => PauseQueue(words[1] == "stop"),
-            ["/karta"] => $"{await card.ReleaseAsync(cancellationToken)}{(hold.Reason is { } until ? $" Ma być wolna {until}." : "")}",
+            ["/karta"] => $"{await card.ReleaseAsync(cancellationToken)}{(hold.Until is not { } until ? "" : hold.Mode == CardMode.Off ? $" Ma być wolna {until}." : $" V działa w trybie oszczędnym {until}.")}",
             ["koniec", "grania" or "gry"] or ["skończyłem" or "skończyłam" or "skonczylem" or "skonczylam", "grać" or "grac"] => hold.End()
-                ? "V może znów używać karty. Model wczyta się przy następnym poleceniu." : "Karta nie była zarezerwowana.",
+                ? "V może znów używać całej karty. Model wczyta się przy następnym poleceniu." : "Karta nie była zarezerwowana.",
             [['/', ..] unknown, ..] => $"Nie znam komendy {unknown}. Są: {Help}, {Summarize}.",
             _ => Plan(message),
         };

@@ -128,6 +128,7 @@ internal sealed class ChatWindow : WebWindow
         "limit" => await _assistant.AskAsync(HttpMethod.Put, "/chat/storage", new { limit = details.GetProperty("limit").GetInt64() }),
         "card" => await _assistant.AskAsync(HttpMethod.Get, "/card"),
         "release" => await _assistant.AskAsync(HttpMethod.Post, "/card/release"),
+        "lean" => await _assistant.AskAsync(HttpMethod.Post, "/card/lean"),
         "endHold" => await _assistant.AskAsync(HttpMethod.Delete, "/card/hold"),
         "helpPrograms" => new { known = HelpPrograms.Known, starting = HelpPrograms.DockerStarting },
         "startup" => Installation.Exists ? new { on = Installation.StartsWithWindows } : null,

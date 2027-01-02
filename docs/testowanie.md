@@ -109,6 +109,7 @@ Próbę 6.3 zrób dopiero, gdy plan z 6.2 wygląda dobrze. Nie dawaj tu na razie
 | 8.3 | `docker compose restart core` w drugim oknie PowerShell | V sam się łączy, a rozmowa i zgody zostają |
 | 8.4 | włącz film na pełny ekran tuż przed terminem przypomnienia | przypomnienie przychodzi dopiero po wyjściu z pełnego ekranu |
 | 8.5 | `/karta` przed grą | pamięć karty w Menedżerze zadań wyraźnie spada |
+| 8.6 | `tryb oszczędny`, potem zwykłe pytanie, a na koniec `pełny tryb` | V odpowiada wolniej, a pamięć karty jest mniejsza niż w trybie pełnym |
 
 ## Testy automatyczne
 

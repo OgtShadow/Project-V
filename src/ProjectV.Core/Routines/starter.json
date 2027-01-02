@@ -73,7 +73,7 @@
         }
       },
       {
-        "tool": "card_release",
+        "tool": "card_mode",
         "arguments": {
           "until": "{gra}"
         }

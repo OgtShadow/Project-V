@@ -1,0 +1,15 @@
+meta {
+  name: karta, tryb oszczedny
+  type: http
+  seq: 89
+}
+
+post {
+  url: {{coreUrl}}/card/lean
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}

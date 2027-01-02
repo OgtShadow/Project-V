@@ -159,7 +159,7 @@ public interface IToolCatalog : IToolSource
 }
 
 /// <summary>All tools, no matter if their module runs in the core or on the node.</summary>
-public sealed class AllTools(ModuleRegistry local, NodeRegistry nodes, RoutineStore routines, ModuleSwitch modules, CardHold card, QueueStore queue) : IToolCatalog
+public sealed class AllTools(ModuleRegistry local, NodeRegistry nodes, RoutineStore routines, ModuleSwitch modules, CardHold card, QueueStore queue, CoreSettings settings) : IToolCatalog
 {
     /// <summary>They belong to the core, so only the conversation uses them.</summary>
     public static bool IsOfCore(string tool) => tool is RoutineStore.Tool or RoutineStore.ShowTool or CardHold.Tool or CardHold.LoadTool;
@@ -187,7 +187,7 @@ public sealed class AllTools(ModuleRegistry local, NodeRegistry nodes, RoutineSt
     public IEnumerable<Tool> List() => local.Modules.SelectMany(m => m.Tools).Concat(nodes.Online ? nodes.Tools : []).Where(t => SwitchedOff(t.Name) is null).Append(CardHold.Description);
 
     public Task<CallToolResult> CallAsync(string tool, IReadOnlyDictionary<string, object?> arguments, CancellationToken cancellationToken = default) =>
-        tool == CardHold.Tool ? HoldAsync(arguments.GetValueOrDefault("until")?.ToString()?.Trim(), cancellationToken)
+        tool == CardHold.Tool ? HoldAsync(arguments.GetValueOrDefault("mode")?.ToString(), arguments.GetValueOrDefault("until")?.ToString()?.Trim(), cancellationToken)
         : tool == RoutineStore.StartTool ? Task.FromResult(Enqueue(arguments.GetValueOrDefault("name")?.ToString() ?? ""))
         : tool == RoutineStore.KeepTool ? Task.FromResult(Keep(arguments))
         : tool == CardHold.LoadTool ? Task.FromResult(EndHold())
@@ -195,16 +195,35 @@ public sealed class AllTools(ModuleRegistry local, NodeRegistry nodes, RoutineSt
         : local.Find(tool) is null ? nodes.CallAsync(tool, arguments, cancellationToken) : local.CallAsync(tool, arguments, cancellationToken);
 
     /// <summary>Only says what will be: the model itself leaves the card at the end of the message, because it may still have to answer.</summary>
-    private async Task<CallToolResult> HoldAsync(string? until, CancellationToken cancellationToken)
+    private async Task<CallToolResult> HoldAsync(string? name, string? until, CancellationToken cancellationToken)
     {
+        var asked = name is { Length: > 0 } ? CardHold.ReadMode(name) : null;
+        if (asked is null && name is { Length: > 0 })
+            return new() { Content = [new TextContentBlock { Text = $"nie ma trybu „{name}”" }], IsError = true };
+        if (asked == CardMode.Full)
+        {
+            card.End();
+            return new() { Content = [new TextContentBlock { Text = "Tryb pełny: V może znów używać całej karty. Model wczyta się przy następnym poleceniu." }] };
+        }
+
+        var mode = asked ?? (until is { Length: > 0 } ? card.ChosenFor(until) : null) ?? CardMode.Off;
         if (until is not { Length: > 0 })
-            return Undoable("Karta będzie wolna do następnego polecenia, które potrzebuje modelu.");
-        if (card.ReadTime(until) is { } moment)
-            card.Start(moment, null);
+        {
+            if (!card.Change(mode))
+            {
+                if (mode == CardMode.Off)
+                    return Undoable("Karta będzie wolna do następnego polecenia, które potrzebuje modelu.");
+                card.Start(mode, null, null);
+            }
+        }
+        else if (card.ReadTime(until) is { } moment)
+            card.Start(mode, moment, null);
         else if (await IsRunningAsync(until, cancellationToken) is { Problem: { } problem })
             return new() { Content = [new TextContentBlock { Text = problem }], IsError = true };
         else
-            card.Start(null, until);
+            card.Start(mode, null, until);
+        if (mode == CardMode.Lean)
+            return Undoable($"Tryb oszczędny {card.Until}: model zajmie ok. {settings.Lean.Size} GB karty, więc odpowiedzi będą wolniejsze, a z rozmowy V widzi tylko koniec. Wcześniej kończy to „koniec grania”.");
         return Undoable($"Karta będzie wolna {card.Reason}. Do tego czasu działają gotowe zdania i rutyny, a o wczytanie modelu zapytam. Wcześniej kończy to „koniec grania”.");
 
         // The way back needs no arguments.

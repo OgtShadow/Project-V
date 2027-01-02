@@ -169,8 +169,14 @@ public static class Endpoints
             return Results.Ok(new { messages.Limit, Used = messages.Size });
         });
 
-        // Used is null when Ollama does not answer. Held says until when the card stays free.
-        app.MapGet("/card", async (GraphicsCard card, CardHold hold, CancellationToken cancellationToken) => new { Used = await card.IsUsedAsync(cancellationToken), Held = hold.Reason });
+        // Used is null when Ollama does not answer. Held says until when the card stays in its state.
+        app.MapGet("/card", async (GraphicsCard card, CardHold hold, CoreSettings settings, CancellationToken cancellationToken) => new { Used = await card.IsUsedAsync(cancellationToken), Held = hold.Until, hold.Mode, LeanSize = settings.Lean.Size });
+        app.MapPost("/card/lean", async (GraphicsCard card, CardHold hold, CancellationToken cancellationToken) =>
+        {
+            if (!hold.Change(CardMode.Lean))
+                hold.Start(CardMode.Lean, null, null);
+            return new { Text = await card.ReleaseAsync(cancellationToken) };
+        });
         app.MapDelete("/card/hold", (CardHold hold) => hold.End() ? Results.NoContent() : Results.NotFound());
         app.MapPost("/card/release", async (GraphicsCard card, CancellationToken cancellationToken) => new { Text = await card.ReleaseAsync(cancellationToken) });
 

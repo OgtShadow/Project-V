@@ -13,7 +13,7 @@ public sealed class GraphicsCard(CoreSettings settings) : IDisposable
     {
         try
         {
-            return await FindAsync(cancellationToken);
+            return (await FindAsync(cancellationToken)).Count > 0;
         }
         catch (Exception ex) when (IsProblem(ex, cancellationToken))
         {
@@ -21,10 +21,11 @@ public sealed class GraphicsCard(CoreSettings settings) : IDisposable
         }
     }
 
-    private async Task<bool> FindAsync(CancellationToken cancellationToken)
+    /// <returns>Names of the models of V that are loaded.</returns>
+    private async Task<List<string>> FindAsync(CancellationToken cancellationToken)
     {
         var loaded = await _http.GetFromJsonAsync<JsonElement>("/api/ps", cancellationToken);
-        return loaded.GetProperty("models").EnumerateArray().Any(m => m.GetProperty("name").GetString() == settings.Model);
+        return loaded.GetProperty("models").EnumerateArray().Select(m => m.GetProperty("name").GetString()!).Where(name => name == settings.Model || name == settings.Lean.Model).ToList();
     }
 
     private static bool IsProblem(Exception ex, CancellationToken cancellationToken) =>
@@ -34,11 +35,15 @@ public sealed class GraphicsCard(CoreSettings settings) : IDisposable
     {
         try
         {
-            if (!await FindAsync(cancellationToken))
+            var loaded = await FindAsync(cancellationToken);
+            if (loaded.Count == 0)
                 return "Modelu V nie ma teraz w pamięci karty.";
 
-            using var response = await _http.PostAsJsonAsync("/api/generate", new { model = settings.Model, keep_alive = 0 }, cancellationToken);
-            response.EnsureSuccessStatusCode();
+            foreach (var model in loaded)
+            {
+                using var response = await _http.PostAsJsonAsync("/api/generate", new { model, keep_alive = 0 }, cancellationToken);
+                response.EnsureSuccessStatusCode();
+            }
             return "Karta jest wolna. Model wczyta się przy następnym poleceniu, więc ta odpowiedź potrwa dłużej.";
         }
         catch (Exception ex) when (IsProblem(ex, cancellationToken))

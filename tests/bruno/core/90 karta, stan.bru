@@ -1,0 +1,17 @@
+meta {
+  name: karta, stan
+  type: http
+  seq: 90
+}
+
+get {
+  url: {{coreUrl}}/card
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body.mode: eq lean
+  res.body.held: eq do odwołania
+}

@@ -146,19 +146,18 @@ async function loadFacts() {
 
 async function loadComputer() {
   const [card, disk] = await Promise.all([ask('card'), ask('disk')]);
-  const used = card?.used;
+  const act = what => async event => {
+    event.currentTarget.disabled = true;
+    await ask(what);
+    loadComputer();
+  };
+  const back = button('Pełny tryb', 'endHold', act('endHold')), lean = button('Tryb oszczędny', 'lean', act('lean'), { title: `Model zajmie ok. ${card?.leanSize} GB i będzie wolniejszy.` });
+  const free = button('Zwolnij kartę', 'release', act('release'), { title: 'Model wczyta się sam przy następnym poleceniu.' });
+  const used = card?.used == null ? 'Ollama nie odpowiada.' : card.used ? 'Model V zajmuje pamięć karty.' : 'Model V nie zajmuje teraz karty.';
   redraw(at('computer'),
-    card?.held && row('Karta ma być wolna', `${card.held}. Do tego czasu V pyta, zanim wczyta model.`, button('Zakończ', 'hold', async event => {
-      event.currentTarget.disabled = true;
-      await ask('endHold');
-      loadComputer();
-    })),
-    row('Karta graficzna', used == null ? 'Ollama nie odpowiada.' : used ? 'Model V zajmuje pamięć karty.' : 'Model V nie zajmuje teraz karty.',
-      used && button('Zwolnij kartę', 'card', async event => {
-        event.currentTarget.disabled = true;
-        await ask('release');
-        loadComputer();
-      }, { title: 'Przed grą. Model wczyta się sam przy następnym poleceniu.' })),
+    card?.mode === 'off' ? row('Karta ma być wolna', `${card.held}. Do tego czasu V pyta, zanim wczyta model.`, element('div', { class: 'buttons' }, lean, back))
+      : card?.mode === 'lean' ? row('Karta w trybie oszczędnym', `Trwa ${card.held}. ${used}`, element('div', { class: 'buttons' }, card.used && free, back))
+      : row('Karta graficzna', used, element('div', { class: 'buttons' }, card?.used && free, card && lean)),
     disk && row(`Dysk ${disk.name}`, `wolne ${size(disk.free)}`));
 }
 

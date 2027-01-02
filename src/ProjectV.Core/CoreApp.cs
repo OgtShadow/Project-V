@@ -23,6 +23,9 @@ namespace ProjectV.Core;
 /// <param name="Url">Address to listen on. Null leaves it to ASP.NET, as in the container.</param>
 public sealed record CoreSettings(string Token, string DataFolder, Uri OllamaUrl, string Model, bool Think, int Context, string? Url, int? GpuLayers = null)
 {
+    /// <summary>Takes less of the graphics card, e.g. during a game.</summary>
+    public LeanModel Lean { get; init; } = LeanModel.Read("gemma4:12b@20");
+
     public static CoreSettings FromEnvironment()
     {
         static string? Get(string name) => Environment.GetEnvironmentVariable(name) is { Length: > 0 } value ? value : null;
@@ -36,8 +39,23 @@ public sealed record CoreSettings(string Token, string DataFolder, Uri OllamaUrl
             int.TryParse(Get("OLLAMA_CONTEXT") ?? "32768", out var context) && context > 0
                 ? context
                 : throw new InvalidOperationException("OLLAMA_CONTEXT must be a whole number above zero, e.g. 32768."),
-            inContainer ? null : Get("PROJECTV_CORE_URL") ?? NodeProtocol.DefaultCoreUrl);
+            inContainer ? null : Get("PROJECTV_CORE_URL") ?? NodeProtocol.DefaultCoreUrl)
+        {
+            Lean = LeanModel.Read(Get("OLLAMA_LEAN") ?? "gemma4:12b@20"),
+        };
     }
+}
+
+/// <param name="Size">About how many GB of the card it takes, as measured.</param>
+public sealed record LeanModel(string Model, int? GpuLayers, int Context = 8192, int Size = 6)
+{
+    /// <param name="text">A name, or a name with the number of layers on the card, e.g. gemma4:12b@20.</param>
+    public static LeanModel Read(string text) => text.Split('@') switch
+    {
+        [var model] => new(model, null),
+        [var model, var layers] when int.TryParse(layers, out var count) && count >= 0 => new(model, count),
+        _ => throw new InvalidOperationException("OLLAMA_LEAN must be a name of a model, or a name with the number of layers, e.g. gemma4:12b@20."),
+    };
 }
 
 public static class CoreApp
