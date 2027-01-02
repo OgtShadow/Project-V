@@ -43,6 +43,8 @@ internal sealed class NoticeWindow : WebWindow
     /// <param name="group">Set when the answer can be undone.</param>
     public void ShowAnswer(string text, string? group = null) => Show(new { kind = "answer", text, group }, answer: true);
 
+    public bool ShowsAnswer => Visible && _answer;
+
     public void ShowQuestion(ChatQuestion question) => Show(new { kind = "question", question });
 
     public void ShowNotice(Notice notice) => Show(new { kind = "notice", notice });

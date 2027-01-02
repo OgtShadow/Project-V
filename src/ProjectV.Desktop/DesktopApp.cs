@@ -13,7 +13,8 @@ internal sealed class DesktopApp : ApplicationContext
     private readonly NotifyIcon _tray = new() { Text = "V" };
     private readonly System.Windows.Forms.Timer _slow = new() { Interval = 700 }; // a quick answer needs no "working" before it
     private readonly System.Windows.Forms.Timer _screen = new() { Interval = 2000 };
-    private readonly List<ChatLine> _held = []; // answers from the time of a game
+    private readonly List<ChatLine> _held = []; // answers that wait: for the end of a game or of a notice that could not wait
+    private readonly List<ChatLine> _answers = []; // answers shown in the corner last
     private bool _quiet; // a game or a film takes the whole screen: only questions are shown, because they expire
     private AssistantView _shown;
     private string? _corner; // notice shown now
@@ -141,7 +142,7 @@ internal sealed class DesktopApp : ApplicationContext
                 if (FullScreen.InUse)
                     _held.Add(answer);
                 else
-                    _notice.ShowAnswer(answer.Text, answer.Group);
+                    ShowAnswers([answer]);
             }
         }
 
@@ -162,13 +163,20 @@ internal sealed class DesktopApp : ApplicationContext
             return;
         if (_held.Count > 0 && !quiet && !_notice.Visible)
         {
-            _notice.ShowAnswer(string.Join("\n\n", _held.Select(a => a.Text)), _held.Count == 1 ? _held[0].Group : null);
+            ShowAnswers([.. _held]);
             _held.Clear();
         }
         else
         {
             ShowNotices();
         }
+    }
+
+    private void ShowAnswers(IReadOnlyList<ChatLine> answers)
+    {
+        _answers.Clear();
+        _answers.AddRange(answers);
+        _notice.ShowAnswer(string.Join("\n\n", answers.Select(a => a.Text)), answers.Count == 1 ? answers[0].Group : null);
     }
 
     /// <summary>Notices wait until the corner is free, because an answer and a question are about what the user does now.</summary>
@@ -178,10 +186,15 @@ internal sealed class DesktopApp : ApplicationContext
             return;
         // One that disappears soon goes first. It takes the place of another one, which comes back later, and does not wait for the end of a game.
         var notice = _shown.Notices.FirstOrDefault(n => n.Until is not null);
-        if (notice is null && !_notice.Visible && !FullScreen.InUse)
+        if (notice is null && !_notice.Visible && _held.Count == 0 && !FullScreen.InUse)
             notice = _shown.Notices.FirstOrDefault();
         if (notice is null || (notice.Id == _corner && _notice.Visible))
             return;
+        if (_notice.ShowsAnswer)
+        {
+            _held.InsertRange(0, _answers);
+            _answers.Clear();
+        }
         _corner = notice.Id;
         _notice.ShowNotice(notice);
     }

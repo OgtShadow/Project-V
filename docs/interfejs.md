@@ -158,7 +158,7 @@ Pasek i okno można schować w każdym stanie, a praca trwa dalej.
 - **Strzałka w górę** przywołuje poprzednie polecenia, a strzałka w dół wraca do szkicu.
 - **Podpowiadanie końcówki:** od dwóch liter pasek pokazuje na szaro dalszy ciąg, a `Tab` go dopisuje. Podpowiedzi pochodzą z historii, rutyn i komend, bez modelu.
 
-**Cisza w grze.** Ustalone: w pełnym ekranie odpowiedzi i podpowiedzi czekają do wyjścia z gry. Przechodzą tylko pytania o zgodę, bo wygasają po 5 minutach. Pełny ekran rozpoznaje Windows, więc cisza obejmuje też film i prezentację. Przypomnienia również czekają. Od zadania 3.7 przechodzą też powiadomienia, które mają sens tylko przez chwilę, np. „za minutę komputer się wyłączy” (**Propozycja**). Potem znikają same. Po wyjściu z gry wszystkie odpowiedzi przychodzą w jednym powiadomieniu.
+**Cisza w grze.** Ustalone: w pełnym ekranie odpowiedzi i podpowiedzi czekają do wyjścia z gry. Przechodzą tylko pytania o zgodę, bo wygasają po 5 minutach. Pełny ekran rozpoznaje Windows, więc cisza obejmuje też film i prezentację. Przypomnienia również czekają. Od zadania 3.7 przechodzą też powiadomienia, które mają sens tylko przez chwilę, np. „za minutę komputer się wyłączy” (**Propozycja**). Potem znikają same. Takie powiadomienie nie czeka też na wolny róg: zajmuje miejsce odpowiedzi albo zwykłego powiadomienia, a ono potem wraca. Po wyjściu z gry wszystkie odpowiedzi przychodzą w jednym powiadomieniu.
 
 **Komendy.** Znak `/` otwiera listę, którą zawężają kolejne litery. Na początek: `/cofnij`, `/streść`, `/nowy`, `/kolejka`, `/karta`, `/szukaj`, `/zgody`, `/dziennik`. Komendy działają bez modelu, poza `/streść`. Moduł mógłby zgłaszać własne komendy w `module.json`, co warto rozważyć przy pierwszym module, który tego potrzebuje.
 
