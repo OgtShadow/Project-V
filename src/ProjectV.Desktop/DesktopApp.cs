@@ -158,9 +158,9 @@ internal sealed class DesktopApp : ApplicationContext
         var quiet = FullScreen.InUse;
         if (quiet != _quiet)
             _window.SetQuiet(_quiet = quiet);
-        if (_notice.Visible || _shown.Status == AssistantStatus.Asking)
+        if (_shown.Status == AssistantStatus.Asking)
             return;
-        if (_held.Count > 0 && !quiet)
+        if (_held.Count > 0 && !quiet && !_notice.Visible)
         {
             _notice.ShowAnswer(string.Join("\n\n", _held.Select(a => a.Text)), _held.Count == 1 ? _held[0].Group : null);
             _held.Clear();
@@ -174,10 +174,13 @@ internal sealed class DesktopApp : ApplicationContext
     /// <summary>Notices wait until the corner is free, because an answer and a question are about what the user does now.</summary>
     private void ShowNotices()
     {
-        if (_notice.Visible || _shown.Status is AssistantStatus.Working or AssistantStatus.Asking)
+        if (_shown.Status is AssistantStatus.Working or AssistantStatus.Asking)
             return;
-        // One that disappears soon goes first and does not wait for the end of a game.
-        if ((_shown.Notices.FirstOrDefault(n => n.Until is not null) ?? (FullScreen.InUse ? null : _shown.Notices.FirstOrDefault())) is not { } notice)
+        // One that disappears soon goes first. It takes the place of another one, which comes back later, and does not wait for the end of a game.
+        var notice = _shown.Notices.FirstOrDefault(n => n.Until is not null);
+        if (notice is null && !_notice.Visible && !FullScreen.InUse)
+            notice = _shown.Notices.FirstOrDefault();
+        if (notice is null || (notice.Id == _corner && _notice.Visible))
             return;
         _corner = notice.Id;
         _notice.ShowNotice(notice);
