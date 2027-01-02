@@ -1088,7 +1088,9 @@ public sealed class ChatTests : IAsyncLifetime
         ModelSays("W co gramy?");
         await chat.SendAsync("pograłbym w coś", default);
         Assert.Contains("Ask the user", LastToolResult());
-        ModelCalls("routine_run", new() { ["name"] = "tryb gry", ["with"] = "Factorio", ["skip"] = new JsonArray(3) });
+        var schema = _requests.Last()["tools"]!.AsArray().Single(t => t!["function"]!["name"]!.ToString() == "routine_run")!["function"]!["parameters"]!;
+        Assert.Equal(["Tryb gry"], schema["properties"]!["name"]!["enum"]!.AsArray().Select(n => n!.ToString()));
+        ModelCalls("routine_run", new() { ["name"] = "Tryb gry: 1 sample_set", ["with"] = "Factorio", ["skip"] = new JsonArray(3) });
         ModelSays("Gotowe.");
         await chat.SendAsync("w Factorio", default);
         Assert.Contains("Factorio", LastToolResult());

@@ -619,12 +619,13 @@ public sealed class ChatService : IDisposable
     /// <summary>Lets the model start a routine when the user says it in other words or wants only a part of it. Changing one belongs to the user.</summary>
     private const string RunRoutine = "routine_run";
 
-    private static readonly JsonElement RunRoutineSchema = JsonSerializer.SerializeToElement(new
+    /// <param name="names">The model once gave the whole line of the list instead of the name, so it may only choose.</param>
+    private static JsonElement RunRoutineSchema(IEnumerable<string> names) => JsonSerializer.SerializeToElement(new
     {
         type = "object",
         properties = new
         {
-            name = new { type = "string", description = "Name of the routine" },
+            name = new Dictionary<string, object> { ["type"] = "string", ["description"] = "Name of the routine", ["enum"] = names },
             with = new { type = "string", description = "What to put in the place in braces, if the routine has one" },
             skip = new { type = "array", items = new { type = "integer" }, description = "Numbers of the steps to leave out. Only when the user asks for it." },
         },
@@ -638,8 +639,8 @@ public sealed class ChatService : IDisposable
         {
             Name = RunRoutine,
             Description = "Runs a routine, which is a list of steps that the user has saved. Use it instead of calling the tools of the steps one by one. Routines:\n"
-                + string.Join('\n', routines.Select(r => $"{r.Name}: {string.Join("; ", r.Steps.Select((s, i) => $"{i + 1} {RoutineBook.TitleOf(_tools, s)}"))}")),
-            InputSchema = RunRoutineSchema,
+                + string.Join('\n', routines.Select(r => $"\"{r.Name}\" has steps: {string.Join("; ", r.Steps.Select((s, i) => $"{i + 1} {RoutineBook.TitleOf(_tools, s)}"))}")),
+            InputSchema = RunRoutineSchema(routines.Select(r => r.Name)),
         });
     }
 
@@ -658,7 +659,8 @@ public sealed class ChatService : IDisposable
     private (RoutineStore.Request? Wanted, string? Problem) ReadRoutine(IReadOnlyDictionary<string, object?> arguments)
     {
         var name = arguments.GetValueOrDefault("name")?.ToString() ?? "";
-        if (_routines.Named(name) is not { } routine)
+        // The model may still add the steps after the name.
+        if ((_routines.Named(name) ?? _routines.All().FirstOrDefault(r => name.Trim('"').StartsWith($"{r.Name}:", StringComparison.OrdinalIgnoreCase))) is not { } routine)
             return (null, $"There is no routine '{name}'.");
         List<int> skip;
         try

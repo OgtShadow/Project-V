@@ -109,7 +109,7 @@ internal sealed class ScriptedTools(ModuleRegistry[] modules, Dictionary<string,
     public IEnumerable<Tool> List() => modules.SelectMany(m => m.Modules).SelectMany(m => m.Tools).Append(CardHold.Description);
 
     /// <summary>Without the phrases, because the set measures the model.</summary>
-    public ToolManifest? Find(string tool) => tool == CardHold.Tool ? CardHold.Manifest with { Phrases = null } : modules.Select(m => m.Find(tool)).FirstOrDefault(t => t is not null) is { } manifest ? manifest with { Phrases = null } : null;
+    public ToolManifest? Find(string tool) => tool == CardHold.Tool ? CardHold.Manifest with { Phrases = null } : modules.Select(m => m.Find(tool)).FirstOrDefault(t => t is not null) is { } manifest ? manifest with { Phrases = null, Title = manifest.Title ?? "Działanie próbne" } : null;
 
     public Task<CallToolResult> CallAsync(string tool, IReadOnlyDictionary<string, object?> arguments, CancellationToken cancellationToken = default)
     {

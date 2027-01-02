@@ -177,7 +177,7 @@ V działa w tle. Otwiera się szybkim paskiem, a pełne okno ma kafelki i jeden 
 
 **Ustalone** 2027-01-02 ([0035](decyzje/0035-plan-etapu-3.md)). Zawartość trybów opisuje decyzja [0030](decyzje/0030-tryb-pracy-i-gry.md). Scalenie z `main` wymaga zgody użytkownika.
 
-**Stan:** 3.11 jest na `main`. 3.1 i 3.2 mają kod, testy, opis i próbę w Windows. 3.3 ma kod, testy i opis na gałęzi `core/routines`, a próba z prawdziwym modelem dała 274 z 276. 3.4 ma kod, testy i opis na gałęzi `core/routines-window`, działa w prawdziwym oknie. 3.5 ma kod, testy i opis na gałęzi `core/card-hold` i czeka na próbę w Windows, z modelem i z grami. Następne jest 3.6.
+**Stan:** 3.11 jest na `main`. 3.1 i 3.2 mają kod, testy, opis i próbę w Windows. 3.3 ma kod, testy i opis na gałęzi `core/routines`, a próba z prawdziwym modelem dała 274 z 276. 3.4 ma kod, testy i opis na gałęzi `core/routines-window`, działa w prawdziwym oknie. 3.5 ma kod, testy i opis na gałęzi `core/card-hold`, a „zwolnij kartę aż do…” działa w Windows z kalkulatorem. Czeka na próbę z prawdziwymi grami. Następne jest 3.6.
 
 V zaczyna pamiętać, zna zestawy czynności i sam się odzywa, gdy ma to sens. Tryby działają tu bez świateł, które dojdą w etapie 5.
 
@@ -213,7 +213,7 @@ V zaczyna pamiętać, zna zestawy czynności i sam się odzywa, gdy ma to sens. 
 - **Warunek zwolnienia karty** (**Propozycja** szczegółów). Warunkiem jest zamknięcie aplikacji, godzina albo czas, np. „na dwie godziny”. Tryb gry używa tego samego mechanizmu i kończy się sam po zamknięciu gry, a „koniec grania” działa zawsze. Model wraca dopiero przy następnym poleceniu, a nie od razu. Programy startowe gier często zamykają się tuż po uruchomieniu gry, więc V musi pilnować samej gry, a nie programu, który ją włączył. Po restarcie komputera warunek znika.
 - **Gry do próby w 3.5:** League of Legends (program Riot), Genshin Impact (HoYoverse) i Factorio (Steam). **Propozycja:** każda gra ma w ustawieniach wskazany program, którego V pilnuje. Do sprawdzenia na komputerze:
   - League of Legends: czy między meczami działa tylko klient. Jeśli tak, V pilnuje klienta, bo inaczej karta wracałaby do V po każdym meczu.
-  - Genshin Impact: czy start wymaga zgody administratora. Tę zgodę musi wtedy kliknąć użytkownik, a V mówi, że na nią czeka.
+  - Genshin Impact: w menu Start na komputerze użytkownika jest tylko program HoYoPlay, więc V nie znajdzie gry po nazwie. **Otwarte:** czy tryb gry ma otwierać HoYoPlay, a pilnować samej gry. Trzeba też sprawdzić, czy start wymaga zgody administratora. Tę zgodę musi wtedy kliknąć użytkownik, a V mówi, że na nią czeka.
   - Zabezpieczenia gier: czy pasek i skrót działają nad grą. Riot pisze, że [zewnętrzne narzędzia czytające pamięć gry nie będą działać](https://www.riotgames.com/en/DevRel/vanguard-faq). V sprawdza więc tylko, czy program działa, i nigdy nie zagląda do pamięci gry ani niczego w niej nie klika.
 - **Docker.** Tryb pracy otwiera okno Dockera, ale rdzeń V działa w Dockerze, więc ten krok nie uruchomi V od zera.
 - **Discord.** [Sterowanie lokalnym Discordem](https://docs.discord.com/developers/topics/rpc) bez zatwierdzenia aplikacji działa tylko dla kont z listy testerów, a nowym projektom Discord zaleca inne narzędzie. Potrzebna jest więc własna, prywatna aplikacja w panelu Discorda. Plan awaryjny: V tylko otwiera Discorda.
