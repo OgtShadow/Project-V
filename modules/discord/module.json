@@ -1,0 +1,24 @@
+{
+  "name": "discord",
+  "version": "1.0.0",
+  "description": "Discord: kanały głosowe i mikrofon",
+  "runsOn": "desktop",
+  "command": "ProjectV.Modules.Discord",
+  "timeoutSeconds": 120,
+  "network": ["discord.com"],
+  "uses": ["apps_open"],
+  "tools": {
+    "discord_connect": { "title": "Połączenie V z Discordem", "risk": 1, "labels": { "clientId": "Client ID aplikacji" } },
+    "discord_status": { "title": "Sprawdzenie Discorda", "risk": 0 },
+    "discord_channels": { "title": "Lista kanałów głosowych", "risk": 0, "foreign": true },
+    "discord_join": { "title": "Dołączenie do kanału {channel} {server}", "risk": 1, "undo": "discord_restore",
+      "phrases": { "dołącz do kanału {channel}": {}, "wejdź na kanał {channel}": {} } },
+    "discord_leave": { "title": "Wyjście z kanału głosowego", "risk": 1, "undo": "discord_restore",
+      "phrases": { "rozłącz się": {}, "wyjdź z kanału": {}, "rozłącz discorda": {} } },
+    "discord_restore": { "title": "Powrót do poprzedniego kanału", "risk": 1 },
+    "discord_mute": { "title": "Wyciszenie mikrofonu na Discordzie", "risk": 1, "undo": "discord_unmute",
+      "phrases": { "wycisz mikrofon": {}, "wyłącz mikrofon": {}, "wycisz mnie": {} } },
+    "discord_unmute": { "title": "Włączenie mikrofonu na Discordzie", "risk": 1, "undo": "discord_mute",
+      "phrases": { "włącz mikrofon": {}, "odcisz mikrofon": {}, "odcisz mnie": {} } }
+  }
+}

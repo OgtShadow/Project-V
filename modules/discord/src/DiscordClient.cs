@@ -1,0 +1,143 @@
+using System.Text.Json.Nodes;
+
+namespace ProjectV.Modules.Discord;
+
+public sealed record VoiceChannel(string Id, string Name, string Server);
+
+/// <summary>V has no application in the panel of Discord yet.</summary>
+public sealed class NotConnectedException : Exception;
+
+/// <summary>Discord is not open.</summary>
+public sealed class NotOpenException : Exception;
+
+/// <summary>What the module uses of Discord. The connection stays open, because Discord takes the changes of the microphone back when it ends.</summary>
+/// <param name="prefix">Name of the pipe without its number.</param>
+/// <param name="startLimit">How long a program that was just opened may take to be ready.</param>
+public sealed class DiscordClient(DiscordAccount account, string prefix = "discord-ipc-", TimeSpan? startLimit = null) : IAsyncDisposable
+{
+    private const int Voice = 2; // kind of a channel
+
+    private readonly SemaphoreSlim _turn = new(1);
+    private DiscordPipe? _pipe;
+
+    /// <summary>Remembers the application only when Discord accepts it.</summary>
+    public async Task ConnectAsync(string clientId, CancellationToken cancellationToken)
+    {
+        await _turn.WaitAsync(cancellationToken);
+        try
+        {
+            await CloseAsync();
+            await OpenAsync(clientId, wait: false, cancellationToken);
+            account.ClientId = clientId;
+        }
+        finally
+        {
+            _turn.Release();
+        }
+    }
+
+    /// <param name="wait">Discord may be starting, so it gets a moment.</param>
+    private async Task<DiscordPipe> OpenAsync(string clientId, bool wait, CancellationToken cancellationToken)
+    {
+        var end = DateTime.UtcNow + (startLimit ?? TimeSpan.FromSeconds(20));
+        while (true)
+        {
+            if (await DiscordPipe.OpenAsync(prefix, clientId, cancellationToken) is { } pipe)
+            {
+                try
+                {
+                    await account.LogInAsync(pipe, clientId, cancellationToken);
+                    return _pipe = pipe;
+                }
+                catch
+                {
+                    await pipe.DisposeAsync();
+                    throw;
+                }
+            }
+
+            if (!wait || DateTime.UtcNow > end)
+                throw new NotOpenException();
+            await Task.Delay(500, cancellationToken);
+        }
+    }
+
+    private async Task<JsonNode?> CallAsync(string command, JsonObject arguments, CancellationToken cancellationToken)
+    {
+        var client = account.ClientId ?? throw new NotConnectedException();
+        await _turn.WaitAsync(cancellationToken);
+        try
+        {
+            for (var again = false; ; again = true)
+            {
+                var fresh = _pipe is not { IsOpen: true };
+                if (fresh)
+                    await CloseAsync();
+                var pipe = fresh ? await OpenAsync(client, wait: IsRunning(), cancellationToken) : _pipe!;
+                try
+                {
+                    return await pipe.CallAsync(command, arguments.DeepClone().AsObject(), cancellationToken);
+                }
+                catch (Exception ex) when (ex is IOException or InvalidDataException or DiscordException { Code: 0 } && !fresh && !again)
+                {
+                    await CloseAsync(); // Discord was closed or restarted in the meantime
+                }
+                catch (Exception ex) when (ex is not DiscordException)
+                {
+                    await CloseAsync(); // an answer that comes late must not be taken for the next one
+                    throw;
+                }
+            }
+        }
+        finally
+        {
+            _turn.Release();
+        }
+    }
+
+    private static bool IsRunning()
+    {
+        var found = System.Diagnostics.Process.GetProcessesByName("Discord");
+        foreach (var process in found)
+            process.Dispose();
+        return found.Length > 0;
+    }
+
+    private async Task CloseAsync()
+    {
+        if (_pipe is { } old)
+            await old.DisposeAsync();
+        _pipe = null;
+    }
+
+    /// <summary>All voice channels of all servers of the user.</summary>
+    public async Task<IReadOnlyList<VoiceChannel>> ChannelsAsync(CancellationToken cancellationToken)
+    {
+        var all = new List<VoiceChannel>();
+        foreach (var server in (await CallAsync("GET_GUILDS", [], cancellationToken))?["guilds"]?.AsArray() ?? [])
+        {
+            var channels = (await CallAsync("GET_CHANNELS", new() { ["guild_id"] = (string?)server!["id"] }, cancellationToken))?["channels"]?.AsArray() ?? [];
+            all.AddRange(channels.Where(c => (int?)c!["type"] == Voice).Select(c => new VoiceChannel((string)c!["id"]!, (string?)c["name"] ?? "", (string?)server["name"] ?? "")));
+        }
+        return all;
+    }
+
+    /// <returns>Null when the user is in no voice channel.</returns>
+    public async Task<(string Id, string Name)?> CurrentAsync(CancellationToken cancellationToken) =>
+        await CallAsync("GET_SELECTED_VOICE_CHANNEL", [], cancellationToken) is JsonObject channel && (string?)channel["id"] is { } id ? (id, (string?)channel["name"] ?? "") : null;
+
+    /// <param name="channel">Null leaves the current one.</param>
+    public Task SelectAsync(string? channel, CancellationToken cancellationToken) =>
+        CallAsync("SELECT_VOICE_CHANNEL", new() { ["channel_id"] = channel, ["force"] = true }, cancellationToken);
+
+    public async Task<bool> IsMutedAsync(CancellationToken cancellationToken) =>
+        (bool?)(await CallAsync("GET_VOICE_SETTINGS", [], cancellationToken))?["mute"] ?? false;
+
+    public Task MuteAsync(bool mute, CancellationToken cancellationToken) => CallAsync("SET_VOICE_SETTINGS", new() { ["mute"] = mute }, cancellationToken);
+
+    public async ValueTask DisposeAsync()
+    {
+        await CloseAsync();
+        _turn.Dispose();
+    }
+}
