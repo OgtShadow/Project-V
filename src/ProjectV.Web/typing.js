@@ -20,9 +20,11 @@ export function typing(input, changed) {
     rest = match?.slice(input.value.length) ?? '';
     typed.textContent = input.value;
     ending.textContent = rest;
-    // In a field that is scrolled the ending would be in a wrong place.
-    if (typed.offsetWidth > input.clientWidth) ending.textContent = rest = '';
   }
+
+  // In a field that is scrolled the ending is cut off, so Tab must not add something that nobody sees.
+  // Checked only when it is needed, because the field of the bar is still growing after every letter.
+  const seen = () => rest && typed.offsetWidth <= input.clientWidth;
 
   function put(text) {
     input.value = text;
@@ -34,7 +36,7 @@ export function typing(input, changed) {
   input.addEventListener('input', () => { place = -1; update(); });
   input.addEventListener('keydown', event => {
     if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
-    if (event.key === 'Tab' && rest) {
+    if (event.key === 'Tab' && seen()) {
       put(input.value + rest);
     } else if (event.key === 'ArrowUp' && place + 1 < history.length) {
       if (place < 0) draft = input.value;
