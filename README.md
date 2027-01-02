@@ -50,6 +50,9 @@ Aktualizacja: `git pull` i jeszcze raz `scripts/install.ps1`. Usuniecie programo
 Do pracy nad kodem sluzy `scripts/dev.ps1`. Uruchamia V prosto z repozytorium, z rozmowa w oknie PowerShella, a `exit` ja konczy.
 Zamknij wtedy zainstalowanego V: ikona przy zegarze, "Zakoncz".
 
+Symulowany dom do prob uruchamia `scripts/home.ps1`, osobno od V. To prawdziwy Home Assistant z wymyslonymi urzadzeniami, pod adresem `http://127.0.0.1:8123`.
+V jeszcze nim nie steruje: modul powstanie w etapie 5.
+
 Bez modelu dzialaja komendy: `/cofnij`, `/cofnij wszystko` (cale ostatnie polecenie), `/nowy`, `/szukaj`, `/zgody`, `/odwolaj 1`, `/dziennik`, `/kolejka` i `/karta`,
 a takze najprostsze polecenia, po jednym naraz: "pauza", "nastepny utwor", "glosnosc 30", "otworz Spotify", "zamknij Spotify" i "ktora godzina?".
 Model ustawia `OLLAMA_MODEL` w pliku `.env`.

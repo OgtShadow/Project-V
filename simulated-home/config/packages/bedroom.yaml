@@ -1,0 +1,150 @@
+# Sypialnia.
+input_boolean:
+  bedroom_main_on: { name: "Sypialnia: światło główne" }
+  bedroom_bedside_on: { name: "Sypialnia: lampka nocna" }
+  bedroom_heating_on: { name: "Sypialnia: ogrzewanie" }
+  bedroom_window_open: { name: "Sypialnia: okno otwarte", icon: mdi:window-open }
+
+input_number:
+  bedroom_main_level: { name: "Sypialnia: jasność światła", min: 1, max: 255, step: 1 }
+  bedroom_bedside_level: { name: "Sypialnia: jasność lampki", min: 1, max: 255, step: 1 }
+  bedroom_bedside_kelvin: { name: "Sypialnia: biel lampki", min: 2200, max: 6500, step: 1 }
+  bedroom_blind_position: { name: "Sypialnia: roleta teraz", min: 0, max: 100, step: 1 }
+  bedroom_blind_target: { name: "Sypialnia: roleta ma być", min: 0, max: 100, step: 1 }
+  bedroom_target: { name: "Sypialnia: temperatura zadana", min: 5, max: 30, step: 0.5 }
+  bedroom_temperature: { name: "Sypialnia: temperatura", min: 5, max: 35, step: 0.1, unit_of_measurement: "°C" }
+  bedroom_humidity: { name: "Sypialnia: wilgotność", min: 0, max: 100, step: 1, unit_of_measurement: "%" }
+
+template:
+  - light:
+      - name: Światło główne
+        unique_id: bedroom_main
+        default_entity_id: light.bedroom_main
+        state: "{{ is_state('input_boolean.bedroom_main_on', 'on') }}"
+        level: "{{ states('input_number.bedroom_main_level') | int(255) }}"
+        turn_on:
+          - action: input_boolean.turn_on
+            target: { entity_id: input_boolean.bedroom_main_on }
+        turn_off:
+          - action: input_boolean.turn_off
+            target: { entity_id: input_boolean.bedroom_main_on }
+        set_level:
+          - action: input_number.set_value
+            target: { entity_id: input_number.bedroom_main_level }
+            data: { value: "{{ brightness }}" }
+          - action: input_boolean.turn_on
+            target: { entity_id: input_boolean.bedroom_main_on }
+
+      - name: Lampka nocna
+        unique_id: bedroom_bedside
+        default_entity_id: light.bedroom_bedside
+        # Two failures from the remote of the simulation: no answer, and a command without any effect.
+        availability: "{{ is_state('input_boolean.failure_bedside_offline', 'off') }}"
+        state: "{{ is_state('input_boolean.bedroom_bedside_on', 'on') }}"
+        level: "{{ states('input_number.bedroom_bedside_level') | int(255) }}"
+        temperature_kelvin: "{{ states('input_number.bedroom_bedside_kelvin') | int(4000) }}"
+        min_kelvin: "{{ 2200 }}"
+        max_kelvin: "{{ 6500 }}"
+        turn_on:
+          - condition: state
+            entity_id: input_boolean.failure_bedside_stuck
+            state: "off"
+          - action: input_boolean.turn_on
+            target: { entity_id: input_boolean.bedroom_bedside_on }
+        turn_off:
+          - condition: state
+            entity_id: input_boolean.failure_bedside_stuck
+            state: "off"
+          - action: input_boolean.turn_off
+            target: { entity_id: input_boolean.bedroom_bedside_on }
+        set_level:
+          - condition: state
+            entity_id: input_boolean.failure_bedside_stuck
+            state: "off"
+          - action: input_number.set_value
+            target: { entity_id: input_number.bedroom_bedside_level }
+            data: { value: "{{ brightness }}" }
+          - action: input_boolean.turn_on
+            target: { entity_id: input_boolean.bedroom_bedside_on }
+        set_temperature:
+          - condition: state
+            entity_id: input_boolean.failure_bedside_stuck
+            state: "off"
+          - action: input_number.set_value
+            target: { entity_id: input_number.bedroom_bedside_kelvin }
+            data: { value: "{{ color_temp_kelvin }}" }
+          - action: input_number.set_value
+            target: { entity_id: input_number.bedroom_bedside_level }
+            data: { value: "{{ brightness | default(states('input_number.bedroom_bedside_level')) }}" }
+          - action: input_boolean.turn_on
+            target: { entity_id: input_boolean.bedroom_bedside_on }
+
+  - cover:
+      - name: Roleta
+        unique_id: bedroom_blind
+        default_entity_id: cover.bedroom_blind
+        device_class: shutter
+        position: "{{ states('input_number.bedroom_blind_position') | int(100) }}"
+        state: >-
+          {% set now = states('input_number.bedroom_blind_position') | int(100) %}
+          {% set target = states('input_number.bedroom_blind_target') | int(100) %}
+          {{ 'opening' if target > now else 'closing' if target < now else 'open' if now > 0 else 'closed' }}
+        open_cover:
+          - action: input_number.set_value
+            target: { entity_id: input_number.bedroom_blind_target }
+            data: { value: 100 }
+        close_cover:
+          - action: input_number.set_value
+            target: { entity_id: input_number.bedroom_blind_target }
+            data: { value: 0 }
+        stop_cover:
+          - action: input_number.set_value
+            target: { entity_id: input_number.bedroom_blind_target }
+            data: { value: "{{ states('input_number.bedroom_blind_position') }}" }
+        set_cover_position:
+          - action: input_number.set_value
+            target: { entity_id: input_number.bedroom_blind_target }
+            data: { value: "{{ position }}" }
+
+  - climate:
+      - name: Ogrzewanie
+        unique_id: bedroom_heating
+        default_entity_id: climate.bedroom_heating
+        hvac_modes: "{{ ['heat', 'off'] }}"
+        hvac_mode: "{{ 'heat' if is_state('input_boolean.bedroom_heating_on', 'on') else 'off' }}"
+        current_temperature: "{{ states('input_number.bedroom_temperature') | float(20) }}"
+        target_temperature: "{{ states('input_number.bedroom_target') | float(20) }}"
+        min_temperature: 5
+        max_temperature: 30
+        target_temperature_step: 0.5
+        temperature_unit: "°C"
+        set_hvac_mode:
+          - action: "input_boolean.turn_{{ 'on' if hvac_mode == 'heat' else 'off' }}"
+            target: { entity_id: input_boolean.bedroom_heating_on }
+        set_temperature:
+          - action: input_number.set_value
+            target: { entity_id: input_number.bedroom_target }
+            data: { value: "{{ temperature }}" }
+
+  - sensor:
+      - name: Temperatura
+        unique_id: bedroom_temperature
+        default_entity_id: sensor.bedroom_temperature
+        device_class: temperature
+        state_class: measurement
+        unit_of_measurement: "°C"
+        state: "{{ states('input_number.bedroom_temperature') }}"
+      - name: Wilgotność
+        unique_id: bedroom_humidity
+        default_entity_id: sensor.bedroom_humidity
+        device_class: humidity
+        state_class: measurement
+        unit_of_measurement: "%"
+        state: "{{ states('input_number.bedroom_humidity') }}"
+
+  - binary_sensor:
+      - name: Okno
+        unique_id: bedroom_window
+        default_entity_id: binary_sensor.bedroom_window
+        device_class: window
+        state: "{{ is_state('input_boolean.bedroom_window_open', 'on') }}"

@@ -1,0 +1,35 @@
+# Przedpokój.
+input_boolean:
+  hallway_main_on: { name: "Przedpokój: światło" }
+  hallway_locked: { name: "Przedpokój: zamek zamknięty" }
+  hallway_door_open: { name: "Przedpokój: drzwi otwarte", icon: mdi:door-open }
+
+template:
+  - light:
+      - name: Światło
+        unique_id: hallway_main
+        default_entity_id: light.hallway_main
+        state: "{{ is_state('input_boolean.hallway_main_on', 'on') }}"
+        turn_on:
+          - action: input_boolean.turn_on
+            target: { entity_id: input_boolean.hallway_main_on }
+        turn_off:
+          - action: input_boolean.turn_off
+            target: { entity_id: input_boolean.hallway_main_on }
+  - lock:
+      - name: Zamek drzwi
+        unique_id: hallway_lock
+        default_entity_id: lock.hallway_door
+        state: "{{ 'locked' if is_state('input_boolean.hallway_locked', 'on') else 'unlocked' }}"
+        lock:
+          - action: input_boolean.turn_on
+            target: { entity_id: input_boolean.hallway_locked }
+        unlock:
+          - action: input_boolean.turn_off
+            target: { entity_id: input_boolean.hallway_locked }
+  - binary_sensor:
+      - name: Drzwi wejściowe
+        unique_id: hallway_door
+        default_entity_id: binary_sensor.hallway_door
+        device_class: door
+        state: "{{ is_state('input_boolean.hallway_door_open', 'on') }}"

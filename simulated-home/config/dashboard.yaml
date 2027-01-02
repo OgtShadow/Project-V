@@ -1,0 +1,72 @@
+title: Symulowany dom
+views:
+  - title: Dom
+    path: home
+    icon: mdi:home-variant
+    cards:
+      - type: entities
+        title: Salon
+        entities:
+          - light.living_room_main
+          - light.living_room_strip
+          - light.living_room_desk
+          - switch.living_room_tv
+          - cover.living_room_blind
+          - climate.living_room_heating
+          - sensor.living_room_temperature
+          - sensor.living_room_humidity
+      - type: entities
+        title: Kuchnia
+        entities:
+          - light.kitchen_main
+          - switch.kitchen_coffee
+          - binary_sensor.kitchen_water
+      - type: entities
+        title: Sypialnia
+        entities:
+          - light.bedroom_main
+          - light.bedroom_bedside
+          - cover.bedroom_blind
+          - climate.bedroom_heating
+          - sensor.bedroom_temperature
+          - sensor.bedroom_humidity
+          - binary_sensor.bedroom_window
+      - type: entities
+        title: Łazienka
+        entities:
+          - light.bathroom_main
+          - sensor.bathroom_humidity
+      - type: entities
+        title: Przedpokój
+        entities:
+          - light.hallway_main
+          - lock.hallway_door
+          - binary_sensor.hallway_door
+  - title: Pilot symulacji
+    path: remote
+    icon: mdi:remote
+    cards:
+      - type: entities
+        title: To, czego V nie może zmienić
+        show_header_toggle: false
+        entities:
+          - input_boolean.bedroom_window_open
+          - input_boolean.hallway_door_open
+          - input_boolean.kitchen_water
+          - input_number.living_room_temperature
+          - input_number.bedroom_temperature
+          - input_number.living_room_humidity
+          - input_number.bedroom_humidity
+          - input_number.bathroom_humidity
+      - type: entities
+        title: Awarie
+        show_header_toggle: false
+        entities:
+          - input_boolean.failure_bedside_offline
+          - input_boolean.failure_bedside_stuck
+      - type: button
+        name: Przywróć stan początkowy
+        icon: mdi:restore
+        tap_action:
+          action: perform-action
+          perform_action: script.reset_simulated_home

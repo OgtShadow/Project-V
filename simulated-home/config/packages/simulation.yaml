@@ -1,0 +1,176 @@
+# How the devices behave, what the remote of the simulation can break, and the return to the initial state.
+input_boolean:
+  failure_bedside_offline: { name: "Lampka nocna nie odpowiada", icon: mdi:lan-disconnect }
+  failure_bedside_stuck: { name: "Lampka nocna przyjmuje polecenie, ale nic nie robi", icon: mdi:emoticon-dead }
+
+automation:
+  - id: living_room_blind_moves
+    alias: "Salon: ruch rolety"
+    # A new target in the middle of the way starts it again from the present position.
+    mode: restart
+    triggers:
+      - trigger: state
+        entity_id: input_number.living_room_blind_target
+      - trigger: homeassistant
+        event: start
+    actions:
+      - repeat:
+          while:
+            - condition: template
+              value_template: >-
+                {{ states('input_number.living_room_blind_position') | int != states('input_number.living_room_blind_target') | int }}
+          sequence:
+            - delay: 1
+            - action: input_number.set_value
+              target: { entity_id: input_number.living_room_blind_position }
+              data:
+                value: >-
+                  {% set now = states('input_number.living_room_blind_position') | int %}
+                  {% set target = states('input_number.living_room_blind_target') | int %}
+                  {{ [now + 7, target] | min if target > now else [now - 7, target] | max }}
+
+  - id: living_room_warms
+    alias: "Salon: temperatura"
+    triggers:
+      - trigger: time_pattern
+        minutes: "*"
+    actions:
+      - action: input_number.set_value
+        target: { entity_id: input_number.living_room_temperature }
+        data:
+          value: >-
+            {% set now = states('input_number.living_room_temperature') | float %}
+            {% set goal = states('input_number.living_room_target') | float
+                if is_state('input_boolean.living_room_heating_on', 'on') else 16 %}
+            {{ (now + [[goal - now, 0.1] | min, -0.1] | max) | round(1) }}
+
+  - id: bedroom_blind_moves
+    alias: "Sypialnia: ruch rolety"
+    # A new target in the middle of the way starts it again from the present position.
+    mode: restart
+    triggers:
+      - trigger: state
+        entity_id: input_number.bedroom_blind_target
+      - trigger: homeassistant
+        event: start
+    actions:
+      - repeat:
+          while:
+            - condition: template
+              value_template: >-
+                {{ states('input_number.bedroom_blind_position') | int != states('input_number.bedroom_blind_target') | int }}
+          sequence:
+            - delay: 1
+            - action: input_number.set_value
+              target: { entity_id: input_number.bedroom_blind_position }
+              data:
+                value: >-
+                  {% set now = states('input_number.bedroom_blind_position') | int %}
+                  {% set target = states('input_number.bedroom_blind_target') | int %}
+                  {{ [now + 7, target] | min if target > now else [now - 7, target] | max }}
+
+  - id: bedroom_warms
+    alias: "Sypialnia: temperatura"
+    triggers:
+      - trigger: time_pattern
+        minutes: "*"
+    actions:
+      - action: input_number.set_value
+        target: { entity_id: input_number.bedroom_temperature }
+        data:
+          value: >-
+            {% set now = states('input_number.bedroom_temperature') | float %}
+            {% set goal = states('input_number.bedroom_target') | float
+                if is_state('input_boolean.bedroom_heating_on', 'on') else 16 %}
+            {{ (now + [[goal - now, 0.1] | min, -0.1] | max) | round(1) }}
+
+script:
+  reset_simulated_home:
+    alias: Stan początkowy
+    icon: mdi:restore
+    sequence:
+      - action: input_boolean.turn_off
+        target:
+          entity_id:
+            - input_boolean.living_room_main_on
+            - input_boolean.living_room_strip_on
+            - input_boolean.living_room_desk_on
+            - input_boolean.living_room_tv_on
+            - input_boolean.kitchen_main_on
+            - input_boolean.kitchen_coffee_on
+            - input_boolean.kitchen_water
+            - input_boolean.bedroom_main_on
+            - input_boolean.bedroom_bedside_on
+            - input_boolean.bedroom_window_open
+            - input_boolean.bathroom_main_on
+            - input_boolean.hallway_main_on
+            - input_boolean.hallway_door_open
+            - input_boolean.failure_bedside_offline
+            - input_boolean.failure_bedside_stuck
+      - action: input_boolean.turn_on
+        target:
+          entity_id:
+            - input_boolean.living_room_heating_on
+            - input_boolean.bedroom_heating_on
+            - input_boolean.hallway_locked
+      # Blinds: the position before the target, so they do not move.
+      - action: input_number.set_value
+        target: { entity_id: input_number.living_room_main_level }
+        data: { value: 255 }
+      - action: input_number.set_value
+        target: { entity_id: input_number.living_room_strip_level }
+        data: { value: 255 }
+      - action: input_number.set_value
+        target: { entity_id: input_number.living_room_strip_hue }
+        data: { value: 30 }
+      - action: input_number.set_value
+        target: { entity_id: input_number.living_room_strip_saturation }
+        data: { value: 20 }
+      - action: input_number.set_value
+        target: { entity_id: input_number.living_room_desk_level }
+        data: { value: 255 }
+      - action: input_number.set_value
+        target: { entity_id: input_number.living_room_desk_kelvin }
+        data: { value: 4000 }
+      - action: input_number.set_value
+        target: { entity_id: input_number.living_room_target }
+        data: { value: 21 }
+      - action: input_number.set_value
+        target: { entity_id: input_number.living_room_temperature }
+        data: { value: 21 }
+      - action: input_number.set_value
+        target: { entity_id: input_number.living_room_humidity }
+        data: { value: 45 }
+      - action: input_number.set_value
+        target: { entity_id: input_number.bedroom_main_level }
+        data: { value: 255 }
+      - action: input_number.set_value
+        target: { entity_id: input_number.bedroom_bedside_level }
+        data: { value: 128 }
+      - action: input_number.set_value
+        target: { entity_id: input_number.bedroom_bedside_kelvin }
+        data: { value: 2700 }
+      - action: input_number.set_value
+        target: { entity_id: input_number.bedroom_target }
+        data: { value: 19 }
+      - action: input_number.set_value
+        target: { entity_id: input_number.bedroom_temperature }
+        data: { value: 19 }
+      - action: input_number.set_value
+        target: { entity_id: input_number.bedroom_humidity }
+        data: { value: 50 }
+      - action: input_number.set_value
+        target: { entity_id: input_number.bathroom_humidity }
+        data: { value: 55 }
+      - action: input_number.set_value
+        target: { entity_id: input_number.living_room_blind_position }
+        data: { value: 100 }
+      - action: input_number.set_value
+        target: { entity_id: input_number.bedroom_blind_position }
+        data: { value: 100 }
+      - action: input_number.set_value
+        target: { entity_id: input_number.living_room_blind_target }
+        data: { value: 100 }
+      - action: input_number.set_value
+        target: { entity_id: input_number.bedroom_blind_target }
+        data: { value: 100 }

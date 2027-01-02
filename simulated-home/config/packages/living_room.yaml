@@ -1,0 +1,180 @@
+# Salon. Helpers (input_*) keep the state, because Home Assistant restores them after a restart.
+input_boolean:
+  living_room_main_on: { name: "Salon: światło główne" }
+  living_room_strip_on: { name: "Salon: taśma LED" }
+  living_room_desk_on: { name: "Salon: lampka na biurku" }
+  living_room_tv_on: { name: "Salon: gniazdko telewizora" }
+  living_room_heating_on: { name: "Salon: ogrzewanie" }
+
+input_number:
+  living_room_main_level: { name: "Salon: jasność światła", min: 1, max: 255, step: 1 }
+  living_room_strip_level: { name: "Salon: jasność taśmy", min: 1, max: 255, step: 1 }
+  living_room_strip_hue: { name: "Salon: barwa taśmy", min: 0, max: 360, step: 0.1 }
+  living_room_strip_saturation: { name: "Salon: nasycenie taśmy", min: 0, max: 100, step: 0.1 }
+  living_room_desk_level: { name: "Salon: jasność lampki", min: 1, max: 255, step: 1 }
+  living_room_desk_kelvin: { name: "Salon: biel lampki", min: 2200, max: 6500, step: 1 }
+  living_room_blind_position: { name: "Salon: roleta teraz", min: 0, max: 100, step: 1 }
+  living_room_blind_target: { name: "Salon: roleta ma być", min: 0, max: 100, step: 1 }
+  living_room_target: { name: "Salon: temperatura zadana", min: 5, max: 30, step: 0.5 }
+  living_room_temperature: { name: "Salon: temperatura", min: 5, max: 35, step: 0.1, unit_of_measurement: "°C" }
+  living_room_humidity: { name: "Salon: wilgotność", min: 0, max: 100, step: 1, unit_of_measurement: "%" }
+
+template:
+  - light:
+      - name: Światło główne
+        unique_id: living_room_main
+        default_entity_id: light.living_room_main
+        state: "{{ is_state('input_boolean.living_room_main_on', 'on') }}"
+        level: "{{ states('input_number.living_room_main_level') | int(255) }}"
+        turn_on:
+          - action: input_boolean.turn_on
+            target: { entity_id: input_boolean.living_room_main_on }
+        turn_off:
+          - action: input_boolean.turn_off
+            target: { entity_id: input_boolean.living_room_main_on }
+        set_level:
+          - action: input_number.set_value
+            target: { entity_id: input_number.living_room_main_level }
+            data: { value: "{{ brightness }}" }
+          - action: input_boolean.turn_on
+            target: { entity_id: input_boolean.living_room_main_on }
+
+      - name: Taśma LED przy biurku
+        unique_id: living_room_strip
+        default_entity_id: light.living_room_strip
+        state: "{{ is_state('input_boolean.living_room_strip_on', 'on') }}"
+        level: "{{ states('input_number.living_room_strip_level') | int(255) }}"
+        hs: >-
+          {{ (states('input_number.living_room_strip_hue') | float(0),
+              states('input_number.living_room_strip_saturation') | float(0)) }}
+        turn_on:
+          - action: input_boolean.turn_on
+            target: { entity_id: input_boolean.living_room_strip_on }
+        turn_off:
+          - action: input_boolean.turn_off
+            target: { entity_id: input_boolean.living_room_strip_on }
+        set_level:
+          - action: input_number.set_value
+            target: { entity_id: input_number.living_room_strip_level }
+            data: { value: "{{ brightness }}" }
+          - action: input_boolean.turn_on
+            target: { entity_id: input_boolean.living_room_strip_on }
+        # With a color and a brightness in one command Home Assistant runs only this action.
+        set_hs:
+          - action: input_number.set_value
+            target: { entity_id: input_number.living_room_strip_hue }
+            data: { value: "{{ h }}" }
+          - action: input_number.set_value
+            target: { entity_id: input_number.living_room_strip_saturation }
+            data: { value: "{{ s }}" }
+          - action: input_number.set_value
+            target: { entity_id: input_number.living_room_strip_level }
+            data: { value: "{{ brightness | default(states('input_number.living_room_strip_level')) }}" }
+          - action: input_boolean.turn_on
+            target: { entity_id: input_boolean.living_room_strip_on }
+
+      - name: Lampka na biurku
+        unique_id: living_room_desk
+        default_entity_id: light.living_room_desk
+        state: "{{ is_state('input_boolean.living_room_desk_on', 'on') }}"
+        level: "{{ states('input_number.living_room_desk_level') | int(255) }}"
+        temperature_kelvin: "{{ states('input_number.living_room_desk_kelvin') | int(4000) }}"
+        min_kelvin: "{{ 2200 }}"
+        max_kelvin: "{{ 6500 }}"
+        turn_on:
+          - action: input_boolean.turn_on
+            target: { entity_id: input_boolean.living_room_desk_on }
+        turn_off:
+          - action: input_boolean.turn_off
+            target: { entity_id: input_boolean.living_room_desk_on }
+        set_level:
+          - action: input_number.set_value
+            target: { entity_id: input_number.living_room_desk_level }
+            data: { value: "{{ brightness }}" }
+          - action: input_boolean.turn_on
+            target: { entity_id: input_boolean.living_room_desk_on }
+        set_temperature:
+          - action: input_number.set_value
+            target: { entity_id: input_number.living_room_desk_kelvin }
+            data: { value: "{{ color_temp_kelvin }}" }
+          - action: input_number.set_value
+            target: { entity_id: input_number.living_room_desk_level }
+            data: { value: "{{ brightness | default(states('input_number.living_room_desk_level')) }}" }
+          - action: input_boolean.turn_on
+            target: { entity_id: input_boolean.living_room_desk_on }
+
+  - switch:
+      - name: Gniazdko telewizora
+        unique_id: living_room_tv
+        default_entity_id: switch.living_room_tv
+        icon: mdi:television
+        state: "{{ is_state('input_boolean.living_room_tv_on', 'on') }}"
+        turn_on:
+          - action: input_boolean.turn_on
+            target: { entity_id: input_boolean.living_room_tv_on }
+        turn_off:
+          - action: input_boolean.turn_off
+            target: { entity_id: input_boolean.living_room_tv_on }
+
+  - cover:
+      - name: Roleta
+        unique_id: living_room_blind
+        default_entity_id: cover.living_room_blind
+        device_class: shutter
+        position: "{{ states('input_number.living_room_blind_position') | int(100) }}"
+        state: >-
+          {% set now = states('input_number.living_room_blind_position') | int(100) %}
+          {% set target = states('input_number.living_room_blind_target') | int(100) %}
+          {{ 'opening' if target > now else 'closing' if target < now else 'open' if now > 0 else 'closed' }}
+        open_cover:
+          - action: input_number.set_value
+            target: { entity_id: input_number.living_room_blind_target }
+            data: { value: 100 }
+        close_cover:
+          - action: input_number.set_value
+            target: { entity_id: input_number.living_room_blind_target }
+            data: { value: 0 }
+        stop_cover:
+          - action: input_number.set_value
+            target: { entity_id: input_number.living_room_blind_target }
+            data: { value: "{{ states('input_number.living_room_blind_position') }}" }
+        set_cover_position:
+          - action: input_number.set_value
+            target: { entity_id: input_number.living_room_blind_target }
+            data: { value: "{{ position }}" }
+
+  - climate:
+      - name: Ogrzewanie
+        unique_id: living_room_heating
+        default_entity_id: climate.living_room_heating
+        hvac_modes: "{{ ['heat', 'off'] }}"
+        hvac_mode: "{{ 'heat' if is_state('input_boolean.living_room_heating_on', 'on') else 'off' }}"
+        current_temperature: "{{ states('input_number.living_room_temperature') | float(20) }}"
+        target_temperature: "{{ states('input_number.living_room_target') | float(20) }}"
+        min_temperature: 5
+        max_temperature: 30
+        target_temperature_step: 0.5
+        temperature_unit: "°C"
+        set_hvac_mode:
+          - action: "input_boolean.turn_{{ 'on' if hvac_mode == 'heat' else 'off' }}"
+            target: { entity_id: input_boolean.living_room_heating_on }
+        set_temperature:
+          - action: input_number.set_value
+            target: { entity_id: input_number.living_room_target }
+            data: { value: "{{ temperature }}" }
+
+  - sensor:
+      - name: Temperatura
+        unique_id: living_room_temperature
+        default_entity_id: sensor.living_room_temperature
+        device_class: temperature
+        state_class: measurement
+        unit_of_measurement: "°C"
+        state: "{{ states('input_number.living_room_temperature') }}"
+      - name: Wilgotność
+        unique_id: living_room_humidity
+        default_entity_id: sensor.living_room_humidity
+        device_class: humidity
+        state_class: measurement
+        unit_of_measurement: "%"
+        state: "{{ states('input_number.living_room_humidity') }}"

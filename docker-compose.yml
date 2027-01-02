@@ -32,6 +32,22 @@ services:
     volumes:
       - ollama_data:/root/.ollama
 
+  # The simulated home, docs/symulowany-dom.md. Started by scripts/home.ps1, never together with V.
+  homeassistant:
+    build: ./simulated-home
+    profiles: [home]
+    restart: unless-stopped
+    # It saves the state of the devices while it stops.
+    stop_grace_period: 60s
+    environment:
+      TZ: ${PROJECTV_TIMEZONE:-Europe/Warsaw}
+    # Only this computer can connect. The core uses http://homeassistant:8123.
+    ports:
+      - "127.0.0.1:8123:8123"
+    volumes:
+      - home_data:/config
+
 volumes:
   core_data:
   ollama_data:
+  home_data:

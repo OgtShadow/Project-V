@@ -1,0 +1,36 @@
+# Kuchnia.
+input_boolean:
+  kitchen_main_on: { name: "Kuchnia: światło główne" }
+  kitchen_coffee_on: { name: "Kuchnia: gniazdko ekspresu" }
+  kitchen_water: { name: "Kuchnia: woda na podłodze", icon: mdi:water-alert }
+
+template:
+  - light:
+      - name: Światło główne
+        unique_id: kitchen_main
+        default_entity_id: light.kitchen_main
+        state: "{{ is_state('input_boolean.kitchen_main_on', 'on') }}"
+        turn_on:
+          - action: input_boolean.turn_on
+            target: { entity_id: input_boolean.kitchen_main_on }
+        turn_off:
+          - action: input_boolean.turn_off
+            target: { entity_id: input_boolean.kitchen_main_on }
+  - switch:
+      - name: Gniazdko ekspresu
+        unique_id: kitchen_coffee
+        default_entity_id: switch.kitchen_coffee
+        icon: mdi:coffee-maker
+        state: "{{ is_state('input_boolean.kitchen_coffee_on', 'on') }}"
+        turn_on:
+          - action: input_boolean.turn_on
+            target: { entity_id: input_boolean.kitchen_coffee_on }
+        turn_off:
+          - action: input_boolean.turn_off
+            target: { entity_id: input_boolean.kitchen_coffee_on }
+  - binary_sensor:
+      - name: Czujnik zalania
+        unique_id: kitchen_water
+        default_entity_id: binary_sensor.kitchen_water
+        device_class: moisture
+        state: "{{ is_state('input_boolean.kitchen_water', 'on') }}"

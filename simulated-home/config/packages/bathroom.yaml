@@ -1,0 +1,27 @@
+# Łazienka.
+input_boolean:
+  bathroom_main_on: { name: "Łazienka: światło" }
+
+input_number:
+  bathroom_humidity: { name: "Łazienka: wilgotność", min: 0, max: 100, step: 1, unit_of_measurement: "%" }
+
+template:
+  - light:
+      - name: Światło
+        unique_id: bathroom_main
+        default_entity_id: light.bathroom_main
+        state: "{{ is_state('input_boolean.bathroom_main_on', 'on') }}"
+        turn_on:
+          - action: input_boolean.turn_on
+            target: { entity_id: input_boolean.bathroom_main_on }
+        turn_off:
+          - action: input_boolean.turn_off
+            target: { entity_id: input_boolean.bathroom_main_on }
+  - sensor:
+      - name: Wilgotność
+        unique_id: bathroom_humidity
+        default_entity_id: sensor.bathroom_humidity
+        device_class: humidity
+        state_class: measurement
+        unit_of_measurement: "%"
+        state: "{{ states('input_number.bathroom_humidity') }}"
