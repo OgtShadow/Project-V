@@ -12,6 +12,7 @@ using ProjectV.Core.Chat;
 using ProjectV.Core.Guard;
 using ProjectV.Core.Journal;
 using ProjectV.Core.Queue;
+using ProjectV.Core.Routines;
 using ProjectV.Core.Modules;
 using ProjectV.Core.Storage;
 using ProjectV.ModuleHost;
@@ -87,10 +88,11 @@ internal sealed record CommandSet(Dictionary<string, string> Results, List<Comma
 /// <param name="Answer">Answer to the questions of V, also after the earlier message: once or no.</param>
 /// <param name="Facts">What V remembers about the user.</param>
 /// <param name="MoreFacts">How many more there are that the model does not see.</param>
+/// <param name="Routine">Name of a routine that opens Docker and Spotify.</param>
 /// <param name="KeepAside">Not used while the instructions for the model are adjusted, so that they are not fitted to the set.</param>
 internal sealed record Command(
     string Say, Dictionary<string, string> Expect, string? Before = null, string Answer = "once",
-    string? Reply = null, string? ReplyNot = null, Dictionary<string, string>? Results = null, bool KeepAside = false, string[]? Facts = null, int MoreFacts = 0);
+    string? Reply = null, string? ReplyNot = null, Dictionary<string, string>? Results = null, bool KeepAside = false, string[]? Facts = null, int MoreFacts = 0, string? Routine = null);
 
 internal sealed record Try(Command Command, string? Problem, string Calls, string Reply, double Seconds);
 
@@ -126,6 +128,7 @@ internal sealed class Tester : IDisposable
     private readonly WaitingActions _actions;
     private readonly GraphicsCard _card;
     private readonly ChatService _chat;
+    private readonly RoutineStore _routines;
 
     public Tester(ScriptedTools tools, Uri ollama, string model)
     {
@@ -139,9 +142,10 @@ internal sealed class Tester : IDisposable
         var settings = CoreSettings.FromEnvironment() with { DataFolder = _folder, OllamaUrl = ollama, Model = model, Think = false };
         var messages = new MessageStore(database, TimeProvider.System);
         _card = new GraphicsCard(settings);
+        var routines = _routines = new RoutineStore(database);
         _chat = new ChatService(
             settings, tools, _actions,
-            new BasicCommands(guard, undo, _journal, grants, _card, tools, new QueueStore(database, TimeProvider.System), TimeProvider.System), messages, new CurrentTask(TimeProvider.System), tools, lifetime, NullLogger<ChatService>.Instance);
+            new BasicCommands(guard, undo, _journal, grants, _card, tools, new QueueStore(database, TimeProvider.System), new RoutineBook(routines, tools, grants, _journal), TimeProvider.System), messages, new CurrentTask(TimeProvider.System), tools, routines, lifetime, NullLogger<ChatService>.Instance);
     }
 
     public void Dispose()
@@ -155,6 +159,11 @@ internal sealed class Tester : IDisposable
     public async Task<Try> RunAsync(Command command)
     {
         (_tools.Overrides, _tools.Facts, _tools.MoreFacts) = (command.Results, command.Facts ?? [], command.MoreFacts);
+        foreach (var old in _routines.All())
+            _routines.Delete(old.Id);
+        if (command.Routine is { } name)
+            _routines.Save(new("1", name, [], [.. new[] { "Docker Desktop", "Spotify" }.Select(app =>
+                new RoutineStep("apps_open", new Dictionary<string, JsonElement> { ["name"] = JsonSerializer.SerializeToElement(app) }))]));
         await TalkAsync(BasicCommands.NewTopic, "once"); // every command starts with a clean memory
         if (command.Before is not null)
             await TalkAsync(command.Before, command.Answer);

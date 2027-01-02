@@ -1,18 +1,20 @@
+using System.Text.RegularExpressions;
 using ProjectV.Contracts;
 using ProjectV.Core.Guard;
 using ProjectV.Core.Journal;
 using ProjectV.Core.Queue;
+using ProjectV.Core.Routines;
 using ProjectV.ModuleHost;
 
 namespace ProjectV.Core.Chat;
 
 /// <summary>Commands that work without the model. The model cannot use them, because they belong to the user.</summary>
-public sealed class BasicCommands(ActionGuard guard, UndoJournal undo, ActionJournal journal, GrantStore grants, GraphicsCard card, IToolSource tools, QueueStore queue, TimeProvider time)
+public sealed partial class BasicCommands(ActionGuard guard, UndoJournal undo, ActionJournal journal, GrantStore grants, GraphicsCard card, IToolSource tools, QueueStore queue, RoutineBook routines, TimeProvider time)
 {
     public const string NewTopic = "/nowy", Summarize = "/streść", Search = "/szukaj";
 
-    /// <summary>These change what the model remembers, so the order matters.</summary>
-    public static bool NeedsItsTurn(string message) => message.ToLowerInvariant().Split(' ')[0] is NewTopic or Summarize or "/stresc";
+    /// <summary>These change what the model remembers or look at the last command, so the order matters.</summary>
+    public static bool NeedsItsTurn(string message) => message.ToLowerInvariant().Split(' ')[0] is NewTopic or Summarize or "/stresc" || SavedAs(message) is not null;
 
     public static readonly IReadOnlyList<ChatCommand> All =
     [
@@ -21,6 +23,7 @@ public sealed class BasicCommands(ActionGuard guard, UndoJournal undo, ActionJou
         new(Summarize, "skraca to, co V pamięta z rozmowy"),
         new(Search, "szuka w rozmowie, np. „/szukaj dentysta”"),
         new("/zgody", "pokazuje stałe zgody, a „/odwołaj 1” odwołuje pierwszą"),
+        new("/rutyny", "pokazuje rutyny; „zapisz to jako rutynę tryb pracy” zapisuje ostatnie polecenie"),
         new("/dziennik", "pokazuje ostatnie działania"),
         new("/kolejka", "pokazuje, co czeka; „/kolejka stop” wstrzymuje, „/kolejka start” wznawia"),
         new("/karta", "zwalnia pamięć karty graficznej, np. przed grą"),
@@ -28,10 +31,21 @@ public sealed class BasicCommands(ActionGuard guard, UndoJournal undo, ActionJou
 
     public static readonly string Help = string.Join(", ", All.Where(c => c.Name != Summarize).Select(c => c.Name));
 
+    /// <summary>A routine with such a name would never start.</summary>
+    public static bool IsReserved(string message) => message.StartsWith('/') || SavedAs(message) is not null || Words(message) is ["cofnij", ..] or ["pokaż" or "pokaz", "zgody"]
+        or ["odwołaj" or "odwolaj", ..] or ["która" or "ktora", ..] or ["jaki", ..];
+
+    /// <returns>The name from "zapisz to jako rutynę tryb pracy". Null when the message is something else.</returns>
+    public static string? SavedAs(string message) => SaveRoutine().Match(message.Trim()) is { Success: true } match ? match.Groups[1].Value.Trim(' ', '.', '!', '„', '”', '"') : null;
+
+    [GeneratedRegex(@"^(?:zapisz|zapamiętaj|zapamietaj)(?: to)? jako rutyn[ęea]\s+(\S.*)$", RegexOptions.IgnoreCase)] private static partial Regex SaveRoutine();
+
+    private static string[] Words(string message) => message.ToLowerInvariant().Split([' ', '.', '!', '?'], StringSplitOptions.RemoveEmptyEntries);
+
     /// <returns>The answer, or null when the message is not a command.</returns>
     public async Task<string?> TryRunAsync(string message, CancellationToken cancellationToken)
     {
-        var words = message.ToLowerInvariant().Split([' ', '.', '!', '?'], StringSplitOptions.RemoveEmptyEntries);
+        var words = Words(message);
         return words switch
         {
             ["cofnij" or "/cofnij"] => await UndoAsync(all: false, cancellationToken),
@@ -41,6 +55,7 @@ public sealed class BasicCommands(ActionGuard guard, UndoJournal undo, ActionJou
             ["/odwołaj" or "/odwolaj", var number] => RevokeGrant(number),
             ["która" or "ktora", "godzina"] or ["która" or "ktora", "jest", "godzina"] or ["jaki", "dziś" or "dzis" or "dzisiaj", "dzień" or "dzien"]
                 or ["jaki", "jest", "dziś" or "dzis" or "dzisiaj", "dzień" or "dzien"] => TellTime(time.GetLocalNow()),
+            ["/rutyny"] => ListRoutines(),
             ["/dziennik"] => ListActions(),
             ["/kolejka"] => ListQueue(),
             ["/kolejka", "stop" or "start"] => PauseQueue(words[1] == "stop"),
@@ -82,11 +97,18 @@ public sealed class BasicCommands(ActionGuard guard, UndoJournal undo, ActionJou
     {
         var available = undo.Available();
         return available.Count == 0 ? "Nie ma nic do cofnięcia."
-            : await UndoAsync(all ? undo.Available(available[0].GroupId) : [available[0]], cancellationToken);
+            : all ? await UndoGroupAsync(available[0].GroupId, cancellationToken)
+            : await UndoAsync([available[0]], cancellationToken);
     }
 
     /// <summary>Everything that was done for one message, from the last step.</summary>
-    public Task<string> UndoGroupAsync(string group, CancellationToken cancellationToken) => UndoAsync(undo.Available(group), cancellationToken);
+    public async Task<string> UndoGroupAsync(string group, CancellationToken cancellationToken)
+    {
+        var final = journal.Latest(200).Where(a => a.GroupId == group && a is { State: ActionState.Done, Risk: > 0, Undo: null, Source: not "undo" } && a.Tool != RoutineStore.Tool)
+            .Reverse().Select(a => Title(a.Tool, a.Arguments)).ToList();
+        var text = await UndoAsync(undo.Available(group), cancellationToken);
+        return final.Count == 0 ? text : $"{text}\nTego nie da się cofnąć: {string.Join(", ", final)}";
+    }
 
     private async Task<string> UndoAsync(IReadOnlyList<UndoEntry> entries, CancellationToken cancellationToken)
     {
@@ -105,6 +127,20 @@ public sealed class BasicCommands(ActionGuard guard, UndoJournal undo, ActionJou
         }
 
         return string.Join('\n', lines);
+    }
+
+    private string ListRoutines() => routines.All() is { Count: > 0 } all
+        ? string.Join('\n', all.Select(r => $"{r.Name}: {string.Join(", ", r.Steps.Select(s => s.Title))}"))
+        : "Nie ma jeszcze rutyn. Wydaj polecenie, a potem napisz np. „zapisz to jako rutynę tryb pracy”.";
+
+    /// <summary>Keeps what the last command did.</summary>
+    public string SaveLast(string name)
+    {
+        var steps = routines.OfLastCommand();
+        if (steps.Count == 0)
+            return "Nie mam z czego zrobić rutyny. Najpierw wydaj polecenie, które coś robi.";
+        var (routine, problem) = routines.Save(new(name, [], steps));
+        return routine is null ? problem! : $"Rutyna „{routine.Name}” jest zapisana. Uruchomi ją samo zdanie „{routine.Name}”. Kroki:\n{string.Join('\n', routine.Steps.Select((s, i) => $"{i + 1}. {s.Title}"))}";
     }
 
     private string ListQueue() => queue.View is { Commands.Count: > 0 } view

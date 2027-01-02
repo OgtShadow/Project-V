@@ -9,6 +9,7 @@ using ProjectV.Core.Journal;
 using ProjectV.Core.Modules;
 using ProjectV.Core.Notices;
 using ProjectV.Core.Queue;
+using ProjectV.Core.Routines;
 using ProjectV.Core.Storage;
 using ProjectV.ModuleHost;
 
@@ -71,6 +72,8 @@ public static class CoreApp
             .AddSingleton<UndoJournal>()
             .AddSingleton<GrantStore>()
             .AddSingleton<NodeRegistry>()
+            .AddSingleton<RoutineStore>()
+            .AddSingleton<RoutineBook>()
             .AddSingleton<IToolCatalog, AllTools>()
             .AddSingleton<IToolSource>(s => s.GetRequiredService<IToolCatalog>())
             .AddSingleton<ModuleLists>()

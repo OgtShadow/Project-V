@@ -4,7 +4,7 @@ using Microsoft.Data.Sqlite;
 
 namespace ProjectV.Core.Storage;
 
-/// <summary>SQLite file with the journal, the undo journal, the grants, the notices, the conversation, the queue and the settings.</summary>
+/// <summary>SQLite file with the journal, the undo journal, the grants, the notices, the conversation, the queue, the settings and the routines.</summary>
 public sealed class Database
 {
     /// <summary>Each entry upgrades the schema by one version. Never edit an entry that was released, add a new one.</summary>
@@ -80,6 +80,14 @@ public sealed class Database
         CREATE TABLE setting (
             name  TEXT PRIMARY KEY,
             value TEXT NOT NULL
+        );
+        """,
+        """
+        CREATE TABLE routine (
+            id      TEXT PRIMARY KEY,
+            name    TEXT NOT NULL,
+            phrases TEXT NOT NULL, -- JSON
+            steps   TEXT NOT NULL  -- JSON
         );
         """,
     ];

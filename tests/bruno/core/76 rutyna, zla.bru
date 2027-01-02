@@ -1,0 +1,20 @@
+meta {
+  name: rutyna, zla
+  type: http
+  seq: 76
+}
+
+post {
+  url: {{coreUrl}}/routines
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "name": "zła", "steps": [{ "tool": "sample_read", "arguments": {} }] }
+}
+
+assert {
+  res.status: eq 400
+  res.body.error: contains odczytuje
+}

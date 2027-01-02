@@ -18,8 +18,11 @@ public interface IApprover
 
 /// <param name="GroupId">Actions with the same group can be undone together. No value means a group of its own.</param>
 /// <param name="Approved">Consents given in advance. Each of them is used once.</param>
+/// <param name="InRoutine">A step of a routine that the user has agreed to as a whole.</param>
+/// <param name="AlwaysAsk">A step that the user wants to be asked about each time, no matter what was agreed.</param>
 public sealed record ActionRequest(
-    string Tool, IReadOnlyDictionary<string, object?> Arguments, string Source, string? GroupId = null, ICollection<Approval>? Approved = null);
+    string Tool, IReadOnlyDictionary<string, object?> Arguments, string Source, string? GroupId = null, ICollection<Approval>? Approved = null,
+    bool InRoutine = false, bool AlwaysAsk = false);
 
 /// <summary>A consent for an action that will run later. It counts only for the same thing that the user saw.</summary>
 public sealed record Approval(string Tool, string What);
@@ -168,12 +171,14 @@ public sealed class ActionGuard(
         ActionEntry action, ToolManifest tool, ActionRequest request,
         Action<ActionEntry>? onWaiting, CancellationToken cancellationToken)
     {
-        if (!NeedsConsent(action.Tool, tool.Risk, action.GroupId))
+        if (!request.AlwaysAsk && !NeedsConsent(action.Tool, tool.Risk, action.GroupId))
             return (ActionDecision.NotNeeded, null);
+        if (request.InRoutine && !request.AlwaysAsk)
+            return (ActionDecision.Routine, null);
 
         var arguments = request.Arguments;
         var scope = GrantStore.ScopeOf(tool, arguments);
-        if (grants.Covers(action.Tool, scope) && !_foreign.ContainsKey(action.GroupId))
+        if (!request.AlwaysAsk && grants.Covers(action.Tool, scope) && !_foreign.ContainsKey(action.GroupId))
             return (ActionDecision.StandingGrant, null);
 
         string? fingerprint = null;
@@ -207,7 +212,7 @@ public sealed class ActionGuard(
             throw;
         }
 
-        if (answer == Answer.Always && tool.Risk < ToolManifest.HighestRisk)
+        if (answer == Answer.Always && (request.AlwaysAsk || tool.Risk < ToolManifest.HighestRisk))
             answer = Answer.Once; // the next time there is nothing to ask about
         if (answer == Answer.Always)
             grants.Add(action.Tool, scope);
@@ -274,7 +279,7 @@ public sealed class ActionGuard(
     {
         var arguments = needed.Arguments.ToDictionary(a => a.Key, object? (a) => a.Value);
         var tool = tools.Find(needed.Tool)!;
-        var first = Record(new(needed.Tool, arguments, action.Source, action.GroupId), tool);
+        var first = Record(new(needed.Tool, arguments, "uses", action.GroupId), tool);
         return (await CallAsync(first, tool, arguments, ActionDecision.NotNeeded, cancellationToken, mayNeed: false)).Outcome;
     }
 

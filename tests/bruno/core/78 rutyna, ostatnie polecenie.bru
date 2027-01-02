@@ -1,0 +1,16 @@
+meta {
+  name: rutyna, ostatnie polecenie
+  type: http
+  seq: 78
+}
+
+get {
+  url: {{coreUrl}}/routines/last
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body[0].tool: eq sample_set
+}

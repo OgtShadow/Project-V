@@ -1,0 +1,20 @@
+meta {
+  name: rutyna, zmiana
+  type: http
+  seq: 79
+}
+
+put {
+  url: {{coreUrl}}/routines/{{routineId}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "name": "Próba Bruno", "steps": [{ "tool": "sample_set", "arguments": { "value": "z rutyny" } }, { "tool": "sample_set", "arguments": { "value": "z rutyny" } }] }
+}
+
+assert {
+  res.status: eq 200
+  res.body.steps.length: eq 2
+}

@@ -162,6 +162,18 @@ Przy pytaniu są trzy odpowiedzi: **tak, tym razem**, **tak, zawsze dla tego zad
 - nadaje ją wyłącznie użytkownik: w oknie, powiadomieniu V albo konsoli. Model nie ma do tego narzędzia;
 - nie wyłącza dziennika.
 
+### Rutyny
+
+Zbudowane w zadaniu 3.3. Rutyna to lista od 1 do 20 kroków z narzędzi różnych modułów. Prowadzi ją rdzeń, więc moduły nic o niej nie wiedzą.
+
+- **Uruchamianie.** Nazwa albo jedno z własnych zdań, napisane słowo w słowo, uruchamia rutynę od razu i bez modelu. Wielkość liter, polskie znaki i „proszę” nie mają znaczenia. Inne słowa, np. „zaczynamy pracę, ale bez muzyki”, rozumie model: widzi listę rutyn i może jedną uruchomić, także z pominięciem kroków.
+- **Zgoda.** Jeśli któryś krok ma poziom 2, V pyta raz o całą rutynę i pokazuje wszystkie kroki. Stała zgoda obejmuje tylko tę rutynę, a nie jej narzędzia osobno, i przestaje działać po każdej zmianie nazwy lub kroków. Zmiana samych zdań jej nie rusza. Zgodę odwołuje się tak jak pozostałe.
+- **„Zawsze pytaj”.** Krok z tym znacznikiem ma własne pytanie, mimo zgody na całość. Odmowa pomija tylko ten krok.
+- **Błędy i cofanie.** Kroki nie zależą od siebie, więc nieudany nie zatrzymuje reszty, a V na końcu go wymienia. „Cofnij wszystko” i przycisk pod odpowiedzią cofają całą rutynę od ostatniego kroku i mówią, czego nie da się cofnąć.
+- **Tworzenie.** „Zapisz to jako rutynę tryb pracy” zapisuje to, co zrobiło ostatnie polecenie, bez kroków nieudanych i samego odczytu. Układanie listy w oknie dojdzie w 3.4. Model nie ma narzędzia, które tworzy, zmienia lub usuwa rutynę.
+- **Czego rutyna nie przyjmie.** Narzędzi, które tylko odczytują, oraz wykonania planu, np. `files_apply_plan`, bo plan jest za każdym razem inny.
+- **Propozycja:** usunięcia rutyny nie da się cofnąć, więc okno zapyta o nie przed usunięciem.
+
 Podgląd: [dzialanie.svg](diagramy/dzialanie.svg)
 
 ```plantuml
@@ -331,7 +343,7 @@ Baza SQLite leży w nazwanym wolumenie Dockera `core_data`, czyli poza repozytor
 | `task_queue` (etap 2, **Propozycja**) | polecenie, kolejność, stan: czeka, w toku, zakończone, pominięte; czas dodania |
 | `memory` | treść, skąd pochodzi, kiedy zapisano |
 | `schedule` | termin lub reguła, działanie, ostatnie wykonanie |
-| `routine` | nazwa, frazy wywołujące, lista kroków |
+| `routine` (etap 3) | nazwa, zdania, które ją uruchamiają, lista kroków z argumentami i znacznikiem „zawsze pytaj” |
 
 W etapie 1 rozmowy są tylko w pamięci rdzenia, najwyżej 20, i znikają po jego restarcie. Zapis jednej ciągłej rozmowy dochodzi z interfejsem w etapie 2 ([0023](decyzje/0023-szybki-pasek-i-kafelki.md)).
 
@@ -544,6 +556,8 @@ Jedna kolekcja leży w `tests/bruno/`. Otwiera się ją w aplikacji Bruno, a te 
 | `POST /queue/pause`, `POST /queue/resume` (etap 2) | wstrzymanie i wznowienie |
 | `GET /messages` (etap 2) | starsze wiadomości i wyszukiwanie: `before`, `count`, `search`, `kind` (`kind=User` daje historię poleceń do podpowiedzi) |
 | `GET /upcoming` (etap 2) | co nadchodzi, zebrane z modułów, które to zgłaszają |
+| `GET /routines`, `POST /routines`, `PUT` i `DELETE /routines/{id}` (etap 3) | rutyny z krokami i informacją o stałej zgodzie; uruchamia je wiadomość z nazwą |
+| `GET /routines/last` (etap 3) | co zrobiło ostatnie polecenie, jako gotowe kroki |
 | `GET /facts`, `DELETE /facts/{moduł}/{id}` (etap 3) | co V pamięta o użytkowniku, od najnowszego, i usunięcie jednego wpisu |
 | `GET /chat/storage`, `PUT /chat/storage` (etap 2) | miejsce zajęte przez rozmowę i limit w bajtach, od 50 MB do 100 GB |
 | `GET /card`, `POST /card/release` (etap 2) | czy model zajmuje kartę graficzną i jej zwolnienie |

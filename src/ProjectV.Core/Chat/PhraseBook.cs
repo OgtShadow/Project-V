@@ -59,6 +59,9 @@ public sealed partial class PhraseBook(IToolCatalog tools)
     private static bool IsNumber(JsonElement argument) => argument.TryGetProperty("type", out var type) &&
         (type.ValueKind == JsonValueKind.Array ? type.EnumerateArray().Any(t => t.GetString() == "integer") : type.GetString() == "integer");
 
+    /// <summary>The same for messages that differ only in big letters, Polish marks, polite words and the full stop.</summary>
+    public static string Key(string message) => Database.Fold(Simplify(message));
+
     private static string Simplify(string message) =>
         Polite().Replace(string.Join(' ', message.Normalize().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).TrimEnd('.', '!', ' '), "");
 

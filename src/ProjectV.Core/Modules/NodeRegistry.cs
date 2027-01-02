@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.SignalR;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ProjectV.Contracts;
+using ProjectV.Core.Routines;
 using ProjectV.ModuleHost;
 
 namespace ProjectV.Core.Modules;
@@ -151,9 +152,14 @@ public interface IToolCatalog : IToolSource
 }
 
 /// <summary>All tools, no matter if their module runs in the core or on the node.</summary>
-public sealed class AllTools(ModuleRegistry local, NodeRegistry nodes) : IToolCatalog
+public sealed class AllTools(ModuleRegistry local, NodeRegistry nodes, RoutineStore routines) : IToolCatalog
 {
-    public ToolManifest? Find(string tool) => local.Find(tool) ?? nodes.Find(tool);
+    public ToolManifest? Find(string tool) => tool switch
+    {
+        RoutineStore.Tool => RoutineStore.Manifest,
+        RoutineStore.ShowTool => RoutineStore.ShowManifest,
+        _ => local.Find(tool) ?? nodes.Find(tool),
+    };
 
     public bool MayUse(string tool, string other) => local.Find(tool) is null ? nodes.MayUse(tool, other) : local.MayUse(tool, other);
 
@@ -162,5 +168,14 @@ public sealed class AllTools(ModuleRegistry local, NodeRegistry nodes) : IToolCa
     public IEnumerable<Tool> List() => local.Modules.SelectMany(m => m.Tools).Concat(nodes.Online ? nodes.Tools : []);
 
     public Task<CallToolResult> CallAsync(string tool, IReadOnlyDictionary<string, object?> arguments, CancellationToken cancellationToken = default) =>
-        local.Find(tool) is null ? nodes.CallAsync(tool, arguments, cancellationToken) : local.CallAsync(tool, arguments, cancellationToken);
+        tool is RoutineStore.Tool or RoutineStore.ShowTool ? Task.FromResult(Show(arguments.GetValueOrDefault("name")?.ToString() ?? ""))
+        : local.Find(tool) is null ? nodes.CallAsync(tool, arguments, cancellationToken) : local.CallAsync(tool, arguments, cancellationToken);
+
+    /// <summary>The steps themselves go through the guard one by one, so here the routine only says what they are.</summary>
+    private CallToolResult Show(string name)
+    {
+        var steps = routines.Named(name)?.Steps ?? throw new ModuleException($"nie ma rutyny „{name}”");
+        var text = string.Join('\n', steps.Select((s, i) => $"{i + 1}. {RoutineBook.TitleOf(this, s)}{(s.AlwaysAsk ? " (zapytam osobno)" : "")}"));
+        return new() { Content = [new TextContentBlock { Text = text }] };
+    }
 }

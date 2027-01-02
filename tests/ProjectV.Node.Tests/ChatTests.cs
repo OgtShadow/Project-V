@@ -861,6 +861,152 @@ public sealed class ChatTests : IAsyncLifetime
         await assistant.AnswerAsync(first.ActionId, ConsentAnswer.No);
     }
 
+    private static object Step(string tool, object arguments, bool alwaysAsk = false) => new { tool, arguments, alwaysAsk };
+
+    private async Task<HttpClient> WithRoutineAsync(string name, params object[] steps)
+    {
+        var http = new HttpClient { BaseAddress = new Uri(_core.Urls.First()) };
+        http.DefaultRequestHeaders.Authorization = new("Bearer", Token);
+        var saved = await http.PostAsJsonAsync("/routines", new { name, phrases = new[] { "sprzątamy" }, steps });
+        Assert.Equal("", saved.IsSuccessStatusCode ? "" : await saved.Content.ReadAsStringAsync());
+        return http;
+    }
+
+    [Fact]
+    public async Task Routine_works_without_the_model_and_is_undone_as_a_whole()
+    {
+        using var http = await WithRoutineAsync("Porządki", Step("sample_set", new { value = "a" }), Step("sample_set", new { value = "b" }), Step("sample_remember", new { text = "x" }));
+        using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
+
+        var reply = await chat.SendAsync("porzadki!", default); // no question, because nothing in it needs a consent
+        Assert.StartsWith("Rutyna „Porządki”, zrobione: ", reply.Text);
+        Assert.Empty(_requests);
+        Assert.Equal(3, _core.Services.GetRequiredService<CurrentTask>().Now!.Steps.Count);
+
+        var undone = (await chat.SendAsync("cofnij wszystko", default)).Text!;
+        Assert.Equal(2, undone.Split('\n').Count(l => l.StartsWith("Cofnięte: ")));
+        Assert.Contains("Tego nie da się cofnąć: sample_remember", undone);
+        Assert.StartsWith("Rutyna", (await chat.SendAsync("sprzątamy", default)).Text); // its own phrase
+    }
+
+    [Fact]
+    public async Task One_consent_covers_the_routine_until_its_steps_change()
+    {
+        object[] steps = [Step("sample_set", new { value = "a" }), Step("sample_clear", new { reason = "porządki" })];
+        using var http = await WithRoutineAsync("Porządki", steps);
+        using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
+
+        var question = (await chat.SendAsync("porządki", default)).Question!;
+        Assert.Equal(("Rutyna „Porządki”", "Rutyna „Porządki”", "Uruchom"), (question.Title, question.Always, question.Button));
+        Assert.Contains("2. sample_clear", question.Preview);
+        await chat.AnswerAsync(question.ActionId, ConsentAnswer.Always, default);
+        Assert.Contains("sample_clear", (await chat.NextAsync(default)).Text);
+        Assert.Null((await chat.SendAsync("porządki", default)).Question);
+
+        // The consent is for the routine and not for the tool itself.
+        Assert.Equal(202, (int)(await http.PostAsJsonAsync("/tools/sample_clear", new { reason = "porządki" })).StatusCode);
+        Assert.Equal(404, (int)(await http.PostAsJsonAsync("/tools/routine", new { name = "Porządki" })).StatusCode);
+
+        var saved = (await http.GetFromJsonAsync<JsonArray>("/routines"))![0]!;
+        Assert.True((bool)saved["granted"]!);
+        await http.PutAsJsonAsync($"/routines/{saved["id"]}", new { name = "Porządki", phrases = new[] { "inne" }, steps });
+        Assert.Null((await chat.SendAsync("inne", default)).Question); // the same steps
+        await http.PutAsJsonAsync($"/routines/{saved["id"]}", new { name = "Porządki", steps = new[] { steps[1] } });
+        Assert.Empty((await http.GetFromJsonAsync<JsonArray>("/grants"))!);
+        var again = (await chat.SendAsync("porządki", default)).Question!;
+        await chat.AnswerAsync(again.ActionId, ConsentAnswer.No, default);
+        Assert.Equal("Nic nie robię, bo nie było zgody: rutyna „Porządki”.", (await chat.NextAsync(default)).Text);
+    }
+
+    [Fact]
+    public async Task Marked_step_asks_in_spite_of_the_consent_and_the_rest_goes_on()
+    {
+        using var http = await WithRoutineAsync("Wychodzę", Step("sample_clear", new { reason = "a" }), Step("sample_set", new { value = "sen" }, alwaysAsk: true), Step("sample_remember", new { text = "x" }));
+        using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
+        for (var time = 0; time < 2; time++)
+        {
+            var reply = await chat.SendAsync("wychodzę", default);
+            if (time == 0)
+            {
+                Assert.Contains("2. sample_set {\"value\":\"sen\"} (zapytam osobno)", reply.Question!.Preview);
+                await chat.AnswerAsync(reply.Question.ActionId, ConsentAnswer.Always, default);
+                reply = await chat.NextAsync(default);
+            }
+
+            Assert.Equal(("sample_set", null), (reply.Question!.Tool, reply.Question.Always));
+            await chat.AnswerAsync(reply.Question.ActionId, ConsentAnswer.No, default);
+            var text = (await chat.NextAsync(default)).Text!;
+            Assert.Contains("sample_remember", text);
+            Assert.Contains("Bez zgody: sample_set", text);
+        }
+    }
+
+    [Fact]
+    public async Task Last_command_becomes_a_routine_and_the_model_can_run_a_part_of_it()
+    {
+        using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
+        Assert.Contains("Nie mam z czego", (await chat.SendAsync("zapisz to jako rutynę Kawa", default)).Text);
+        ModelCalls("sample_read", []);
+        ModelCalls("sample_set", new() { ["value"] = "a" });
+        ModelCalls("sample_remember", new() { ["text"] = "b" });
+        ModelSays("Zrobione.");
+        await chat.SendAsync("zrób kawę", default);
+        var saved = (await chat.SendAsync("Zapisz to jako rutynę Poranna kawa.", default)).Text!;
+        Assert.Contains("1. sample_set {\"value\":\"a\"}\n2. sample_remember", saved);
+        Assert.Contains("Poranna kawa: ", (await chat.SendAsync("/rutyny", default)).Text);
+
+        ModelCalls("routine_run", new() { ["name"] = "poranna kawa", ["skip"] = new JsonArray(2) });
+        ModelSays("Gotowe, bez zapisu.");
+        await chat.SendAsync("poranna kawa, ale bez zapisywania", default);
+        Assert.Contains("zrobione: sample_set", LastToolResult());
+        Assert.DoesNotContain("sample_remember", LastToolResult());
+        Assert.Contains("1 sample_set", _requests.Last()["tools"]!.AsArray().Single(t => t!["function"]!["name"]!.ToString() == "routine_run")!["function"]!["description"]!.ToString());
+    }
+
+    [Fact]
+    public async Task Wrong_routines_are_refused()
+    {
+        using var http = await WithRoutineAsync("Porządki", Step("sample_set", new { value = "a" }));
+        async Task<string> TryAsync(string name, params object[] steps)
+        {
+            var answer = await http.PostAsJsonAsync("/routines", new { name, steps });
+            Assert.Equal(400, (int)answer.StatusCode);
+            return (await answer.Content.ReadFromJsonAsync<JsonObject>())!["error"]!.ToString();
+        }
+
+        var good = Step("sample_set", new { value = "a" });
+        Assert.Contains("nazwę", await TryAsync(" ", good));
+        Assert.Contains("uruchamia już", await TryAsync("sprzątamy", good));
+        Assert.Contains("inne znaczenie", await TryAsync("cofnij", good));
+        Assert.Contains("inne znaczenie", await TryAsync("ustaw kawę", good)); // a phrase of a module
+        Assert.Contains("od 1 do", await TryAsync("pusta"));
+        Assert.Contains("Nie ma narzędzia", await TryAsync("zła", Step("sample_none", new { })));
+        Assert.Contains("Nie ma narzędzia", await TryAsync("w kółko", Step("routine", new { name = "Porządki" })));
+        Assert.Contains("tylko odczytuje", await TryAsync("zła", Step("sample_read", new { })));
+        Assert.Contains("nie ma argumentu value", await TryAsync("zła", Step("sample_set", new { })));
+        Assert.Equal(404, (int)(await http.PutAsJsonAsync("/routines/none", new { name = "x", steps = new[] { good } })).StatusCode);
+    }
+
+    [Fact]
+    public async Task Waiting_routine_asks_once_ahead()
+    {
+        using var http = await WithRoutineAsync("Porządki", Step("sample_set", new { value = "a" }), Step("sample_clear", new { reason = "porządki" }));
+        using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
+        using var assistant = new Assistant(chat);
+        assistant.Start();
+        ModelCalls("sample_clear", new() { ["reason"] = "b" });
+        ModelSays("Jeden.");
+        assistant.Send("pierwsze");
+        var first = (await UntilAsync(assistant, v => v.Question is not null)).Question!;
+        assistant.Send("porządki");
+        var queued = (await UntilAsync(assistant, v => v.Queue?.Commands is [{ Consent: QueuedConsent.Asking }])).Queue!.Commands[0];
+        Assert.Equal("routine", queued.Question!.Tool);
+        await assistant.AnswerAsync(queued.Question.ActionId, ConsentAnswer.Once);
+        await UntilAsync(assistant, v => v.Queue!.Commands is [{ Consent: QueuedConsent.Given }]);
+        await assistant.AnswerAsync(first.ActionId, ConsentAnswer.No);
+        await UntilAsync(assistant, v => v.Answer?.Text.StartsWith("Rutyna „Porządki”, zrobione: sample_set") == true);
+    }
+
     [Fact]
     public async Task Closed_turn_of_the_same_command_is_not_shown_to_the_model()
     {

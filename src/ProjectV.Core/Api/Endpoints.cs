@@ -7,6 +7,7 @@ using ProjectV.Core.Journal;
 using ProjectV.Core.Modules;
 using ProjectV.Core.Notices;
 using ProjectV.Core.Queue;
+using ProjectV.Core.Routines;
 using ProjectV.ModuleHost;
 
 namespace ProjectV.Core.Api;
@@ -35,6 +36,9 @@ public static class Endpoints
 
         app.MapPost("/tools/{name}", async (string name, Dictionary<string, JsonElement> arguments, IToolSource tools, WaitingActions actions) =>
         {
+            // A routine is started with a message, because its steps belong to the conversation.
+            if (name is RoutineStore.Tool or RoutineStore.ShowTool)
+                return Results.NotFound();
             var known = tools.Find(name) is not null;
             var outcome = await actions.RunAsync(new(name, arguments.ToDictionary(a => a.Key, a => (object?)a.Value), "api"));
             return Results.Json(outcome, statusCode:
@@ -135,6 +139,12 @@ public static class Endpoints
                 ? Results.Ok(await actions.RunAsync(new(tools.Delete, new Dictionary<string, object?> { ["id"] = id }, "window")))
                 : Results.NotFound());
 
+        app.MapGet("/routines", (RoutineBook routines) => routines.All());
+        app.MapGet("/routines/last", (RoutineBook routines) => routines.OfLastCommand());
+        app.MapPost("/routines", (RoutineDraft draft, RoutineBook routines) => Saved(routines.Save(draft)));
+        app.MapPut("/routines/{id}", (string id, RoutineDraft draft, RoutineBook routines) => Saved(routines.Save(draft, id)));
+        app.MapDelete("/routines/{id}", (string id, RoutineBook routines) => routines.Delete(id) ? Results.NoContent() : Results.NotFound());
+
         app.MapGet("/chat/storage", (MessageStore messages) => new { messages.Limit, Used = messages.Size });
         app.MapPut("/chat/storage", (StorageLimit request, MessageStore messages) =>
         {
@@ -155,6 +165,9 @@ public static class Endpoints
             grants.Active().Select(g => new { g.Id, g.Tool, g.Scope, Title = ActionText.Title(tools, g.Tool, g.Scope), g.GrantedAt }));
         app.MapDelete("/grants/{id}", (string id, GrantStore grants) => grants.Revoke(id) ? Results.NoContent() : Results.NotFound());
     }
+
+    private static IResult Saved((Routine? Routine, string? Problem) saved) =>
+        saved.Routine is not null ? Results.Ok(saved.Routine) : saved.Problem is null ? Results.NotFound() : Results.BadRequest(new { Error = saved.Problem });
 
     private static IResult Reply(ChatReply reply) =>
         Results.Json(reply, statusCode: reply.Question is null ? StatusCodes.Status200OK : StatusCodes.Status202Accepted);

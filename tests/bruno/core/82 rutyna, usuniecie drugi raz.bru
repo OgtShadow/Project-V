@@ -1,0 +1,15 @@
+meta {
+  name: rutyna, usuniecie drugi raz
+  type: http
+  seq: 82
+}
+
+delete {
+  url: {{coreUrl}}/routines/{{routineId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 404
+}

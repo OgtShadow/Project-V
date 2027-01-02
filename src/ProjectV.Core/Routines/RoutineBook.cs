@@ -1,0 +1,106 @@
+using System.Text.Json;
+using ProjectV.Contracts;
+using ProjectV.Core.Chat;
+using ProjectV.Core.Guard;
+using ProjectV.Core.Journal;
+using ProjectV.Core.Modules;
+
+namespace ProjectV.Core.Routines;
+
+/// <summary>Checks what the user wants to keep as a routine.</summary>
+public sealed class RoutineBook(RoutineStore store, IToolCatalog tools, GrantStore grants, ActionJournal journal)
+{
+    public const int MostSteps = 20;
+    private const int MostRoutines = 50, MostPhrases = 10, LongestPhrase = 60;
+
+    public IReadOnlyList<Routine> All() => [.. store.All().Select(Complete)];
+
+    /// <param name="id">Null for a new one.</param>
+    /// <returns>The routine, or what is wrong with it. Both are null when there is no routine with this id.</returns>
+    public (Routine? Routine, string? Problem) Save(RoutineDraft draft, string? id = null)
+    {
+        var old = id is null ? null : store.Find(id);
+        if (id is not null && old is null)
+            return (null, null);
+
+        var name = draft.Name?.Trim() ?? "";
+        var phrases = (draft.Phrases ?? []).Select(p => p?.Trim() ?? "").Where(p => p.Length > 0).DistinctBy(PhraseBook.Key).Where(p => PhraseBook.Key(p) != PhraseBook.Key(name)).ToList();
+        var steps = (draft.Steps ?? []).Select(s => s with { Title = null, Arguments = s.Arguments ?? new Dictionary<string, JsonElement>() }).ToList();
+        if (Check(name, phrases, steps, id) is { } problem)
+            return (null, problem);
+
+        var routine = new Routine(id ?? Guid.CreateVersion7().ToString(), name, phrases, steps);
+        store.Save(routine);
+        if (old is not null && RoutineStore.ScopeOf(old) != RoutineStore.ScopeOf(routine))
+            Revoke(old);
+        return (Complete(routine), null);
+    }
+
+    public bool Delete(string id)
+    {
+        if (store.Find(id) is not { } routine)
+            return false;
+        Revoke(routine);
+        return store.Delete(id);
+    }
+
+    /// <summary>What the newest command of the user has done, as steps.</summary>
+    public IReadOnlyList<RoutineStep> OfLastCommand()
+    {
+        // What the core ran for a module has the source "uses" and happens again by itself.
+        var done = journal.Latest(200).Where(a => a is { Source: "chat", State: ActionState.Done, Risk: > 0 } && a.Undo != UndoState.Undone && a.Tool != RoutineStore.Tool).ToList();
+        return [.. done.Where(a => a.GroupId == done[0].GroupId).Reverse()
+            .Select(a => new RoutineStep(a.Tool, JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(a.Arguments)!, Title: ActionText.Title(tools, a.Tool, a.Arguments)))];
+    }
+
+    private void Revoke(Routine routine)
+    {
+        foreach (var grant in grants.Active().Where(g => g.Tool == RoutineStore.Tool && g.Scope == RoutineStore.ScopeOf(routine)))
+            grants.Revoke(grant.Id);
+    }
+
+    private Routine Complete(Routine routine) => routine with
+    {
+        Granted = grants.Covers(RoutineStore.Tool, RoutineStore.ScopeOf(routine)),
+        Steps = [.. routine.Steps.Select(s => s with { Title = TitleOf(tools, s) })],
+    };
+
+    public static string TitleOf(ProjectV.ModuleHost.IToolSource tools, RoutineStep step) => ActionText.Title(tools, step.Tool, JsonSerializer.Serialize(step.Arguments, ActionGuard.Json));
+
+    private string? Check(string name, List<string> phrases, List<RoutineStep> steps, string? id)
+    {
+        if (name.Length == 0)
+            return "Rutyna musi mieć nazwę.";
+        if (phrases.Count > MostPhrases)
+            return $"Rutyna może mieć najwyżej {MostPhrases} zdań.";
+        foreach (var phrase in phrases.Prepend(name))
+        {
+            if (phrase.Length > LongestPhrase || phrase.Contains('\n'))
+                return $"Nazwa i zdania mogą mieć najwyżej {LongestPhrase} znaków, w jednej linii.";
+            if (PhraseBook.Key(phrase).Length < 3 || BasicCommands.IsReserved(phrase) || new PhraseBook(tools).Find(phrase, guess: false) is not null)
+                return $"„{phrase}” ma już inne znaczenie albo jest za krótkie. Wybierz inne zdanie.";
+            if (store.Named(phrase) is { } other && other.Id != id)
+                return $"„{phrase}” uruchamia już rutynę „{other.Name}”.";
+        }
+
+        if (id is null && store.All().Count >= MostRoutines)
+            return $"Jest już {MostRoutines} rutyn. Usuń którąś.";
+        if (steps.Count is 0 or > MostSteps)
+            return $"Rutyna musi mieć od 1 do {MostSteps} kroków.";
+        foreach (var step in steps)
+        {
+            if (tools.Find(step.Tool ?? "") is not { } tool || step.Tool is RoutineStore.Tool or RoutineStore.ShowTool)
+                return $"Nie ma narzędzia „{step.Tool}”.";
+            var title = TitleOf(tools, step);
+            if (tool.Risk == 0)
+                return $"Krok „{title}” tylko odczytuje, więc w rutynie nic nie da.";
+            if (tool.Preview is not null)
+                return $"Krok „{title}” wykonuje plan, który za każdym razem jest inny, więc nie może być w rutynie.";
+            if (tools.List().FirstOrDefault(t => t.Name == step.Tool) is { } known && known.InputSchema.TryGetProperty("required", out var required)
+                && required.EnumerateArray().Select(r => r.GetString()!).FirstOrDefault(r => !step.Arguments.ContainsKey(r)) is { } missing)
+                return $"Krok „{title}” nie ma argumentu {missing}.";
+        }
+
+        return null;
+    }
+}

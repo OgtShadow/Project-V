@@ -6,7 +6,7 @@ namespace ProjectV.Core.Journal;
 public enum ActionState { Waiting, Running, Done, Failed, Declined }
 
 /// <summary>Why the action was allowed or not. Null while the user has not answered.</summary>
-public enum ActionDecision { NotNeeded, Once, Always, StandingGrant, Undo, Declined, Expired }
+public enum ActionDecision { NotNeeded, Once, Always, StandingGrant, Routine, Undo, Declined, Expired }
 
 public sealed record ActionEntry(
     string Id, string GroupId, string Source, string Tool, string Arguments, int Risk,

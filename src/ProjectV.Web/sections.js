@@ -55,7 +55,7 @@ function when(date) {
 const page = 30;
 let undoable = false, shown = page;
 const states = { waiting: 'czeka na zgodę', running: 'w toku', done: 'zrobione', failed: 'nie udało się', declined: 'bez zgody' };
-const decisions = { once: 'za Twoją zgodą', always: 'za Twoją zgodą', standingGrant: 'stała zgoda', undo: 'cofnięcie', expired: 'bez odpowiedzi' };
+const decisions = { once: 'za Twoją zgodą', always: 'za Twoją zgodą', standingGrant: 'stała zgoda', routine: 'zgoda na rutynę', undo: 'cofnięcie', expired: 'bez odpowiedzi' };
 
 at('filters').append(...[['Wszystko', false], ['Da się cofnąć', true]].map(([label, value]) =>
   element('button', { class: 'button', 'aria-pressed': `${value === undoable}`, onclick: event => {
