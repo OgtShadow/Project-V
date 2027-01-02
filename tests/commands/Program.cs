@@ -18,8 +18,12 @@ using ProjectV.Tests;
 
 // Compares models on the same Polish commands. The tools are described by the real modules, but never run.
 //   dotnet run --project tests/commands -- 5 gemma4:12b other-model
+//   dotnet run --project tests/commands -- 5 gemma4:12b --only "jeszcze raz|steam"     commands that match
 
 Console.OutputEncoding = Encoding.UTF8;
+string? only = null;
+if (args is [.. var rest, "--only", var text])
+    (args, only) = (rest, text);
 if (args.Length < 2 || !int.TryParse(args[0], out var repeats) || repeats < 1)
 {
     Console.Error.WriteLine("Podaj liczbę powtórzeń i nazwy modeli, np. 5 gemma4:12b");
@@ -28,6 +32,8 @@ if (args.Length < 2 || !int.TryParse(args[0], out var repeats) || repeats < 1)
 
 var ollama = new Uri(Environment.GetEnvironmentVariable("OLLAMA_BASE_URL") is { Length: > 0 } url ? url : "http://localhost:11434");
 var set = JsonSerializer.Deserialize<CommandSet>(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "commands.json")), JsonSerializerOptions.Web)!;
+if (only is not null)
+    set.Commands.RemoveAll(c => !Regex.IsMatch($"{c.Before} > {c.Say}", only, RegexOptions.IgnoreCase));
 var output = Directory.CreateDirectory(Path.Combine(Repository.Root, "artifacts", "commands")).FullName;
 
 await using var own = await ModuleRegistry.LoadAsync(Path.Combine(Repository.Root, "artifacts", "modules"), RunsOn.Desktop);
@@ -48,7 +54,7 @@ foreach (var model in args.Skip(1))
             tries.Add(await tester.RunAsync(command));
 
         var last = tries.TakeLast(repeats).ToList();
-        Console.WriteLine($"  {last.Count(t => t.Problem is null)}/{repeats}  {command.Say}");
+        Console.WriteLine($"  {last.Count(t => t.Problem is null)}/{repeats}  {(command.Before is null ? "" : $"{command.Before} > ")}{command.Say}");
         foreach (var problem in last.Where(t => t.Problem is not null).GroupBy(t => t.Problem))
             Console.WriteLine($"       {problem.Count()}x {problem.Key} | {problem.First().Reply.ReplaceLineEndings(" ")}");
     }
