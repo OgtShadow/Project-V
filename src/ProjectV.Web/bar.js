@@ -14,18 +14,21 @@ const invitation = text.placeholder;
 // The question stands where the invitation does, so the first letter of a command hides it.
 function showQuestion() {
   bar.classList.toggle('asking', !!consent.question);
-  text.placeholder = consent.question ? describe(consent.question) : invitation;
+  text.placeholder = consent.question ? describe(consent.question, s => widthFor(s) <= room()) : invitation;
   typist.update();
   fit();
 }
 
 // The widest bar leaves a place for the dust on the right.
+const room = () => innerWidth - 2 * bar.offsetLeft - fade * 1.2;
+function widthFor(shown) {
+  ruler.textContent = shown;
+  return bar.offsetWidth - text.offsetWidth + ruler.offsetWidth + 8;
+}
 function fit() {
-  const room = innerWidth - 2 * bar.offsetLeft - fade * 1.2;
-  ruler.textContent = text.value + typist.rest || text.placeholder;
-  const wanted = bar.offsetWidth - text.offsetWidth + ruler.offsetWidth + 8;
-  bar.style.width = `${Math.min(wanted, room)}px`;
-  bar.classList.toggle('full', wanted > room);
+  const wanted = widthFor(text.value + typist.rest || text.placeholder);
+  bar.style.width = `${Math.min(wanted, room())}px`;
+  bar.classList.toggle('full', wanted > room());
 }
 
 // --- Dust. Every grain leaves the fading edge on its own, drifts to the right and dies out.

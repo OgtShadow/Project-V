@@ -71,4 +71,6 @@ test('The bar warns about what cannot be undone', () => {
   assert.equal(describe(question('a')), 'Zamknięcie programu notatnik. Tego może się nie dać cofnąć. Enter: Zamknij');
   assert.equal(describe(question('a', { title: 'Pokaz', button: null, canUndo: true })), 'Pokaz. Enter: Tak, tym razem');
   assert.match(describe(question('a', { title: 'x'.repeat(300) })), /^x{89}….* Enter: Zamknij$/);
+  const narrow = describe(question('a', { title: 'Porządki w folderze Pobrane' }), text => text.length <= 60);
+  assert.equal(narrow, 'Porządki w fol… Tego może się nie dać cofnąć. Enter: Zamknij');
 });

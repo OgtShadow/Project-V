@@ -38,6 +38,12 @@ export function asking(field, now = () => performance.now()) {
   };
 }
 
-/** The end tells what Enter does, so it must always fit. The notification shows the whole question. */
-export const describe = ({ title, button, canUndo }) =>
-  `${title.length > 90 ? title.slice(0, 89) + '…' : title}.${canUndo ? '' : ' Tego może się nie dać cofnąć.'} Enter: ${button ?? 'Tak, tym razem'}`;
+/** The end tells what Enter does, so it must always fit and only the title is cut. The notification shows the whole question.
+ * @param fits tells if the bar has place for the text */
+export function describe({ title, button, canUndo }, fits = () => true) {
+  const end = `${canUndo ? '' : ' Tego może się nie dać cofnąć.'} Enter: ${button ?? 'Tak, tym razem'}`;
+  let text = (title.length > 90 ? title.slice(0, 89) + '…' : title + '.') + end;
+  for (let length = Math.min(title.length, 90) - 2; length > 0 && !fits(text); length--)
+    text = title.slice(0, length).trimEnd() + '…' + end;
+  return text;
+}
