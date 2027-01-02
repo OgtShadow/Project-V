@@ -64,12 +64,11 @@ internal sealed class QuickBar : WebWindow
     }
 
     /// <summary>Only up and down. The window is as wide as the screen, and the page moves the bar in it to the sides.</summary>
-    protected override void OnDrag(bool start)
+    protected override void OnDrag(int? grabbed)
     {
         if (!Visible)
             return;
-        if (start)
-            _grabbed = Cursor.Position.Y - Top;
+        _grabbed = grabbed ?? _grabbed;
         var area = Screen.FromHandle(Handle).WorkingArea;
         var free = Math.Max(area.Height - Height, 1);
         var top = Math.Clamp(Cursor.Position.Y - _grabbed - area.Top, 0, free);

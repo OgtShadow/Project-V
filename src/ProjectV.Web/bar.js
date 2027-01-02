@@ -40,14 +40,14 @@ function fit() {
 let place = JSON.parse(localStorage.getItem('bar'));
 let grabbed = 0;
 const stopMoving = dragging(logoButton, {
-  start() {
+  start({ y }) {
     grabbed = bar.offsetLeft;
     bar.classList.add('moving');
-    send('drag', { start: true });
+    send('drag', { grabbed: Math.round(y * devicePixelRatio) });
   },
   move(x) {
     place = { ...place, x: (grabbed + x) / innerWidth };
-    send('drag', { start: false });
+    send('drag');
     fit();
   },
   async end() {

@@ -21,7 +21,7 @@ export function dragging(handle, { start, move, end }, enough = 4) {
     if (!dragged) {
       if (Math.hypot(x, event.clientY - from.y) < enough) return;
       dragged = true;
-      start();
+      start(from);
     }
     move(x);
   });

@@ -6,7 +6,7 @@ import { dragging, leftEdge } from '../../src/ProjectV.Web/moving.js';
 function logo() {
   const handle = new EventTarget(), calls = [];
   handle.setPointerCapture = () => {};
-  const stop = dragging(handle, { start: () => calls.push('start'), move: x => calls.push(x), end: () => calls.push('end') });
+  const stop = dragging(handle, { start: from => calls.push('start', from.x), move: x => calls.push(x), end: () => calls.push('end') });
   handle.addEventListener('click', () => calls.push('click'));
   const fire = (type, data = {}) => handle.dispatchEvent(Object.assign(new Event(type), { button: 0, clientX: 0, clientY: 0, detail: 1, pointerId: 1, ...data }));
   return { calls, fire, stop };
@@ -29,7 +29,7 @@ test('a drag moves and does not click, and the next press clicks again', () => {
   fire('pointerup');
   fire('lostpointercapture');
   fire('click');
-  assert.deepEqual(calls, ['start', 20, -5, 'end']);
+  assert.deepEqual(calls, ['start', 10, 20, -5, 'end']);
   fire('pointerdown');
   fire('pointerup');
   fire('click');
@@ -53,7 +53,7 @@ test('a bar hidden during a drag ends it once', () => {
   stop();
   fire('pointermove', { clientX: 60 });
   fire('pointerup');
-  assert.deepEqual(calls, ['start', 30, 'end']);
+  assert.deepEqual(calls, ['start', 0, 30, 'end']);
 });
 
 test('the bar stays on the screen', () => {

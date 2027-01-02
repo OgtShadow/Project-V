@@ -100,8 +100,8 @@ internal abstract class WebWindow(string page, bool seeThrough) : Form
     {
     }
 
-    /// <summary>The mouse moves the window by something on the page.</summary>
-    protected virtual void OnDrag(bool start)
+    /// <summary>The mouse moves the window by something on the page. At the start the page says how far from the upper edge it was pressed.</summary>
+    protected virtual void OnDrag(int? grabbed)
     {
     }
 
@@ -133,18 +133,22 @@ internal abstract class WebWindow(string page, bool seeThrough) : Form
     protected override void OnVisibleChanged(EventArgs e)
     {
         base.OnVisibleChanged(e);
-        if (_controller is not null)
-            _controller.IsVisible = Seen; // a hidden page does not draw and does not use the graphics card
+        FitPage(); // the size could have changed while the window was hidden, e.g. on a screen with another scale
     }
 
     protected override void OnResize(EventArgs e)
     {
         base.OnResize(e);
+        FitPage();
+    }
+
+    private void FitPage()
+    {
         if (_controller is null)
             return;
-        _controller.IsVisible = Seen;
         if (Seen)
             _controller.Bounds = new Rectangle(Point.Empty, ClientSize);
+        _controller.IsVisible = Seen; // a hidden page does not draw and does not use the graphics card
     }
 
     protected override void OnMove(EventArgs e)
@@ -196,7 +200,7 @@ internal abstract class WebWindow(string page, bool seeThrough) : Form
                 OnFrame(Text("do"));
                 break;
             case "drag":
-                OnDrag(message.GetProperty("start").GetBoolean());
+                OnDrag(message.TryGetProperty("grabbed", out var grabbed) ? grabbed.GetInt32() : null);
                 break;
             case "place":
                 OnPlace(message.TryGetProperty("y", out var y) && y.ValueKind == JsonValueKind.Number ? y.GetDouble() : null);
