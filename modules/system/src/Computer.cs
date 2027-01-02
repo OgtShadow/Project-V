@@ -85,15 +85,30 @@ public sealed class Computer : IComputer
             {
                 try
                 {
-                    read.Add((process.Id, process.ProcessName, process.TotalProcessorTime, process.WorkingSet64));
+                    // Docker and WSL take a lot, and nobody knows them by this name.
+                    var name = process.ProcessName is "vmmemWSL" or "vmmem" ? "Docker/WSL" : process.ProcessName;
+                    // The private part, because what processes share would be counted many times.
+                    read.Add((process.Id, name, WorkedOf(process), process.PrivateMemorySize64));
                 }
                 catch (Exception ex) when (ex is InvalidOperationException or global::System.ComponentModel.Win32Exception or NotSupportedException)
                 {
-                    // It has just ended, or it belongs to Windows and an ordinary account cannot look.
+                    // It has just ended.
                 }
             }
         }
         return read;
+    }
+
+    private static TimeSpan WorkedOf(Process process)
+    {
+        try
+        {
+            return process.TotalProcessorTime;
+        }
+        catch (Exception ex) when (ex is global::System.ComponentModel.Win32Exception or NotSupportedException)
+        {
+            return TimeSpan.Zero; // it belongs to Windows, and an ordinary account sees only its memory
+        }
     }
 
     public bool Lock() => OperatingSystem.IsWindows() && LockWorkStation();

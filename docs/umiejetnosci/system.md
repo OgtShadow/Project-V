@@ -22,7 +22,7 @@ Stan komputera: dyski, pamięć, karta graficzna i to, co go obciąża. Do tego 
 
 Wielkości są w takich samych jednostkach jak w Windowsie. Dyski wymienne i sieciowe są pomijane.
 
-`system_load` mierzy procesor przez sekundę i podaje pięć programów, które najbardziej obciążają procesor, oraz pięć, które zajmują najwięcej pamięci. Programów należących do systemu nie widać bez uprawnień administratora.
+`system_load` mierzy procesor przez sekundę i podaje pięć programów, które najbardziej obciążają procesor, oraz pięć, które zajmują najwięcej pamięci. Pamięć to część prywatna programu, więc liczby mogą się trochę różnić od Menedżera zadań. Przy programach należących do systemu, także przy Dockerze, widać bez uprawnień administratora tylko pamięć, a nie obciążenie procesora.
 
 ## Podpowiedź (zadanie 3.8)
 

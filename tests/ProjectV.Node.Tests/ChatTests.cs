@@ -89,8 +89,7 @@ public sealed class ChatTests : IAsyncLifetime
         await _core.DisposeAsync();
         await _modules.DisposeAsync();
         await _ollama.DisposeAsync();
-        SqliteConnection.ClearAllPools();
-        Repository.DeleteFolder(_folder);
+        Repository.DeleteFolder(_folder, SqliteConnection.ClearAllPools);
     }
 
     /// <param name="tokens">How much of the context Ollama says it has read.</param>

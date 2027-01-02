@@ -97,7 +97,7 @@ public class SystemToolsTests
         var computer = new FakeComputer();
         var (tools, power) = Make(computer);
 
-        tools.Shutdown(minutes: 30);
+        Assert.NotNull(tools.Shutdown(minutes: 30).Meta?[ToolManifest.UndoMetadataKey]);
         await WaitAsync(power, 28 * 60);
         Assert.Empty(_heard.All);
         await WaitAsync(power, 61);
@@ -118,7 +118,7 @@ public class SystemToolsTests
         var computer = new FakeComputer();
         var (tools, power) = Make(computer);
 
-        tools.Restart();
+        Assert.NotNull(tools.Restart().Meta?[ToolManifest.UndoMetadataKey]); // "cofnij" works only with it
         await WaitAsync(power, 30);
         Assert.NotEqual(true, tools.KeepOn().IsError);
         await WaitAsync(power, 31);
@@ -144,7 +144,7 @@ public class SystemToolsTests
         var computer = new FakeComputer { Allows = false };
         var (tools, power) = Make(computer);
 
-        tools.Sleep();
+        Assert.NotNull(tools.Sleep().Meta?[ToolManifest.UndoMetadataKey]);
         await WaitAsync(power, 2);
         Assert.Empty(computer.Done);
         await WaitAsync(power, 3);

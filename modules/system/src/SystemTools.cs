@@ -60,7 +60,7 @@ public sealed class SystemTools(IComputer computer, PowerClock power)
     public CallToolResult Sleep()
     {
         power.Set(Power.Sleep, 0);
-        return ToolResult.Success("The computer goes to sleep in a few seconds.");
+        return ToolResult.Undoable("The computer goes to sleep in a few seconds.", new { });
     }
 
     [McpServerTool(Name = "system_shutdown"), Description("Turns the computer off, never a single program. The user has at least a minute to change their mind.")]
@@ -77,7 +77,7 @@ public sealed class SystemTools(IComputer computer, PowerClock power)
         if (minutes is < 1 or > 24 * 60)
             return ToolResult.Error("The number of minutes must be from 1 to 1440.");
         power.Set(what, minutes ?? 1);
-        return ToolResult.Success($"The computer {(what == Power.Off ? "turns off" : "restarts")} in {minutes ?? 1} min. The user can still call it off.");
+        return ToolResult.Undoable($"The computer {(what == Power.Off ? "turns off" : "restarts")} in {minutes ?? 1} min. The user can still call it off.", new { });
     }
 
     /// <summary>In the units that Windows shows.</summary>
