@@ -55,6 +55,7 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
+      - run: node --test tests/web/*.test.mjs
       - run: dotnet build
       - name: Start the core and the node
         run: |

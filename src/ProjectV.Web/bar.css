@@ -56,11 +56,13 @@ body { --fade: calc(var(--space-3) * 7); --margin: var(--space-5); --height: cal
   background: transparent;
   caret-color: var(--color-accent);
 }
-#text::placeholder { color: var(--color-text-muted); opacity: 1; }
+#text::placeholder { color: var(--color-text-muted); opacity: 1; text-overflow: ellipsis; }
+#bar.asking #text::placeholder { color: var(--color-text); }
+#bar:not(.asking) .ask-star { display: none; }
 #text, #ruler, .hint { font-size: var(--text-sm); line-height: normal; }
 
 /* A long text disappears softly on the left when it is scrolled. */
-#bar.full #text { mask-image: linear-gradient(to right, transparent, black var(--space-3)); }
+#bar.full #text:not(:placeholder-shown) { mask-image: linear-gradient(to right, transparent, black var(--space-3)); }
 
 #ruler { position: absolute; visibility: hidden; white-space: pre; }
 

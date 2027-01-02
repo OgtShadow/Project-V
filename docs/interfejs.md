@@ -34,7 +34,7 @@ Do projektu powstała klikalna makieta. Jest prywatna i leży poza repozytorium.
 
 Skrót `Win + Alt + V` (ustalony) otwiera pasek nad bieżącym programem. `Win + V` odpadł, bo [otwiera w Windowsie historię schowka](https://support.microsoft.com/en-us/help/4101165/accessories-keyboard-shortcuts). Skrót da się zmienić w ustawieniach, bo Microsoft [zastrzega skróty z klawiszem Windows dla systemu](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-registerhotkey) i przyszła wersja może go zająć.
 
-- **Tylko pisanie.** Pasek to logo i pole tekstowe. Nie ma w nim odpowiedzi, pytań ani listy kroków.
+- **Tylko pisanie.** Pasek to logo i pole tekstowe. Nie ma w nim odpowiedzi ani listy kroków. Jedyny wyjątek to czekające pytanie o zgodę, opisane niżej.
 - **Zmienna szerokość.** Ustalone: pasek nie ma stałej szerokości ani prawej krawędzi. Rozmywa się z prawej w gwiezdny pył, a miejsca przybywa wraz z pisaniem.
 - **Mały.** Ustalone 2027-01-02 po obejrzeniu programu: pasek ma być o około połowę mniejszy niż w pierwszej wersji. Ma 36 px wysokości zamiast 68, pismo `--text-sm`, a rozmyta część i pył są krótsze w tej samej proporcji.
 - **Szczegóły wzrostu.** Lewa krawędź stoi w miejscu, więc początek tekstu nie skacze. Pusty pasek mieści podpowiedź, a po skasowaniu tekstu znów się skraca. Tekst nigdy nie wchodzi w rozmytą część. Przy ok. 3/4 szerokości ekranu pasek przestaje rosnąć, a początek tekstu znika za miękkim przejściem z lewej.
@@ -42,6 +42,14 @@ Skrót `Win + Alt + V` (ustalony) otwiera pasek nad bieżącym programem. `Win +
 - **Kliknięcie chowa pasek**, tak samo jak `Esc` i ponowny skrót. Gdy w polu jest już tekst, kliknięcie w niego tylko przesuwa kursor, żeby dało się poprawić literówkę.
 - **Kliknięcie logo otwiera okno** z tą samą rozmową.
 - `Enter` wysyła polecenie i też chowa pasek.
+- **Zgoda z klawiatury.** Ustalone 2027-01-02: gdy V czeka na zgodę, `Win + Alt + V`, a potem `Enter` ją daje. **Propozycja**, jak to działa:
+  - zamiast „Napisz do V” pasek pokazuje treść pytania i klawisz, np. „Przeniesienie plików z folderu Pobrane. Enter: Przenieś”, oraz pulsującą gwiazdę;
+  - zgoda dotyczy tylko tego pytania i tylko tego razu. Stałą zgodę i odmowę daje się w powiadomieniu albo w oknie, a `Esc` tylko chowa pasek;
+  - gdy czeka kilka pytań, pasek pokazuje to samo co powiadomienie: najpierw z bieżącego zadania, potem z kolejki. Następne widać po ponownym otwarciu;
+  - wpisanie tekstu chowa pytanie, a `Enter` wysyła wtedy zwykłe polecenie. Zachowany szkic nie pojawia się, dopóki pytanie czeka, żeby `Enter` nie wysłał go zamiast zgody. Wraca po odpowiedzi;
+  - przy tym, czego nie da się cofnąć, pasek dopisuje „Tego może się nie dać cofnąć”. Wystarcza jeden `Enter`, bo inaczej skrót nie działałby tak, jak ustalono, przy najczęstszym pytaniu: o zamknięcie programu;
+  - liczy się tylko `Enter` naciśnięty po pokazaniu pytania. Przytrzymany klawisz ani pytanie, które przyszło przy otwartym pasku w ostatniej pół sekundy, nie daje zgody;
+  - gdy pytanie zniknie, bo wygasło lub odpowiedziano na nie gdzie indziej, pasek wraca do pisania, a `Enter` przy pustym polu nic nie robi.
 
 ### Powiadomienia
 
@@ -137,7 +145,7 @@ Pasek i okno można schować w każdym stanie, a praca trwa dalej.
 
 **Kontekst.** Model pamięta tylko ograniczoną część rozmowy. Wskaźnik pokazuje, ile jej zajęto. Przy około 80% V sam streszcza starszą część i zaznacza to w czacie. Pełne wiadomości zostają do wglądu i wyszukiwania, dopóki mieszczą się w limicie miejsca. `/nowy` zaczyna temat od czystego kontekstu w tej samej rozmowie. Próg trzeba dobrać pomiarem, a streszczenie nie może gubić czekających pytań ani kroków w toku. Nie zależą więc od niego: trzyma je rdzeń, a nie model.
 
-**Pytanie o zgodę.** Pokazuje podgląd, np. „31 dokumentów do folderu Dokumenty”, a przyciski nazywają czynność: „Przenieś”, „Zawsze w tym folderze”, „Nie”. Ostrzeżenie w kolorze dostaje tylko to, czego nie da się cofnąć. `Enter` nigdy nie zatwierdza takiego działania, więc przypadkowe naciśnięcie nic nie zepsuje. Po 5 minutach pytanie wygasa jako odmowa.
+**Pytanie o zgodę.** Pokazuje podgląd, np. „31 dokumentów do folderu Dokumenty”, a przyciski nazywają czynność: „Przenieś”, „Zawsze w tym folderze”, „Nie”. Ostrzeżenie w kolorze dostaje tylko to, czego nie da się cofnąć. W powiadomieniu i oknie `Enter` nigdy nie zatwierdza takiego działania, więc przypadkowe naciśnięcie nic nie zepsuje. Robi to tylko w pasku otwartym skrótem, który pokazuje pytanie. Po 5 minutach pytanie wygasa jako odmowa.
 
 **Tryb z kilku kroków.** „Czas na granie” pokazuje jedną listę. Każdy krok można pominąć, a zatwierdzoną listę zapisać jako rutynę. Przycisk „Cofnij” pod wynikiem cofa całą grupę oprócz kroków nieodwracalnych i mówi, czego nie przywrócił.
 

@@ -1,10 +1,23 @@
-import { send, receive, ask, logo, reducedMotion } from './elements.js';
+import { send, receive, ask, askStar, logo, reducedMotion } from './elements.js';
+import { asking, describe } from './asking.js';
 import { typing } from './typing.js';
 
 const [bar, logoButton, text, ruler, dust] = ['bar', 'logo', 'text', 'ruler', 'dust'].map(id => document.getElementById(id));
 logoButton.append(logo(16));
+const star = askStar(14);
+logoButton.after(star);
 
 const typist = typing(text, () => {});
+const consent = asking(text);
+const invitation = text.placeholder;
+
+// The question stands where the invitation does, so the first letter of a command hides it.
+function showQuestion() {
+  bar.classList.toggle('asking', !!consent.question);
+  text.placeholder = consent.question ? describe(consent.question) : invitation;
+  typist.update();
+  fit();
+}
 
 // The widest bar leaves a place for the dust on the right.
 function fit() {
@@ -80,6 +93,13 @@ text.addEventListener('input', () => {
 });
 bar.addEventListener('submit', event => {
   event.preventDefault();
+  const actionId = consent.accept();
+  if (actionId) {
+    send('answer', { actionId, answer: 'once' });
+    showQuestion();
+    send('hide');
+    return;
+  }
   if (!text.value.trim()) return;
   send('command', { text: text.value });
   const sent = text.value;
@@ -90,6 +110,7 @@ bar.addEventListener('submit', event => {
 });
 addEventListener('keydown', event => {
   if (event.key === 'Escape') send('hide');
+  if (event.key === 'Enter' && event.repeat) event.preventDefault(); // a key held since another program agrees to nothing
   // The field has its own handler, which comes first.
   if (['Tab', 'ArrowUp', 'ArrowDown'].includes(event.key)) fit();
 });
@@ -120,6 +141,8 @@ receive({
     const style = getComputedStyle(document.documentElement);
     colors = { star: style.getPropertyValue('--color-star'), accent: style.getPropertyValue('--color-accent') };
     visible = true;
+    consent.open();
+    showQuestion();
     learn();
     last = 0;
     text.focus();
@@ -130,6 +153,10 @@ receive({
     });
   },
   hidden() { visible = false; },
+  question({ question }) {
+    consent.set(question);
+    showQuestion();
+  },
 });
 
 document.fonts.load(getComputedStyle(text).font).finally(() => {

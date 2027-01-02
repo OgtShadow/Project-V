@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using ProjectV.Client;
+using ChatQuestion = ProjectV.Contracts.ChatQuestion; // the whole namespace also has a Message, like Windows Forms
 
 namespace ProjectV.Desktop;
 
@@ -10,6 +11,7 @@ internal sealed class QuickBar : WebWindow
     private const int HotKeyMessage = 0x0312, HotKeyId = 1;
 
     private readonly Assistant _assistant;
+    private ChatQuestion? _question;
 
     public QuickBar(Assistant assistant) : base("bar.html", seeThrough: true)
     {
@@ -33,6 +35,17 @@ internal sealed class QuickBar : WebWindow
         FocusPage();
         Send(new { kind = "show" });
     }
+
+    /// <summary>Enter in the empty bar agrees to this question. Null when nothing waits.</summary>
+    public void SetQuestion(ChatQuestion? question)
+    {
+        if (question?.ActionId == _question?.ActionId)
+            return;
+        _question = question;
+        OnReady();
+    }
+
+    protected override void OnReady() => Send(new { kind = "question", question = _question });
 
     protected override async Task<object?> AskedAsync(string what, JsonElement details) =>
         what == "typing" ? await _assistant.TypingAsync() : await base.AskedAsync(what, details);

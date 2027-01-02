@@ -204,11 +204,17 @@ Start-Sleep -Milliseconds 200
     note(running(process), 'po „Nie” program zostaje', (await notice.text()).split('\n')[0]);
     await closeNotice();
 
+    // Win + Alt + V and Enter, with the real keys. An unfinished text must not go instead of the consent.
+    await bar.run(`document.getElementById('text').value = 'niedokończone'`);
     await command(`zamknij ${name}`, '.consent');
     note(/Zamknięcie programu/.test(await notice.text()), 'pytanie jest po polsku, bez nazw narzędzi');
-    await notice.run(`document.querySelector('.consent .button-main').click()`);
+    await sleep(600);
+    pressShortcut();
+    await until('pytanie w pasku', () => bar.run(`document.querySelector('#bar.asking') && document.getElementById('text').placeholder`), 3);
+    await bar.picture('pasek-pytanie');
+    typeInBar('');
     const closed = await until('zamknięcie programu', async () => !running(process), 20).catch(() => false);
-    note(!!closed, 'po „Tak” program się zamyka');
+    note(!!closed, 'Win + Alt + V i Enter dają zgodę, a program się zamyka');
     await until('odpowiedź po zgodzie', async () => await notice.visible() && await notice.run(`!!document.querySelector('.answer:not(.muted)')`));
     await closeNotice();
   }
