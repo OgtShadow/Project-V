@@ -77,6 +77,26 @@ Sposób A jest realny, bo Parakeet [na dwóch wątkach procesora](https://csukua
 
 Jeśli zwrot łapią też inne głosy, dojdzie filtr znanego głosu. Dla openWakeWord [wystarczają trzy nagrania](https://github.com/dscripka/openWakeWord/blob/main/docs/custom_verifier_models.md), ale autorzy zaznaczają, że to nie jest zabezpieczenie. Zgody nie mogą więc na nim polegać.
 
+### Przyjmowane zapisy
+
+**Ustalone** ([0045](decyzje/0045-warianty-zwrotu-i-dziennik.md)): po „hej” V przyjmuje „wi”, „fi”, „v” i „vi”. **Propozycja:** to samo działa po „cześć” i „ej”, a lista leży w ustawieniach, więc nowy zapis dopisuje się bez zmian w kodzie. Liczy się tylko całe słowo, żeby „hej, wiesz co” nie budziło V.
+
+### Dziennik przebudzeń
+
+**Ustalone:** V zapisuje, kiedy się przebudził i jakie hasło odczytał. **Propozycja** szczegółów:
+
+| Kolumna | Przykład |
+|---|---|
+| kiedy | 18:04:12 |
+| odczytane hasło | „hej fi” |
+| co było dalej | polecenie „zamknij Spotify”, cisza albo niezrozumiałe |
+| ocena | przycisk „To nie do ciebie” |
+
+- Dziennik jest w Ustawieniach, obok wyłącznika słuchania. Zawiera tylko tekst, bez dźwięku.
+- Wypowiedzi, które V nie obudziły, nie są zapisywane. Przebudzenia, do których nie doszło, pokaże więc tylko próba 4.1.
+- Wpisy usuwa użytkownik jednym przyciskiem.
+- Gdy ten sam zapis kilka razy dostanie ocenę „To nie do ciebie”, V proponuje usunięcie go z listy.
+
 ## Wybór narzędzi
 
 | Część | Pierwszy wybór | Dlaczego | Rezerwa |
