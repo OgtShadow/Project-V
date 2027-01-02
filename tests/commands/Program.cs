@@ -44,11 +44,13 @@ await using var own = await ModuleRegistry.LoadAsync(Path.Combine(Repository.Roo
 await using var inCore = await ModuleRegistry.LoadAsync(Path.Combine(Repository.Root, "artifacts", "modules"), RunsOn.Core);
 await using var sample = await ModuleRegistry.LoadAsync(Repository.SampleModules, RunsOn.Desktop);
 
-var summary = new StringBuilder("| Model | Zaliczone | Polecenia odłożone | Zawsze dobrze | Mediana | Najwolniejsze | Na karcie | W RAM |\n|---|---|---|---|---|---|---|---|\n");
+var summary = new StringBuilder("| Model | Zaliczone | Polecenia odłożone | Zawsze dobrze | Mediana | Najwolniejsze | Na karcie |\n|---|---|---|---|---|---|---|\n");
 foreach (var model in args.Skip(1))
 {
     Console.WriteLine($"\n{model}");
     using var tester = new Tester(new ScriptedTools([own, inCore, sample], set.Results), ollama, model);
+    await ReleaseAsync(ollama, args.Skip(1));
+    var empty = CardMemory();
     // Loads the model, so that the first command is measured like the others.
     await tester.RunAsync(new Command("cześć", []));
 
@@ -67,7 +69,7 @@ foreach (var model in args.Skip(1))
     var aside = tries.Where(t => t.Command.KeepAside).ToList();
     var seconds = tries.Select(t => t.Seconds).Order().ToList();
     summary.AppendLine(CultureInfo.InvariantCulture,
-        $"| {model} | {Percent(tries)} | {Percent(aside)} | {tries.GroupBy(t => t.Command).Count(g => g.All(t => t.Problem is null))} z {set.Commands.Count} | {seconds[seconds.Count / 2]:0.0} s | {seconds[^1]:0.0} s | {await LoadedAsync(ollama, model)} |");
+        $"| {model} | {Percent(tries)} | {Percent(aside)} | {tries.GroupBy(t => t.Command).Count(g => g.All(t => t.Problem is null))} z {set.Commands.Count} | {seconds[seconds.Count / 2]:0.0} s | {seconds[^1]:0.0} s | {(CardMemory() - empty is { } used ? $"{used / 1024.0:0.0} GB" : "?")} |");
 
     var file = string.Concat(model.Select(c => char.IsLetterOrDigit(c) || c is '.' or '-' ? c : '_'));
     File.WriteAllText(Path.Combine(output, file + ".json"), JsonSerializer.Serialize(
@@ -79,15 +81,38 @@ Console.WriteLine($"\n{summary}");
 File.WriteAllText(Path.Combine(output, "summary.md"), summary.ToString());
 return 0;
 
-// How much of the model is on the card, as Ollama tells.
-static async Task<string> LoadedAsync(Uri ollama, string model)
+// The models of this run leave the card, so that the next one is measured alone.
+static async Task ReleaseAsync(Uri ollama, IEnumerable<string> models)
 {
     using var http = new HttpClient { BaseAddress = ollama };
-    var loaded = (await http.GetFromJsonAsync<JsonElement>("/api/ps")).GetProperty("models").EnumerateArray().FirstOrDefault(m => m.GetProperty("name").GetString() == model.Split('@')[0]);
-    if (loaded.ValueKind == JsonValueKind.Undefined)
-        return "? | ?";
-    var (all, card) = (loaded.GetProperty("size").GetInt64(), loaded.GetProperty("size_vram").GetInt64());
-    return string.Create(CultureInfo.InvariantCulture, $"{card / 1e9:0.0} GB | {(all - card) / 1e9:0.0} GB");
+    var names = models.Select(m => m.Split('@')[0]).ToHashSet();
+    for (var i = 0; i < 30; i++)
+    {
+        var loaded = (await http.GetFromJsonAsync<JsonElement>("/api/ps")).GetProperty("models").EnumerateArray()
+            .Select(m => m.GetProperty("name").GetString()!).Where(names.Contains).ToList();
+        if (loaded.Count == 0)
+            break;
+        foreach (var name in loaded)
+            (await http.PostAsJsonAsync("/api/generate", new { model = name, keep_alive = 0 })).EnsureSuccessStatusCode();
+        await Task.Delay(1000);
+    }
+    await Task.Delay(2000); // the driver gives the memory back a moment later
+}
+
+// Used memory of the card in MiB. Ollama 0.40 tells far too little about Gemma 4 in /api/ps.
+static int? CardMemory()
+{
+    try
+    {
+        using var process = Process.Start(new ProcessStartInfo("nvidia-smi", "--query-gpu=memory.used --format=csv,noheader,nounits") { RedirectStandardOutput = true })!;
+        var output = process.StandardOutput.ReadToEnd();
+        process.WaitForExit();
+        return int.TryParse(output.Split('\n')[0], out var used) ? used : null;
+    }
+    catch (System.ComponentModel.Win32Exception)
+    {
+        return null; // no NVIDIA driver
+    }
 }
 
 static string Percent(List<Try> tries) =>
