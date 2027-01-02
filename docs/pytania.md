@@ -6,7 +6,6 @@
 
 | Nr | Pytanie | Przed etapem |
 |---|---|---|
-| G1 | Skąd słychać dźwięk komputera, gdy użytkownik mówi do V: ze słuchawek na głowie czy z głośników w pokoju? Z głośników mikrofon słyszy też film, muzykę i samego V, więc trzeba to odfiltrować. Bez odpowiedzi próba 4.1 sprawdzi oba przypadki | 4 |
 | U6 | Jak udostępnić V innym urządzeniom? Zalety i wady pięciu sposobów opisuje [dostęp z innych urządzeń](dostep.md) | po 6 |
 
 ## Odłożone pomysły

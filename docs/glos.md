@@ -141,6 +141,17 @@ To największe ryzyko etapu. Mowa na tekst zna polski, ale „Genshin”, „Fac
 - **Przypomnienia** na głos to osobny wyłącznik, na start wyłączony.
 - **Muzyka** cichnie, gdy V słucha i mówi, a potem wraca do poprzedniej głośności.
 
+### Gdzie słychać V
+
+**Ustalone** ([0046](decyzje/0046-gdzie-slychac-v.md)): V mówi przez bieżące urządzenie odtwarzające Windows, a „odpowiedz mi przez …” wskazuje inne. **Propozycja** szczegółów:
+
+- „Odpowiedz mi przez głośniki” dotyczy jednej odpowiedzi. „Odpowiadaj mi przez głośniki” działa, dopóki użytkownik tego nie odwoła, np. „odpowiadaj normalnie”.
+- Zmienia się tylko głos V. Gra, muzyka i urządzenie domyślne w Windows zostają bez zmian.
+- Windows nazywa urządzenia po swojemu, więc za pierwszym razem V pyta, które z nich to „głośniki”, i zapamiętuje odpowiedź.
+- Gdy wskazanego urządzenia nie ma, np. słuchawki są wyłączone, V mówi przez bieżące i to zaznacza.
+- Zmiana urządzenia w Windows działa od następnej odpowiedzi, bez ponownego uruchamiania V.
+- Oba zdania działają bez modelu.
+
 ## Zgoda głosem
 
 - Samo „tak” nie wystarcza. Trzeba nazwać czynność, np. „tak, zamknij”. Słowo bierzemy z przycisku, który moduł i tak podaje w `button`.
@@ -154,7 +165,7 @@ To największe ryzyko etapu. Mowa na tekst zna polski, ale „Genshin”, „Fac
 Film, stream albo ktoś w pokoju też może powiedzieć „hej V”. Zwykłe działania da się cofnąć, a te z poziomu 2 pytają, więc szkoda jest mała. Mimo to:
 
 - na słuchawkach dźwięk z komputera nie trafia do mikrofonu i problem znika;
-- na głośnikach potrzebne jest usuwanie echa. Windows 11 [ma je w systemie](https://learn.microsoft.com/en-us/windows/win32/api/audioclient/nn-audioclient-iacousticechocancellationcontrol), ale nie każdy mikrofon je obsługuje, więc sprawdzi to próba;
+- na głośnikach potrzebne jest usuwanie echa. V włącza je tylko wtedy, gdy dźwięk idzie przez głośniki. Windows 11 [ma je w systemie](https://learn.microsoft.com/en-us/windows/win32/api/audioclient/nn-audioclient-iacousticechocancellationcontrol), ale nie każdy mikrofon je obsługuje, więc sprawdzi to próba;
 - słuchanie zwrotu można wyłączyć jednym kliknięciem, a skrót działa dalej. Przez cały czas słuchania widać to na ikonie w zasobniku.
 
 Gdy trwa rozmowa na Discordzie, znajomi usłyszą polecenia. Zadanie 4.9 wycisza więc mikrofon w Discordzie, gdy użytkownik trzyma skrót. Przy budzeniu zwrotem usłyszą samo „hej V”.
@@ -169,6 +180,7 @@ Zadanie 4.1 to ok. 15 minut użytkownika i jeden zwykły wieczór w tle. Od wyni
 | samo „V” | 15 razy przy biurku |
 | polecenia z zestawu, z nazwami gier i programów | 30 zdań |
 | zwykłe rozmowy, film i gra w tle | 3 godziny, zapisywane są tylko chwile, w których V uznał, że słyszy zwrot |
+| zwrot, gdy z głośników leci film i gdy mówi sam V | po 10 razy |
 | głosy V | 5 zdań każdym głosem, do wyboru na słuch |
 
 Nagrania zostają na komputerze użytkownika, nie trafiają do repozytorium ani do rozmowy i znikają po próbie. To jedyny wyjątek od zasady, że nagrań nie zapisujemy, i wymaga zgody użytkownika.

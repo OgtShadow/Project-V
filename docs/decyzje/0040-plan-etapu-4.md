@@ -21,4 +21,4 @@ Do etapu dochodzą dwa pomysły: dyktowanie do dowolnego programu i wyciszanie D
 Mowa na karcie graficznej albo słuchanie przez sam model: głos zabierałby pamięć grom albo nie działał podczas gry. Pozostałe porównania są w pliku [Głos](../glos.md#wybór-narzędzi).
 
 ## Skutki
-Powstaje osobny program `ProjectV.Voice` w Windows. Budzenie zwrotem powstanie tylko wtedy, gdy przejdzie próbę. Nie wiadomo jeszcze, czy użytkownik używa słuchawek, czy głośników, a od tego zależy usuwanie echa.
+Powstaje osobny program `ProjectV.Voice` w Windows. Budzenie zwrotem powstanie tylko wtedy, gdy przejdzie próbę. Gdzie słychać V, rozstrzyga decyzja [0046](0046-gdzie-slychac-v.md).

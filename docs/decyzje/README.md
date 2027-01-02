@@ -49,3 +49,4 @@ Są tu tylko decyzje potwierdzone przez użytkownika. Propozycje leżą w [pytan
 | [0043](0043-dom-przenosny-kontener.md) | Home Assistant w osobnym kontenerze, na razie tylko symulacja | przyjęta |
 | [0044](0044-pomysly-do-etapow-3-6.md) | Pomysły przyjęte do etapów 3–6 | przyjęta |
 | [0045](0045-warianty-zwrotu-i-dziennik.md) | Wiele zapisów zwrotu i dziennik przebudzeń | przyjęta |
+| [0046](0046-gdzie-slychac-v.md) | Głos V idzie na bieżące urządzenie, a polecenie może je zmienić | przyjęta |
