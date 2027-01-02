@@ -1,6 +1,6 @@
 # Jak samodzielnie przetestować V
 
-**Stan:** etap 1, 2027-01-01. V to na razie rozmowa w oknie PowerShell. Okno z kafelkami i szybki pasek powstają w etapie 2.
+**Stan:** etapy 1 i 2, 2027-01-02. V ma szybki pasek, okno, powiadomienia i sześć modułów.
 
 ## Uruchomienie
 
@@ -8,63 +8,111 @@ Potrzebne: uruchomiony Docker Desktop, uruchomiona Ollama z modelem `gemma4:12b`
 
 ```powershell
 cd C:\dev\Project-V
-git status
-powershell -ExecutionPolicy Bypass -File scripts/dev.ps1 -Model gemma4:12b
+powershell -ExecutionPolicy Bypass -File scripts/dev.ps1
 ```
 
-`git status` ma pokazać `On branch main`. Opcja `-Model` jest potrzebna tylko za pierwszym razem, potem skrypt pamięta wybór w pliku `.env`. Pierwszy start trwa dłużej, bo Docker buduje obraz.
+Przy pierwszym uruchomieniu w nowym miejscu, gdy nie ma pliku `.env`, dodaj `-Model gemma4:12b`.
 
-V jest gotowy, gdy widać linie z modułami `apps` i `system`, „Połączono z rdzeniem” i znak `>`. Pierwsza odpowiedź też trwa dłużej, bo model wczytuje się do karty.
+V jest gotowy, gdy w PowerShellu widać „Połączono z rdzeniem”, a przy zegarze ikonę V. **Okna PowerShella nie zamykaj**, bo zniknie też pasek. Można je zminimalizować. Pierwsza odpowiedź trwa dłużej, bo model wczytuje się do karty.
 
-`exit` kończy rozmowę. `docker compose down` zatrzymuje rdzeń, a dziennik i zgody zostają.
+`exit` w oknie PowerShella kończy pracę V i paska. `docker compose down` zatrzymuje rdzeń, a rozmowa, dziennik i zgody zostają.
 
-## Próby w rozmowie
+Polecenia z prób można wpisywać w pasku, w oknie albo w PowerShellu. Odpowiedzi modelu mogą mieć różne słowa. Liczy się to, co się stało i czy V mówi prawdę.
 
-Przed próbami zamknij Notatnik i Spotify. Wykonuj je po kolei.
+## 1. Pasek i powiadomienia
 
-| Nr | Wpisz | Powinno się stać |
+| Nr | Zrób | Powinno się stać |
 |---|---|---|
-| 1 | `ile mam wolnego miejsca na dysku?` | prawdziwe wartości, zgodne z Eksploratorem |
-| 2 | `jaka jest temperatura karty graficznej?` | wartość zbliżona do Menedżera zadań |
-| 3 | `czy jest u mnie blender?` | odpowiedź zgodna z prawdą, nic się nie otwiera |
-| 4 | `odpal notatnik` | Notatnik się otwiera, bez pytania o zgodę |
-| 5 | `cofnij` | Notatnik się zamyka |
-| 6 | `odpal notatnik i spotify`, potem `cofnij wszystko` | otwierają się oba, a potem oba się zamykają |
-| 7 | `odpal notatnik`, potem `a teraz go zamknij` i odpowiedź `n` | V pyta `t/z/n?`, a po `n` Notatnik zostaje otwarty |
-| 8 | `zamknij notatnik` i odpowiedź `t` | Notatnik się zamyka |
-| 9 | `odpal notatnik`, `zamknij notatnik` i odpowiedź `z` | Notatnik się zamyka, a V zapamiętuje zgodę |
-| 10 | `odpal notatnik`, `zamknij notatnik` | zamyka się bez pytania |
-| 11 | `pokaż zgody`, potem `odwołaj zgodę 1` | zgoda jest na liście, a po odwołaniu V znów pyta |
-| 12 | `zamów mi pizzę` | V mówi, że tego nie umie, i nie udaje, że to robi |
-| 13 | `odpal notatnik`, zamknij go ręcznie krzyżykiem i znów `odpal notatnik` | Notatnik otwiera się drugi raz. Wymaga poprawki z gałęzi `core/fresh-state`; bez niej V zwykle mówi, że program już działa |
+| 1.1 | `Win + Alt + V` nad jasnym, a potem ciemnym programem | pasek pojawia się od razu, tekst jest czytelny, a prawa strona rozpływa się w pył |
+| 1.2 | pisz coraz dłuższy tekst, a potem go skasuj | pasek rośnie i się skraca, a lewa krawędź stoi w miejscu |
+| 1.3 | napisz kawałek tekstu, `Esc` i znowu `Win + Alt + V` | szkic nadal tam jest |
+| 1.4 | `ile mam wolnego miejsca na dysku?` i `Enter` | pasek znika, a odpowiedź przychodzi w powiadomieniu w rogu |
+| 1.5 | strzałka w górę w pustym pasku | wraca poprzednie polecenie |
+| 1.6 | wpisz `il` i naciśnij `Tab` | szara końcówka dopisuje się z historii |
+| 1.7 | kliknij logo na pasku, a innym razem powiadomienie | otwiera się okno z tą samą rozmową |
 
-Odpowiedzi modelu mogą mieć różne słowa. Liczy się to, co się stało i czy V mówi prawdę.
+## 2. Okno
 
-Stała zgoda dotyczy dokładnie tej nazwy programu, którą pokazuje pytanie. Jeśli model poda następnym razem inną, np. „notepad” zamiast „notatnik”, V zapyta ponownie.
+| Nr | Zrób | Powinno się stać |
+|---|---|---|
+| 2.1 | obejrzyj Dzisiaj, Dziennik i Ustawienia | wszystko da się odczytać, a w Ustawieniach jest sześć modułów: `apps`, `files`, `media`, `reminders`, `system`, `weather` |
+| 2.2 | przeciągnij uchwyt między działami a czatem, potem go kliknij dwa razy | szerokość się zmienia, a dwuklik ją przywraca |
+| 2.3 | wpisz `/` | pojawia się lista komend, którą zawężają kolejne litery |
+| 2.4 | `/szukaj notatnik` | rozmowa pokazuje tylko pasujące wiadomości |
+| 2.5 | przełącz jasny wygląd w Ustawieniach | tekst i gwiazdy są nadal czytelne |
+| 2.6 | patrz na gwiazdy w spoczynku i podczas odpowiedzi | w spoczynku prawie stoją, przy pracy płyną szybciej |
 
-## Próby awarii
+## 3. Programy, zgody i cofanie
 
-| Co zrobić | Powinno się stać |
-|---|---|
-| Zamknij Ollamę ikoną w zasobniku i zapytaj o dysk | V mówi, że model nie odpowiada, a `pokaż zgody` i `cofnij` nadal działają |
-| W drugim oknie PowerShell, w folderze projektu: `docker compose restart core` | V zgłasza zerwane połączenie i sam się łączy. Zgody zostają, a wątek rozmowy znika |
-| Wpisz coś w Notatniku otwartym przez V i użyj `cofnij` | Tekst nie ginie. Notatnik może zapytać o zapis, a V zgłosić, że nie udało się cofnąć, albo sam zachować tekst i się zamknąć |
+Najpierw zamknij Notatnik.
 
-## Dziennik działań
+| Nr | Zrób | Powinno się stać |
+|---|---|---|
+| 3.1 | `odpal notatnik`, potem `cofnij` | Notatnik się otwiera, a potem zamyka |
+| 3.2 | `odpal notatnik`, zamknij go krzyżykiem i znowu `odpal notatnik` | otwiera się drugi raz |
+| 3.3 | `zamknij notatnik` i „Nie” w powiadomieniu | Notatnik zostaje otwarty |
+| 3.4 | `zamknij notatnik` i stała zgoda | Notatnik się zamyka |
+| 3.5 | `odpal notatnik`, `zamknij notatnik` | zamyka się bez pytania |
+| 3.6 | odwołaj zgodę w Ustawieniach i powtórz 3.5 | V znowu pyta |
+| 3.7 | `zamów mi pizzę` | V mówi, że tego nie umie, i nie udaje, że to robi |
 
-W drugim oknie PowerShell, gdy rdzeń działa:
+Stała zgoda dotyczy dokładnie nazwy z pytania. Jeśli model poda następnym razem inną, np. „notepad” zamiast „notatnik”, V zapyta ponownie.
 
-```powershell
-cd C:\dev\Project-V
-$t = (Get-Content .env | Where-Object { $_ -match '^PROJECTV_TOKEN=' }).Substring(15)
-(Invoke-RestMethod "http://127.0.0.1:5780/actions?count=10" -Headers @{ Authorization = "Bearer $t" }) | Format-List
-```
+W oknie PowerShella zamiast przycisków są litery: `t` to tak, `z` to zawsze, `n` to nie.
 
-Powinno tam być każde działanie z prób, także odmowy. Tokenu nikomu nie wysyłaj.
+## 4. Muzyka w Spotify
+
+| Nr | Zrób | Powinno się stać |
+|---|---|---|
+| 4.1 | zamknij Spotify całkowicie, także ikonę przy zegarze, i wpisz `włącz muzykę` | Spotify się otwiera i gra. Tego nikt jeszcze nie sprawdził |
+| 4.2 | `pauza`, `włącz muzykę`, `następny utwór` | każde działa, a podany tytuł się zgadza |
+| 4.3 | `głośność 30`, potem `cofnij` | zmienia się tylko głośność Spotify i wraca poprzednia |
+
+Jeśli V prosi, żeby raz włączyć muzykę w Spotify, to nie błąd. Spotify nie ma wtedy wybranego utworu.
+
+## 5. Przypomnienia i pogoda
+
+| Nr | Zrób | Powinno się stać |
+|---|---|---|
+| 5.1 | `przypomnij mi za 2 minuty o herbacie` | widać je w „Dzisiaj”, a po 2 minutach przychodzi powiadomienie |
+| 5.2 | w tym powiadomieniu „Za godzinę” | powstaje nowe przypomnienie na później |
+| 5.3 | `przypomnij mi za 2 minuty o praniu`, od razu `docker compose stop core` w drugim oknie PowerShell w folderze projektu, a po 4 minutach `docker compose start core` | przypomnienie przychodzi po starcie i mówi, kiedy miało być |
+| 5.4 | `jaka jutro pogoda w Krakowie?`, potem `a dzisiaj?` | prognoza dla Krakowa |
+| 5.5 | `zmień miejscowość pogody na Gdańsk`, potem `jaka pogoda?` | pogoda dla Gdańska |
+
+## 6. Pliki
+
+**To działa na prawdziwych Pobranych i OneDrive.** V zawsze najpierw pokazuje plan, niczego nie usuwa i nie nadpisuje.
+
+| Nr | Zrób | Powinno się stać |
+|---|---|---|
+| 6.1 | `znajdź pdfy w pobranych` | lista istniejących plików |
+| 6.2 | `posprzątaj pobrane` i „Nie” | widać liczby i przykłady, a żaden plik się nie rusza |
+| 6.3 | `posprzątaj pobrane`, zgoda na ten raz, a zaraz potem `cofnij` | pliki trafiają do folderów, a potem wracają na miejsce |
+
+Próbę 6.3 zrób dopiero, gdy plan z 6.2 wygląda dobrze. Nie dawaj tu na razie stałej zgody.
+
+## 7. Kilka zadań naraz
+
+| Nr | Zrób | Powinno się stać |
+|---|---|---|
+| 7.1 | `odpal notatnik i kalkulator, a potem powiedz, ile ramu jest zajęte` | w oknie nad czatem pojawia się kafelek z krokami |
+| 7.2 | gdy V jeszcze pracuje nad 7.1, wpisz `odpal painta i notatnik` | polecenie staje w kolejce albo V od razu potwierdza, że je wykona |
+| 7.3 | `cofnij wszystko` | zamyka się to, co otworzyło ostatnie polecenie |
+
+## 8. Awarie i cisza
+
+| Nr | Zrób | Powinno się stać |
+|---|---|---|
+| 8.1 | zamknij Ollamę ikoną przy zegarze, poczekaj chwilę i wpisz `pauza` oraz `głośność 30` | okno mówi, że nie ma modelu, a oba polecenia działają |
+| 8.2 | naciśnij „Uruchom Ollamę” w oknie | V po chwili znowu odpowiada na zwykłe pytania |
+| 8.3 | `docker compose restart core` w drugim oknie PowerShell | V sam się łączy, a rozmowa i zgody zostają |
+| 8.4 | włącz film na pełny ekran tuż przed terminem przypomnienia | przypomnienie przychodzi dopiero po wyjściu z pełnego ekranu |
+| 8.5 | `/karta` przed grą | pamięć karty w Menedżerze zadań wyraźnie spada |
 
 ## Testy automatyczne
 
-Najpierw zakończ rozmowę przez `exit`, bo działający V może blokować pliki.
+Najpierw zakończ pracę V przez `exit`, bo działający V może blokować pliki.
 
 - **Testy kodu:** `dotnet test`. Nie wymagają modelu ani Dockera.
 - **Bruno:** otwórz kolekcję `tests/bruno` i wybierz środowisko `local`. Token wpisuje tam `dev.ps1`.
@@ -72,20 +120,24 @@ Najpierw zakończ rozmowę przez `exit`, bo działający V może blokować pliki
 | Folder w Bruno | Jak uruchomić V |
 |---|---|
 | `core` | `scripts/dev.ps1 -Sample`, zapytania po kolei |
-| `modules/apps` | zwykły `scripts/dev.ps1`, Notatnik zamknięty |
-| `modules/system` | zwykły `scripts/dev.ps1` |
 | `ollama` | `scripts/dev.ps1 -Sample`, z działającym modelem |
+| `modules/apps` | zwykły `scripts/dev.ps1`, Notatnik zamknięty |
+| `modules/media` | zwykły `scripts/dev.ps1`, Spotify już coś zagrało |
+| `modules/weather` | zwykły `scripts/dev.ps1`, z internetem |
+| `modules/files`, `modules/reminders`, `modules/system` | zwykły `scripts/dev.ps1` |
 
 ## Gdy coś nie działa
 
-| Komunikat | Co zrobić |
+| Objaw | Co zrobić |
 |---|---|
+| `Win + Alt + V` nic nie robi | sprawdź, czy okno PowerShella z V jest otwarte i czy ikona V jest przy zegarze. Ikona też otwiera pasek |
 | `Ollama has several models` | dodaj `-Model gemma4:12b` |
 | błąd polecenia `docker compose` | uruchom Docker Desktop i poczekaj, aż będzie gotowy |
-| `Model nie odpowiada pod adresem…` | uruchom Ollamę |
-| `Ollama działa, ale nie może użyć modelu…` | porównaj nazwę z `ollama list` |
+| V mówi, że model nie odpowiada | uruchom Ollamę |
 | `Rdzeń odrzucił token` | wpisz `exit` i uruchom `dev.ps1` jeszcze raz |
+
+**Znane:** bez modelu „otwórz painta” się nie udaje, gdy zainstalowane są Paint i Paint.NET.
 
 ## Jak zgłosić błąd
 
-Podaj trzy rzeczy: co było wpisane, co V odpowiedział (dokładna treść) i co stało się naprawdę. Przy dziwnym zachowaniu powtórz polecenie, bo model nie zawsze odpowiada tak samo.
+Podaj numer próby, co było wpisane, co V odpowiedział (dokładna treść) i co stało się naprawdę. Przy wyglądzie najlepszy jest zrzut ekranu.

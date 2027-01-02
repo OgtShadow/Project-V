@@ -6,6 +6,7 @@
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="elements.css">
 <link rel="stylesheet" href="window.css">
+<div id="grip" aria-hidden="true"></div>
 <div id="tiles">
   <aside id="side" aria-label="Działy">
     <nav id="sections" aria-label="Działy">
@@ -55,6 +56,11 @@
   </aside>
   <div id="divider" class="divider" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Szerokość lewej części" title="Przeciągnij, aby zmienić szerokość. Dwuklik ją przywraca."></div>
   <div id="now">
+  <div id="frame" role="group" aria-label="Okno">
+    <button id="minimize" class="frame-button" title="Minimalizuj" aria-label="Minimalizuj"></button>
+    <button id="maximize" class="frame-button"></button>
+    <button id="close" class="frame-button" title="Zamknij. V działa dalej w tle" aria-label="Zamknij"></button>
+  </div>
   <div id="above" hidden>
   <section id="steps" aria-label="Kroki" hidden>
     <div class="tile-head">

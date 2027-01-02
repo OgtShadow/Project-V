@@ -1,5 +1,6 @@
 using System.Text.Json;
 using ModelContextProtocol.Protocol;
+using ProjectV.Contracts;
 
 namespace ProjectV.Modules.Media.Tests;
 
@@ -88,7 +89,9 @@ public class MediaToolsTests
         _player.NotReady = 1000;
         Assert.Contains("not ready", Text(await _tools.Play(default)));
         _player.IsOpen = false;
-        Assert.Contains("not open", Text(await _tools.Play(default)));
+        var closed = await _tools.Play(default);
+        Assert.Contains("not open", Text(closed));
+        Assert.Equal("""{"tool":"apps_open","arguments":{"name":"spotify"}}""", closed.Meta![NeededTool.MetadataKey]!.ToJsonString());
     }
 
     [Theory]

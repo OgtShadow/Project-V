@@ -13,6 +13,10 @@
 
 | Nr | Pytanie | Przed etapem |
 |---|---|---|
+| T1 | Czy w trybie gry model ma nie wracać na kartę aż do „koniec grania”? Rekomendacja: tak, a V działa wtedy na gotowych zdaniach i rutynach | 3, zadanie 3.5 |
+| T2 | Czy V może sam zaproponować zapamiętanie czegoś? Rekomendacja: tak, ale zapisuje dopiero po potwierdzeniu | 3, zadanie 3.2 |
+| T3 | Czy podpowiedzi mają być od razu włączone? Rekomendacja: tak, najwyżej jedna dziennie | 3, zadanie 3.8 |
+| T4 | Czy użytkownik założy własną, prywatną aplikację w panelu Discorda? Bez niej V tylko otwiera Discorda. Rekomendacja: tak | 3, zadanie 3.9 |
 | U6 | Czy i jak udostępnić interfejs innym urządzeniom w sieci domowej? Wymaga otwarcia portu, szyfrowania i logowania urządzeń | 6 |
 | P8 | Jakie urządzenia są w domu i czy działa już Home Assistant? | 5 |
 

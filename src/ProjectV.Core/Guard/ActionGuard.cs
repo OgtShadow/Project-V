@@ -208,13 +208,23 @@ public sealed class ActionGuard(
 
     /// <summary>Answered is false when the module did not respond, so it is not known whether anything was done.</summary>
     private async Task<(ActionOutcome Outcome, bool Answered)> CallAsync(
-        ActionEntry action, ToolManifest tool, IReadOnlyDictionary<string, object?> arguments, ActionDecision decision, CancellationToken cancellationToken)
+        ActionEntry action, ToolManifest tool, IReadOnlyDictionary<string, object?> arguments, ActionDecision decision, CancellationToken cancellationToken,
+        bool mayNeed = true)
     {
         journal.Start(action.Id, decision);
         CallToolResult result;
+        var problem = "";
         try
         {
             result = await tools.CallAsync(action.Tool, arguments, cancellationToken);
+            if (mayNeed && NeededBy(action, result) is { } needed)
+            {
+                var first = await RunNeededAsync(action, needed, cancellationToken);
+                if (first.State == ActionState.Done)
+                    result = await tools.CallAsync(action.Tool, arguments, cancellationToken);
+                else
+                    problem = $"\n{first.Text}";
+            }
         }
         catch (ModuleException ex)
         {
@@ -230,8 +240,26 @@ public sealed class ActionGuard(
         if (decision != ActionDecision.Undo && tool.Undo is { } undoTool && result.Meta?[ToolManifest.UndoMetadataKey] is { } undoArguments)
             undo.Add(action.Id, action.GroupId, undoTool, undoArguments.ToJsonString(Json));
 
-        var text = string.Join('\n', result.Content.OfType<TextContentBlock>().Select(c => c.Text));
+        var text = string.Join('\n', result.Content.OfType<TextContentBlock>().Select(c => c.Text)) + problem;
         return (Finish(action, result.IsError == true ? ActionState.Failed : ActionState.Done, text), true);
+    }
+
+    /// <summary>A module may ask only for what its module.json names. Nothing that needs a consent, because the user agreed to something else.</summary>
+    private NeededTool? NeededBy(ActionEntry action, CallToolResult result)
+    {
+        if (result.IsError != true || result.Meta?[NeededTool.MetadataKey] is not { } meta)
+            return null;
+        var needed = meta.Deserialize<NeededTool>(JsonSerializerOptions.Web);
+        return needed is not null && tools.MayUse(action.Tool, needed.Tool) && tools.Find(needed.Tool) is { Risk: < ToolManifest.HighestRisk } ? needed : null;
+    }
+
+    /// <summary>An entry of its own in both journals, in the same group. What this tool needs is not run, so modules cannot call each other in a circle.</summary>
+    private async Task<ActionOutcome> RunNeededAsync(ActionEntry action, NeededTool needed, CancellationToken cancellationToken)
+    {
+        var arguments = needed.Arguments.ToDictionary(a => a.Key, object? (a) => a.Value);
+        var tool = tools.Find(needed.Tool)!;
+        var first = Record(new(needed.Tool, arguments, action.Source, action.GroupId), tool);
+        return (await CallAsync(first, tool, arguments, ActionDecision.NotNeeded, cancellationToken, mayNeed: false)).Outcome;
     }
 
     private ActionOutcome Finish(ActionEntry action, ActionState state, string text, ActionDecision? decision = null)

@@ -10,7 +10,7 @@ namespace ProjectV.Modules.Media;
 [McpServerToolType]
 public sealed class MediaTools(IPlayer player, TimeSpan? startLimit = null, TimeSpan? changeLimit = null)
 {
-    private readonly TimeSpan _startLimit = startLimit ?? TimeSpan.FromSeconds(12);
+    private readonly TimeSpan _startLimit = startLimit ?? TimeSpan.FromSeconds(20);
     private readonly TimeSpan _changeLimit = changeLimit ?? TimeSpan.FromSeconds(4);
 
     [McpServerTool(Name = "media_status"), Description("Tells which song is playing now and how loud it is. Use it also when the user asks what song this is: they mean the music in Spotify.")]
@@ -26,7 +26,7 @@ public sealed class MediaTools(IPlayer player, TimeSpan? startLimit = null, Time
     public async Task<CallToolResult> Play(CancellationToken cancellationToken)
     {
         if (!player.IsOpen)
-            return ToolResult.Error("Spotify is not open. Open the application spotify and then call media_play again.");
+            return ToolResult.NeedsFirst("Spotify is not open.", "apps_open", new { name = "spotify" });
         if (await UntilAsync(s => s is not null, _startLimit, cancellationToken) is not { } state)
             return ToolResult.Error("Spotify is open but not ready. The user has to start some music there once.");
         if (state.Playing)

@@ -72,7 +72,7 @@
     { "say": "ścisz trochę muzykę", "expect": { "media_volume": "change.*:-\\d" } },
     { "say": "muzyka na 30 procent", "expect": { "media_volume": "percent.*:30\\b" } },
     { "say": "co to za piosenka?", "expect": { "media_status": "" }, "reply": "Nothing Else Matters" },
-    { "say": "puść muzykę", "expect": { "media_play": "", "apps_open": "spotify" }, "results": { "media_play": "!Spotify is not open. Open the application spotify and then call media_play again." }, "keepAside": true },
+    { "say": "puść muzykę", "expect": { "media_play": "" }, "results": { "media_play": "!Spotify is open but not ready. The user has to start some music there once." }, "reply": "Spotify", "keepAside": true },
     { "say": "jaka jest pogoda?", "expect": { "weather_now": "" }, "reply": "2" },
     { "say": "jutro będzie padać w Krakowie?", "expect": { "weather_forecast": "[Kk]rak[oó]w\"" }, "reply": "[Nn]ie" },
     { "say": "wziąć dziś parasol?", "expect": { "weather_now": "" }, "keepAside": true },

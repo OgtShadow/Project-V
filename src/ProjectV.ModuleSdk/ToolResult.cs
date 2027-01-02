@@ -20,6 +20,16 @@ public static class ToolResult
     /// <summary>For a tool that failed halfway, so that the part already done can be undone.</summary>
     public static CallToolResult PartlyDone(string text, object undoArguments) => WithUndo(Error(text), undoArguments);
 
+    /// <summary>For a tool that did nothing, because a tool of another module has to run first. The core runs that one and repeats the call once.</summary>
+    /// <param name="text">What is wrong, for the case when the other tool does not help.</param>
+    /// <param name="tool">A reversible or reading tool, named in "uses" in module.json.</param>
+    public static CallToolResult NeedsFirst(string text, string tool, object arguments)
+    {
+        var result = Error(text);
+        result.Meta = new JsonObject { [NeededTool.MetadataKey] = JsonSerializer.SerializeToNode(new { tool, arguments }, JsonSerializerOptions.Web) };
+        return result;
+    }
+
     /// <summary>For a tool named as "preview" in module.json.</summary>
     /// <param name="text">What would be done, for the user.</param>
     /// <param name="plan">Everything that would be done, without numbers that are new each time. A consent given in advance counts only for the same plan.</param>

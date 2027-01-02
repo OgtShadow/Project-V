@@ -72,6 +72,9 @@ public sealed class NodeRegistry(IHubContext<NodeHub> hub, ModuleRegistry local,
     public ToolManifest? Find(string tool) =>
         _node is { } node && node.ByTool.TryGetValue(tool, out var module) ? module.Manifest.Tools[tool] : null;
 
+    public bool MayUse(string tool, string other) =>
+        _node is { } node && node.ByTool.TryGetValue(tool, out var module) && module.Manifest.Uses.Contains(other);
+
     public async Task<CallToolResult> CallAsync(string tool, IReadOnlyDictionary<string, object?> arguments, CancellationToken cancellationToken = default)
     {
         if (_node is not { } node || !node.ByTool.TryGetValue(tool, out var module))
@@ -148,6 +151,8 @@ public interface IToolCatalog : IToolSource
 public sealed class AllTools(ModuleRegistry local, NodeRegistry nodes) : IToolCatalog
 {
     public ToolManifest? Find(string tool) => local.Find(tool) ?? nodes.Find(tool);
+
+    public bool MayUse(string tool, string other) => local.Find(tool) is null ? nodes.MayUse(tool, other) : local.MayUse(tool, other);
 
     public IEnumerable<Tool> List() => local.Modules.SelectMany(m => m.Tools).Concat(nodes.Online ? nodes.Tools : []);
 

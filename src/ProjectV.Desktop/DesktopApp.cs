@@ -107,6 +107,7 @@ internal sealed class DesktopApp : ApplicationContext
             ShowStatus(view.Status);
 
         _window.Draw(view);
+        _bar.SetQuestion(view.Question);
 
         if (view.Status != AssistantStatus.Working)
         {

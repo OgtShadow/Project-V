@@ -22,7 +22,11 @@ public sealed class ActionGuardTests : IDisposable
             ["t_delete"] = new(2),
             ["t_clean"] = new(2, Scope: ["folder"]),
             ["t_apply"] = new(2, Preview: "t_read"),
+            ["u_open"] = new(1, "t_back"),
         };
+
+        public HashSet<(string, string)> Allowed { get; } = [("t_move", "u_open"), ("u_open", "t_move"), ("t_move", "t_delete")];
+        public bool MayUse(string tool, string other) => Allowed.Contains((tool, other));
 
         public List<string> Calls { get; } = [];
         public Func<string, CallToolResult> Answer { get; set; } = tool => Result("ok", tool == "t_move" ? "back" : null);
@@ -280,6 +284,59 @@ public sealed class ActionGuardTests : IDisposable
         Assert.Equal(ActionState.Failed, (await RunAsync("t_move")).State);
 
         Assert.Single(_undo.Available());
+    }
+
+    private static CallToolResult Needs(string tool)
+    {
+        var result = Result("zamknięte", error: true);
+        result.Meta = new JsonObject { [NeededTool.MetadataKey] = new JsonObject { ["tool"] = tool, ["arguments"] = new JsonObject { ["name"] = "x" } } };
+        return result;
+    }
+
+    [Fact]
+    public async Task Tool_gets_what_it_needs_first_and_runs_again()
+    {
+        var open = false;
+        _tools.Answer = tool =>
+        {
+            if (tool == "u_open")
+                open = true;
+            return tool == "t_move" && !open ? Needs("u_open") : Result("ok", "back");
+        };
+
+        var outcome = await RunAsync("t_move", "praca");
+
+        Assert.Equal((ActionState.Done, "ok"), (outcome.State, outcome.Text));
+        Assert.Equal(["t_move", "u_open", "t_move"], _tools.Calls);
+        Assert.Equal(2, _journal.Latest(10).Count);
+        Assert.Equal("""{"name":"x"}""", _journal.Latest(10).Single(e => e.Tool == "u_open").Arguments);
+        // The program is closed last.
+        Assert.Equal(outcome.ActionId, _undo.Available("praca")[0].ActionId);
+        Assert.Equal(2, _undo.Available("praca").Count);
+    }
+
+    [Theory]
+    [InlineData("t_read")] // not named in "uses"
+    [InlineData("t_delete")] // the user would have to agree
+    [InlineData("missing")]
+    public async Task Tool_cannot_ask_for_everything(string needed)
+    {
+        _tools.Answer = _ => Needs(needed);
+
+        Assert.Equal((ActionState.Failed, "zamknięte"), (await RunAsync("t_move")) is var o ? (o.State, o.Text) : default);
+
+        Assert.Equal(["t_move"], _tools.Calls);
+    }
+
+    [Fact]
+    public async Task Tools_that_need_each_other_stop_at_once_and_say_both_reasons()
+    {
+        _tools.Answer = tool => tool == "t_move" ? Needs("u_open") : Needs("t_move");
+
+        var outcome = await RunAsync("t_move");
+
+        Assert.Equal((ActionState.Failed, "zamknięte\nzamknięte"), (outcome.State, outcome.Text));
+        Assert.Equal(["t_move", "u_open"], _tools.Calls);
     }
 
     [Fact]

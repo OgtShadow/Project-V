@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using ProjectV.Client;
 
@@ -6,6 +7,8 @@ namespace ProjectV.Desktop;
 /// <summary>The window with the conversation. Closing only hides it.</summary>
 internal sealed class ChatWindow : WebWindow
 {
+    private const int CalculateSizeMessage = 0x0083;
+
     private readonly Assistant _assistant;
     private AssistantView? _view;
 
@@ -24,7 +27,7 @@ internal sealed class ChatWindow : WebWindow
     {
         Show();
         if (WindowState == FormWindowState.Minimized)
-            WindowState = FormWindowState.Normal;
+            ShowWindow(Handle, 9); // as it was before, also maximized
         Activate();
         FocusPage();
         Send(new { kind = "show", draft });
@@ -39,8 +42,59 @@ internal sealed class ChatWindow : WebWindow
     /// <summary>During a game the background stands still.</summary>
     public void SetQuiet(bool quiet) => Send(new { kind = "quiet", quiet });
 
+    // The page draws the frame. Windows still has the style of a usual window, so the shadow, snapping and animations stay.
+    protected override void WndProc(ref Message m)
+    {
+        if (m.Msg != CalculateSizeMessage || m.WParam == 0)
+        {
+            base.WndProc(ref m);
+            return;
+        }
+        // The first rectangle is the window before and its content after the call. Only the upper part of the frame goes to the page.
+        var top = Marshal.ReadInt32(m.LParam, 4);
+        base.WndProc(ref m);
+        // A maximized window is bigger than the screen by the width of its edge.
+        Marshal.WriteInt32(m.LParam, 4, IsZoomed(Handle) ? top + GetSystemMetricsForDpi(33, DeviceDpi) + GetSystemMetricsForDpi(92, DeviceDpi) : top);
+    }
+
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        SetWindowPos(Handle, 0, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0004 | 0x0010 | 0x0020); // only calculates the frame again
+    }
+
+    protected override void OnResize(EventArgs e)
+    {
+        base.OnResize(e);
+        SendFrame();
+    }
+
+    protected override void OnFrame(string action)
+    {
+        switch (action)
+        {
+            case "minimize":
+                WindowState = FormWindowState.Minimized;
+                break;
+            case "maximize":
+                WindowState = WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized;
+                break;
+            case "stretch":
+                // Windows keeps the thread until the button of the mouse goes up, so not inside a message from the page.
+                BeginInvoke(() =>
+                {
+                    ReleaseCapture();
+                    SendMessage(Handle, 0x00A1, 12, 0); // the left button was pressed on the upper edge
+                });
+                break;
+        }
+    }
+
+    private void SendFrame() => Send(new { kind = "frame", maximized = WindowState == FormWindowState.Maximized });
+
     protected override void OnReady()
     {
+        SendFrame();
         if (_view is not null)
             Draw(_view);
     }
@@ -78,4 +132,22 @@ internal sealed class ChatWindow : WebWindow
         }
         base.OnFormClosing(e);
     }
+
+    [DllImport("user32.dll")]
+    private static extern bool ShowWindow(nint window, int command);
+
+    [DllImport("user32.dll")]
+    private static extern bool IsZoomed(nint window);
+
+    [DllImport("user32.dll")]
+    private static extern int GetSystemMetricsForDpi(int index, int dpi);
+
+    [DllImport("user32.dll")]
+    private static extern bool SetWindowPos(nint window, nint after, int x, int y, int width, int height, uint flags);
+
+    [DllImport("user32.dll")]
+    private static extern bool ReleaseCapture();
+
+    [DllImport("user32.dll")]
+    private static extern nint SendMessage(nint window, int message, nint wParam, nint lParam);
 }

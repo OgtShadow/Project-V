@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using ProjectV.Client;
+using ChatQuestion = ProjectV.Contracts.ChatQuestion; // the whole namespace also has a Message, like Windows Forms
 
 namespace ProjectV.Desktop;
 
@@ -10,6 +11,7 @@ internal sealed class QuickBar : WebWindow
     private const int HotKeyMessage = 0x0312, HotKeyId = 1;
 
     private readonly Assistant _assistant;
+    private ChatQuestion? _question;
 
     public QuickBar(Assistant assistant) : base("bar.html", seeThrough: true)
     {
@@ -31,8 +33,19 @@ internal sealed class QuickBar : WebWindow
         Show();
         Activate();
         FocusPage();
-        Send(new { kind = "show" });
+        Send(new { kind = "show", held = GetAsyncKeyState(0x0D) < 0 }); // Enter
     }
+
+    /// <summary>Enter in the empty bar agrees to this question. Null when nothing waits.</summary>
+    public void SetQuestion(ChatQuestion? question)
+    {
+        if (question?.ActionId == _question?.ActionId)
+            return;
+        _question = question;
+        OnReady();
+    }
+
+    protected override void OnReady() => Send(new { kind = "question", question = _question });
 
     protected override async Task<object?> AskedAsync(string what, JsonElement details) =>
         what == "typing" ? await _assistant.TypingAsync() : await base.AskedAsync(what, details);
@@ -60,8 +73,11 @@ internal sealed class QuickBar : WebWindow
     {
         var area = screen.WorkingArea;
         Location = new Point(area.Left + area.Width / 8, area.Top + area.Height / 4);
-        Size = new Size(area.Width * 3 / 4, Scaled(118));
+        Size = new Size(area.Width * 3 / 4, Scaled(86));
     }
+
+    [DllImport("user32.dll")]
+    private static extern short GetAsyncKeyState(int key);
 
     [DllImport("user32.dll")]
     private static extern bool RegisterHotKey(nint window, int id, uint modifiers, uint key);

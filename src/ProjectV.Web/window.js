@@ -1,5 +1,6 @@
 import { send, receive, ask, element, drawing, redraw, logo, askStar, consent } from './elements.js';
 import { sky } from './sky.js';
+import { showMaximized } from './frame.js';
 import { refreshSection, showWaiting } from './sections.js';
 import { typing, plain } from './typing.js';
 
@@ -110,6 +111,7 @@ receive({
     if (before.status === 'noCore' && view.status !== 'noCore') loadCommands();
   },
   quiet({ quiet }) { sky({ quiet }); },
+  frame({ maximized }) { showMaximized(maximized); },
   show({ draft }) {
     learn();
     if (draft) {
@@ -411,7 +413,7 @@ handle(divider, {
 });
 handle(lift, {
   name: 'above', start: null, keys: ['ArrowUp', 'ArrowDown'],
-  part: event => 100 * event.clientY / innerHeight,
+  part: event => 100 * (event.clientY - document.getElementById('above').getBoundingClientRect().top) / innerHeight,
   limits: letter => [Math.min(45, 800 * letter / innerHeight), 45],
 });
 

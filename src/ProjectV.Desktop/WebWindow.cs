@@ -60,6 +60,7 @@ internal abstract class WebWindow(string page, bool seeThrough) : Form
         web.Settings.IsZoomControlEnabled = false;
         web.Settings.IsStatusBarEnabled = false;
         web.Settings.IsGeneralAutofillEnabled = false;
+        web.Settings.IsNonClientRegionSupportEnabled = true; // app-region: the page says which part moves the window
         web.SetVirtualHostNameToFolderMapping(Host, Path.Combine(AppContext.BaseDirectory, "web"), CoreWebView2HostResourceAccessKind.Deny);
         web.NavigationStarting += (_, e) => e.Cancel = new Uri(e.Uri).Host != Host;
         web.NewWindowRequested += (_, e) => e.Handled = true;
@@ -91,6 +92,11 @@ internal abstract class WebWindow(string page, bool seeThrough) : Form
 
     /// <summary>The page has drawn its content and knows how high it is.</summary>
     protected virtual void OnContentSize(int height)
+    {
+    }
+
+    /// <summary>A button or an edge of the frame that the page draws.</summary>
+    protected virtual void OnFrame(string action)
     {
     }
 
@@ -170,6 +176,9 @@ internal abstract class WebWindow(string page, bool seeThrough) : Form
                 break;
             case "window":
                 WindowWanted?.Invoke(message.TryGetProperty("draft", out var draft) ? draft.GetString() : null);
+                break;
+            case "frame":
+                OnFrame(Text("do"));
                 break;
             case "hide":
                 Dismiss();

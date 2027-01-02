@@ -17,6 +17,12 @@ button, input { font: inherit; color: inherit; }
 
 [hidden] { display: none !important; }
 
+/* Scrolling: a thin bar without arrows and without a track. The border makes the bar thinner than the place where it can be caught. */
+::-webkit-scrollbar { width: var(--space-3); height: var(--space-3); }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { min-height: var(--size-control); border: var(--space-1) solid transparent; border-radius: var(--radius-sm); background: var(--color-border) content-box; }
+::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { background-color: var(--color-text-muted); }
+
 .button {
   min-height: var(--size-control);
   min-width: var(--size-control);

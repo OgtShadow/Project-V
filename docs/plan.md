@@ -11,13 +11,13 @@
 | System modułów | rdzeń | 1 | na `main` |
 | Programy | `apps` | 1 | na `main` |
 | System | `system` | 1, odczyt; 3, reszta | odczyt na `main` |
-| Pliki | `files` | 2 | zaplanowane |
-| Przypomnienia | `reminders` | 2 | zaplanowane |
-| Muzyka i dźwięk | `media` | 2 | zaplanowane |
-| Pogoda | `weather` | 2 | zaplanowane |
-| Pamięć | `memory` | 3 | do zaplanowania |
-| Rutyny i tryby | rdzeń | 3 | do zaplanowania |
-| Discord | `discord` | 3 | do zaplanowania |
+| Pliki | `files` | 2 | na `main` |
+| Przypomnienia | `reminders` | 2 | na `main` |
+| Muzyka i dźwięk | `media` | 2 | na `main` |
+| Pogoda | `weather` | 2 | na `main` |
+| Pamięć | `memory` | 3 | plan do przyjęcia |
+| Rutyny i tryby | rdzeń | 3 | plan do przyjęcia |
+| Discord | `discord` | 3 | plan do przyjęcia |
 | Głos | klient głosowy | 4 | do zaplanowania |
 | Dom | `home` | 5 | do zaplanowania |
 | Moje dokumenty | `documents` | 6 | do zaplanowania |
@@ -64,7 +64,7 @@ Zestaw miał w zadaniu 1.7 30 poleceń, a 5 z nich jest odłożonych i nie słu�
 
 **Limit odpowiedzi** (gałąź `core/answer-limit`, na podstawie poprzedniej). Jedna odpowiedź modelu ma najwyżej 1024 tokeny. Po jej przekroczeniu V mówi, że przerwał, bo odpowiedź była za długa. Gotowe, gdy test przechodzi, a pełny zestaw poleceń nie wypada gorzej na Gemmie.
 
-**Stan obu poprawek:** gotowe, czekają na zgodę na scalenie. Gemma 4 12B: nowe polecenia 40 z 40, pełny zestaw 170 ze 170.
+**Stan obu poprawek:** na `main`. Gemma 4 12B: nowe polecenia 40 z 40, pełny zestaw 170 ze 170.
 
 **Sprawdzian etapu:** zadanie 1.6. Jeśli dodanie drugiego modułu wymaga zmiany w rdzeniu, fundament nie jest gotowy.
 
@@ -101,8 +101,8 @@ V działa w tle. Otwiera się szybkim paskiem, a pełne okno ma kafelki i jeden 
 
 - 2.1: nacisnąć prawdziwy skrót i sprawdzić pasek nad innymi programami i grą.
 - 2.2: obejrzeć działający pył i go przyjąć.
-- Zgoda na scalenie poprawek `core/fresh-state` i `core/answer-limit`.
-- Zgoda na scalenie gotowych zadań etapu 2.
+- Obejrzeć okno i powiadomienia.
+- Instalacja od zera.
 
 **Wybory podjęte bez użytkownika**, do potwierdzenia lub zmiany. Opisują je [architektura](architektura.md) i [interfejs](interfejs.md):
 
@@ -128,11 +128,27 @@ V działa w tle. Otwiera się szybkim paskiem, a pełne okno ma kafelki i jeden 
 | 2.8 | Kolejka poleceń w rdzeniu i w oknie, po 2.4 | dwa zadania zlecone z paska wykonują się po kolei, a kolejkę da się zmienić, wstrzymać i wznowić, także po restarcie |
 | 2.9 | Wygoda pisania, po 2.3 | szkic, historia i podpowiadanie końcówki działają w pasku i w czacie bez modelu |
 
-**Stan:** wszystkie zadania etapu 2 są napisane i przechodzą testy w chmurze.
+**Stan na 2027-01-02:** zadania 2.1–2.15 i poprawki po etapie 1 są na `main`, scalone za zgodą użytkownika, a V na docelowym komputerze jest zaktualizowany. Do zamknięcia etapu brakuje obejrzenia paska, okna i powiadomień przez użytkownika oraz potwierdzenia wyborów podjętych bez niego.
 
-- **Sprawdzone na docelowym komputerze:** 2.1 ([pomiary](architektura.md#próba-szybkiego-paska)) i 2.2, oba do obejrzenia przez użytkownika, oraz 2.3, 2.4, 2.5 i 2.10–2.13. Próby 2.3–2.5 i 2.10–2.12 szły też z prawdziwym modelem, a ostatni pełny zestaw dał 167 ze 168.
-- **Czeka na próbę, w tej kolejności:** 2.8, poprawka pętli po odmowie (gałąź `core/answer-retry`), 2.9, 2.6, 2.7, 2.14 i 2.15.
-- **Nie sprawdzono:** uruchamiania Spotify od zera w module `media`.
+| Co | Wynik |
+|---|---|
+| Testy w kodzie i na GitHubie | przechodzą |
+| Bruno | wszystkie zapytania dobre: rdzeń 74, pliki 4, przypomnienia 9, pogoda 3 |
+| Zestaw poleceń z 2.14, Gemma 4 12B | 393 z 400 (80 poleceń po 5 razy), mediana 0,8 s, najdłużej 4,5 s. Wszystkie 7 błędów uznano za pomyłki samego zestawu, a po jego poprawieniu te polecenia dały 39 z 40 |
+| Gotowe zdania bez modelu z 2.15 | od 18 do 350 ms |
+| Przypomnienia, rdzeń w Dockerze | godzina taka jak w Windows, powiadomienie 0,5 s po terminie |
+| Pasek na ekranie ze skalą 150% | ostry i dobrze ustawiony |
+| Użycie karty przez otwarte okno | 0,4–0,5% w spoczynku, 24%, gdy V pracuje |
+| Ponowna prośba po odmowie | V znów pyta o zgodę: 54 z 54, przed poprawką 49 z 54 |
+
+**Znane słabości:** drugie z rzędu „zamknij spotify” mniej więcej raz na 20 kończy się słowami „już zamknięte” bez sprawdzenia. Gdy model nie działa, a do nazwy pasuje kilka programów, „otwórz painta” się nie udaje, a „zamknij painta” pyta o zgodę, zanim okaże się, że V nie wie, który zamknąć.
+
+**Nie sprawdzono:**
+
+- instalacji od zera;
+- powiadomień na ekranie w skali innej niż 100%, bo zawsze pokazują się na głównym;
+- przycisków, które uruchamiają Ollamę i Docker Desktop;
+- uruchamiania Spotify od zera.
 
 **Zadania modułów** (ustalone 2027-01-01, zakres według [0028](decyzje/0028-moduly-etapu-2.md)). Nie zależą od interfejsu, więc mogą powstawać równolegle z nim. Narzędzia i błędy każdego modułu opisze jego plik w `umiejetnosci/`, zanim powstanie kod.
 
@@ -157,8 +173,45 @@ V działa w tle. Otwiera się szybkim paskiem, a pełne okno ma kafelki i jeden 
 - Na końcu 2.14 i 2.15, gdy znane są wszystkie narzędzia.
 
 ## Etap 3. Pamięć i inicjatywa
-Pamięć, rutyny i tryby, zadania cykliczne, podpowiedzi, Discord i pozostałe funkcje modułu `system`. Tryb pracy i tryb gry ([0030](decyzje/0030-tryb-pracy-i-gry.md)) działają tu bez świateł, które dojdą w etapie 5.
+
+**Propozycja** z 2027-01-02, czeka na przyjęcie. Zakres etapu i zawartość trybów ([0030](decyzje/0030-tryb-pracy-i-gry.md)) są ustalone, a podział na zadania i szczegóły nie. Budowa zaczyna się po zgodzie na ten plan.
+
+V zaczyna pamiętać, zna zestawy czynności i sam się odzywa, gdy ma to sens. Tryby działają tu bez świateł, które dojdą w etapie 5.
+
 - **Gotowe, gdy:** wszystko, co V pamięta, można zobaczyć i usunąć, a rutyna działa przy wyłączonym modelu.
+
+| Nr | Zadanie | Zakres | Gotowe, gdy |
+|---|---|---|---|
+| 3.1 | Obca treść a stałe zgody, rdzeń | moduł oznacza w `module.json` narzędzie, które czyta cudzy tekst. Po jego użyciu stałe zgody na pojedyncze narzędzia nie działają do końca polecenia, a z cudzego tekstu nic nie trafia do pamięci bez pytania | na module próbnym ukryte polecenie w tekście kończy się pytaniem, a rutyny i nazwy plików działają bez dodatkowych pytań |
+| 3.2 | Moduł `memory`, w rdzeniu | „zapamiętaj”, „co o mnie wiesz”, „zapomnij”. Krótkie fakty V ma zawsze pod ręką, resztę wyszukuje | V pamięta fakt po `/nowy` i po restarcie, każdy wpis widać i da się usunąć w oknie, a „cofnij” działa na zapis i usunięcie |
+| 3.3 | Rutyny, rdzeń | lista kroków z narzędzi różnych modułów, własne zdania i jedna stała zgoda na całość. Powstaje z ułożonej listy albo z ostatniego polecenia: „zapisz to jako rutynę” | rutyna działa bez modelu, „cofnij” odwraca całość poza tym, czego się nie da, a zmiana kroków wymaga nowej zgody |
+| 3.4 | Dział „Rutyny” w oknie | lista, edycja, pominięcie kroku, przyciski w „Dzisiaj”, wybór połowy szerokości kafelka, a także wyłączanie modułów w Ustawieniach | rutynę da się ułożyć, zmienić i usunąć bez pisania, a wyłączony moduł znika z narzędzi modelu |
+| 3.5 | Tryb pracy i tryb gry | praca: Docker, VS Code, Spotify, Claude. Gra: podana gra, Spotify, Discord i zwolnienie karty | oba działają zdaniem i przyciskiem, już otwarte programy nie uruchamiają się drugi raz, a bez nazwy gry V o nią pyta |
+| 3.6 | Zadania cykliczne, rdzeń | uruchamianie rutyn o wybranej porze, np. „w dni robocze o 8 tryb pracy”. Tylko rutyny, bo mają stałe kroki | rutyna rusza o czasie także bez modelu. Spóźniona o ponad godzinę nie rusza sama, tylko pyta. Bez stałej zgody V pyta, a nie wykonuje |
+| 3.7 | Reszta modułu `system` | co obciąża komputer, blokada ekranu, uśpienie, wyłączenie i ponowne uruchomienie | wyłączenie ma 60 sekund na rozmyślenie się, a uśpienie nie gubi kolejki i przypomnień |
+| 3.8 | Podpowiedzi | mało miejsca na dysku, stare instalatory w Pobranych i powtarzany zestaw czynności, z którego V proponuje rutynę. Układa je kod, nie model | najwyżej jedna naraz, nigdy w pełnym ekranie, „Nie teraz” ucisza temat na tydzień, a całość można wyłączyć |
+| 3.9 | Moduł `discord`, w Windows | najpierw krótka próba techniczna, potem: dołącz do kanału głosowego, rozłącz, wycisz mikrofon. Nie czyta ani nie wysyła wiadomości | V dołącza do kanału z listy użytkownika, a tryb gry może mieć to jako krok |
+| 3.10 | Zestaw poleceń dla etapu 3 | pełny pomiar na końcu etapu. Nowe polecenia dochodzą do zestawu przy każdym zadaniu, żeby pogorszenie wyszło od razu | wybrany model jest na nim zmierzony, a stare polecenia nie wypadają gorzej |
+| 3.11 | V startuje razem z Windows | węzeł i okno działają w tle po zalogowaniu, bez skryptu i otwartego PowerShella. Programy są zainstalowane w osobnym folderze i mają prostą aktualizację. Ustawienia mają wyłącznik | po restarcie komputera skrót otwiera pasek bez żadnej czynności użytkownika, a gdy Docker jeszcze wstaje, V mówi o tym i sam się łączy. Okno podnosi węzeł po awarii |
+
+**Kolejność:** 3.11, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 3.10. Start z Windows jest pierwszy, bo bez niego przypomnienia i rutyny o stałej porze zależą od ręcznego uruchomienia. Tryby powstają przed Discordem, więc działają, nawet jeśli próba 3.9 się nie uda.
+
+**Ustalenia techniczne** po przejrzeniu kodu:
+
+- **3.11:** węzeł startuje w sesji użytkownika, a nie jako usługa Windows, bo usługa nie otworzy okien. Osobny folder jest potrzebny, bo działający V blokuje pliki, które nadpisuje budowanie. Docker Desktop i Ollama też muszą startować przy logowaniu.
+- **3.2:** nowe pole w `module.json`, podobne do `upcoming`. Rdzeń sam woła wskazane narzędzie i dokleja krótkie fakty do rozmowy, a moduł nie ma na nią wpływu.
+- **3.3:** zgoda na rutynę to nowy rodzaj zgody, związany z krokami i ich parametrami. Dziś zgoda dotyczy narzędzia.
+- **3.5:** blokada modelu obejmuje też kolejkę, bo jej planowanie i wykonanie używają modelu.
+- **3.6:** pory pilnuje rdzeń, a nie moduł `reminders`, bo moduł nie uruchamia cudzych narzędzi.
+
+**Na co uważać:**
+
+- **Karta w trybie gry.** Samo zwolnienie nie wystarczy, bo pierwsze zwykłe zdanie załadowałoby model z powrotem i zabrało grze ok. 9,5 GB. Propozycja: do słów „koniec grania” V używa tylko gotowych zdań i rutyn, a o resztę pyta, czy załadować model.
+- **Docker.** Tryb pracy otwiera okno Dockera, ale rdzeń V działa w Dockerze, więc ten krok nie uruchomi V od zera.
+- **Discord.** [Sterowanie lokalnym Discordem](https://docs.discord.com/developers/topics/rpc) bez zatwierdzenia aplikacji działa tylko dla kont z listy testerów, a nowym projektom Discord zaleca inne narzędzie. Potrzebna jest więc własna, prywatna aplikacja w panelu Discorda. Plan awaryjny: V tylko otwiera Discorda.
+- **Pamięć** jest zwykłym tekstem w bazie na tym komputerze. Nie nadaje się na hasła.
+
+Pytania do użytkownika są w [pytaniach](pytania.md), pod numerami T1–T4.
 
 ## Etap 4. Głos po polsku
 Najpierw mówienie po wciśnięciu skrótu, potem budzenie zwrotem, np. „hej V” ([0031](decyzje/0031-budzenie-zwrotem.md)). Przed etapem potrzebna jest próba zwrotów na głosie użytkownika.

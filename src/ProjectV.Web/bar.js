@@ -1,32 +1,49 @@
-import { send, receive, ask, logo, reducedMotion } from './elements.js';
+import { send, receive, ask, askStar, logo, reducedMotion } from './elements.js';
+import { asking, describe, presses } from './asking.js';
 import { typing } from './typing.js';
 
 const [bar, logoButton, text, ruler, dust] = ['bar', 'logo', 'text', 'ruler', 'dust'].map(id => document.getElementById(id));
-logoButton.append(logo(28));
+logoButton.append(logo(16));
+const star = askStar(14);
+logoButton.after(star);
 
 const typist = typing(text, () => {});
+const consent = asking(text);
+const enter = presses();
+const invitation = text.placeholder;
+
+// The question stands where the invitation does, so the first letter of a command hides it.
+function showQuestion() {
+  bar.classList.toggle('asking', !!consent.question);
+  text.placeholder = consent.question ? describe(consent.question, s => widthFor(s) <= room()) : invitation;
+  typist.update();
+  fit();
+}
 
 // The widest bar leaves a place for the dust on the right.
+const room = () => innerWidth - 2 * bar.offsetLeft - fade * 1.2;
+function widthFor(shown) {
+  ruler.textContent = shown;
+  return bar.offsetWidth - text.offsetWidth + ruler.offsetWidth + 8;
+}
 function fit() {
-  const room = innerWidth - 2 * bar.offsetLeft - fade * 1.2;
-  ruler.textContent = text.value + typist.rest || text.placeholder;
-  const wanted = bar.offsetWidth - text.offsetWidth + ruler.offsetWidth + 8;
-  bar.style.width = `${Math.min(wanted, room)}px`;
-  bar.classList.toggle('full', wanted > room);
+  const wanted = widthFor(text.value + typist.rest || text.placeholder);
+  bar.style.width = `${Math.min(wanted, room())}px`;
+  bar.classList.toggle('full', wanted > room());
 }
 
 // --- Dust. Every grain leaves the fading edge on its own, drifts to the right and dies out.
 const pen = dust.getContext('2d');
 const fade = parseFloat(getComputedStyle(bar).paddingRight);
-const grains = Array.from({ length: 420 }, () => born({}, true));
+const grains = Array.from({ length: 210 }, () => born({}, true));
 let colors, wind = 0, visible = false, last = 0;
 
 function born(grain, anywhere = false) {
   grain.x = -fade * Math.random();          // counted from the edge, which moves when the text grows
   grain.y = 0.04 + 0.92 * Math.random();    // part of the height of the bar
-  grain.vx = 10 + 34 * Math.random();
-  grain.vy = (Math.random() - 0.5) * 9;
-  grain.size = 0.5 + 1.5 * Math.random() ** 3;
+  grain.vx = 5 + 17 * Math.random();
+  grain.vy = (Math.random() - 0.5) * 5;
+  grain.size = 0.4 + 1.1 * Math.random() ** 3;
   grain.life = 1.6 + 3 * Math.random();
   grain.age = anywhere ? grain.life * Math.random() : 0;
   grain.twinkle = Math.random() * 6.3;
@@ -76,10 +93,17 @@ function resize() {
 // --- Keyboard and mouse
 text.addEventListener('input', () => {
   fit();
-  wind = Math.min(wind + 45, 160);
+  wind = Math.min(wind + 23, 80);
 });
 bar.addEventListener('submit', event => {
   event.preventDefault();
+  const actionId = consent.accept();
+  if (actionId) {
+    send('answer', { actionId, answer: 'once' });
+    showQuestion();
+    send('hide');
+    return;
+  }
   if (!text.value.trim()) return;
   send('command', { text: text.value });
   const sent = text.value;
@@ -88,8 +112,10 @@ bar.addEventListener('submit', event => {
   fit();
   send('hide');
 });
+addEventListener('keyup', event => { if (event.key === 'Enter') enter.release(); });
 addEventListener('keydown', event => {
   if (event.key === 'Escape') send('hide');
+  if (event.key === 'Enter' && !enter.press()) event.preventDefault(); // a key held since another program agrees to nothing
   // The field has its own handler, which comes first.
   if (['Tab', 'ArrowUp', 'ArrowDown'].includes(event.key)) fit();
 });
@@ -116,10 +142,13 @@ async function learn() {
 }
 
 receive({
-  show() {
+  show({ held }) {
     const style = getComputedStyle(document.documentElement);
     colors = { star: style.getPropertyValue('--color-star'), accent: style.getPropertyValue('--color-accent') };
     visible = true;
+    enter.open(!!held);
+    consent.open();
+    showQuestion();
     learn();
     last = 0;
     text.focus();
@@ -130,6 +159,10 @@ receive({
     });
   },
   hidden() { visible = false; },
+  question({ question }) {
+    consent.set(question);
+    showQuestion();
+  },
 });
 
 document.fonts.load(getComputedStyle(text).font).finally(() => {

@@ -6,6 +6,7 @@
   "command": "ProjectV.Modules.Media",
   "timeoutSeconds": 30,
   "network": [],
+  "uses": ["apps_open"],
   "tools": {
     "media_status": { "title": "Sprawdzenie muzyki", "risk": 0 },
     "media_play": { "title": "Włączenie muzyki", "risk": 1, "undo": "media_pause",

@@ -1,6 +1,6 @@
 # Konwencja stylu
 
-**Stan:** wartości z makiety, na etap 2. Nic z tego pliku nie jest jeszcze zbudowane.
+**Stan na 2027-01-02:** tokeny działają w programie, w pliku `src/ProjectV.Web/tokens.css`, z tymi samymi nazwami i wartościami co niżej. Ostateczny wygląd użytkownik właśnie ocenia.
 
 **Ustalone** (2027-01-01): cały wygląd interfejsu opierają tokeny, czyli nazwane wartości kolorów, odstępów, pisma i ruchu. Przed każdą zmianą frontu najpierw sprawdza się tę konwencję ([0032](decyzje/0032-front-na-tokenach.md)). Układ i zachowanie opisuje [interfejs](interfejs.md).
 
@@ -9,7 +9,7 @@ Użytkownik przyjął też nazwy tokenów, uporządkowane skale i automatyczny t
 ## 1. Zasady
 
 1. Komponent używa tylko tokenów. Kolor, rozmiar pisma, odstęp, zaokrąglenie, cień, czas animacji i warstwa nie mają w nim wartości wpisanej ręcznie.
-2. Wszystkie tokeny są w jednym pliku, `tokens.css`. Jego miejsce w repozytorium ustali zadanie 2.1, razem z resztą frontu.
+2. Wszystkie tokeny są w jednym pliku, `src/ProjectV.Web/tokens.css`.
 3. Nazwa mówi, **do czego** token służy, a nie jak wygląda: `--color-accent`, a nie `--violet`.
 4. Ciemny i jasny wygląd to dwa zestawy wartości tych samych nazw. Komponent nie wie, który jest włączony.
 5. Nowy token powstaje dopiero wtedy, gdy żaden istniejący nie pasuje do zadania. Najpierw trafia do tego pliku, potem do kodu.
@@ -50,8 +50,8 @@ Makieta ma kilka wartości pośrednich, np. pismo 13, 15, 17 i 22 px. W kodzie z
 | Pismo | `--text-sm` 14 px, `--text-md` 16 px, `--text-xl` 24 px |
 | Grubość | `--weight-regular` 400, `--weight-strong` 600 |
 | Odstępy | `--space-1` 4, `--space-2` 8, `--space-3` 12, `--space-4` 16, `--space-5` 24 px |
-| Zaokrąglenia | `--radius-sm` 8 px przycisk, `--radius-md` 12 px karta i pole, `--radius-lg` 16 px kafelek i szybki pasek |
-| Wielkość celu | `--size-control` 44 px, najmniejsza wysokość i szerokość elementu do kliknięcia |
+| Zaokrąglenia | `--radius-sm` 8 px przycisk, `--radius-md` 12 px karta, pole i szybki pasek, `--radius-lg` 16 px kafelek |
+| Wielkość celu | `--size-control` 44 px, najmniejsza wysokość i szerokość elementu do kliknięcia. Wyjątek: szybki pasek i jego logo mają 36 px, bo pasek ma być mały. Przyciski ramki okna mają 44 na 36 px |
 | Ruch | `--motion-fast` 150 ms reakcja przycisku, `--motion-pulse` 1,8 s pytanie, `--motion-drift` 26 s płynące gwiazdy |
 | Warstwy | `--layer-popup`: lista komend nad treścią okna. Gwiazdy i kafelki układa kolejność elementów, a powiadomienie jest osobnym oknem |
 
@@ -66,13 +66,15 @@ Gdy Windows ma wyłączone animacje, tokeny ruchu mają wartość `0`.
 | Wybrany dział lub filtr | ramka 2px `--color-accent`, bez wypełnienia, tekst `--color-text`. Niewybrany dział nie ma ramki |
 | Przycisk z ikoną | kwadrat `--size-control`, wygląd zwykłego przycisku. Nazwa pokazuje się po najechaniu i jest czytana przez czytnik ekranu |
 | Kafelek | `--color-tile`, obramowanie, `--radius-lg` |
+| Przycisk ramki okna | bez tła i obramowania, ikona 12 px w `--color-text-muted`; po najechaniu tło `--color-hover` i ikona `--color-text`, także przy zamykaniu |
+| Pasek przewijania | bez strzałek i toru, uchwyt o grubości `--space-1` w `--color-border`, po najechaniu `--color-text-muted`; chwyta się go na szerokości `--space-3` |
 | Karta z pytaniem | pełne tło `--color-surface`; przyciski zawsze w kolejności: wykonaj, zawsze, nie |
 | Wiersz listy | tytuł, pod nim opis `--color-text-muted`, przycisk po prawej, linia między wierszami |
 | Wiadomość | użytkownik po prawej w dymku bez wypełnienia, z ramką 2px `--color-accent` i tekstem `--color-text`, V po lewej ze znakiem i bez dymku |
 | Pole pisania | pełne tło, `--radius-lg`, przycisk wysyłania po prawej |
 | Powiadomienie | pełne tło, treść i przyciski jak w karcie z pytaniem |
 
-Szybki pasek i gwiezdny pył opisuje [interfejs](interfejs.md). Ich ostateczny wygląd powstanie przy budowie.
+Szybki pasek i gwiezdny pył opisuje [interfejs](interfejs.md). Ich ostateczny wygląd użytkownik ocenia w działającym programie.
 
 ## 5. Dostępność
 

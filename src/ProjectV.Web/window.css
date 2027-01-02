@@ -6,6 +6,17 @@ body { background: var(--color-bg); }
 #side, #steps, #queue, #chat { min-width: 0; min-height: 0; background: var(--color-tile); }
 #now { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 
+/* The frame takes the place where the messages fade out, so the conversation loses nothing. The empty parts move the window. */
+#frame { flex: none; display: flex; justify-content: flex-end; app-region: drag; }
+#sections { app-region: drag; }
+#frame > *, #sections > * { app-region: no-drag; }
+.frame-button { display: grid; place-items: center; width: var(--size-control); height: calc(var(--size-control) - var(--space-2)); padding: 0; border: 0; background: transparent; transition: background var(--motion-fast); }
+.frame-button:hover { background: var(--color-hover); }
+.frame-button:focus-visible { outline-offset: -2px; }
+.frame-button svg { fill: var(--color-text-muted); fill-rule: evenodd; }
+.frame-button:hover svg { fill: var(--color-text); }
+#grip { position: fixed; z-index: var(--layer-popup); inset: 0 0 auto; height: var(--space-1); cursor: ns-resize; app-region: no-drag; }
+
 .divider { flex: none; display: grid; place-items: center; background: var(--color-gap); cursor: col-resize; touch-action: none; }
 .divider::after { content: ""; width: var(--space-1); height: var(--space-5); border-radius: var(--radius-sm); background: var(--color-text-muted); }
 #lift { height: var(--space-4); cursor: row-resize; }
@@ -51,7 +62,7 @@ body { background: var(--color-bg); }
 #queueList .row { padding: var(--space-1) 0; }
 #queueList .row > :first-child { white-space: pre-line; }
 
-#chat { flex: 1; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); }
+#chat { flex: 1; display: flex; flex-direction: column; gap: var(--space-3); padding: 0 var(--space-4) var(--space-4); }
 
 #lines, #found {
   flex: 1;
