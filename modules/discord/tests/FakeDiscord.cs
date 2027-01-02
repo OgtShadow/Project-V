@@ -18,7 +18,16 @@ internal sealed class FakeDiscord : HttpMessageHandler
     public List<string> Commands { get; } = [];
     public List<Dictionary<string, string?>> TokenRequests { get; } = [];
     public string? Channel { get; set; }
-    public bool Muted { get; set; }
+    public JsonObject Settings { get; } = JsonNode.Parse("""
+        {"mute":false,"deaf":false,"noise_suppression":true,
+         "input":{"device_id":"m1","volume":49.8,"available_devices":[{"id":"m1","name":"Mikrofon (Solum)"},{"id":"m2","name":"Mikrofon (Kamera)"}]},
+         "output":{"device_id":"s1","volume":100,"available_devices":[{"id":"s1","name":"Głośniki"},{"id":"s2","name":"Słuchawki"}]}}
+        """)!.AsObject();
+    public int Volume { get; private set; } = 100;
+
+    /// <summary>Discord does not have to give what it does not describe.</summary>
+    public bool OnlyBasic { get; set; }
+    private JsonArray _scopes = [];
 
     /// <summary>The user has agreed before, so the quiet question is enough.</summary>
     public bool Agreed { get; set; }
@@ -63,9 +72,12 @@ internal sealed class FakeDiscord : HttpMessageHandler
 
     private JsonObject Authorize(JsonNode arguments)
     {
+        if (OnlyBasic && arguments["scopes"]!.AsArray().Count > 3)
+            return Error(5000, "OAuth2 Error: invalid_scope");
         if (Refuses || (string?)arguments["prompt"] == "none" && !Agreed)
             return Error(5000, "User cancelled");
         Agreed = true;
+        _scopes = arguments["scopes"]!.DeepClone().AsArray();
         return new() { ["data"] = new JsonObject { ["code"] = (string)arguments["code_challenge"]! } };
     }
 
@@ -74,7 +86,8 @@ internal sealed class FakeDiscord : HttpMessageHandler
         switch (command)
         {
             case "SELECT_VOICE_CHANNEL": Channel = (string?)arguments["channel_id"]; break;
-            case "SET_VOICE_SETTINGS": Muted = (bool)arguments["mute"]!; break;
+            case "SET_VOICE_SETTINGS": Merge(Settings, arguments.AsObject()); break;
+            case "SET_USER_VOICE_SETTINGS": Volume = (int)arguments["volume"]!; break;
         }
         JsonNode? data = command switch
         {
@@ -82,11 +95,25 @@ internal sealed class FakeDiscord : HttpMessageHandler
             "GET_CHANNELS" => JsonNode.Parse((string?)arguments["guild_id"] == "1"
                 ? """{"channels":[{"id":"10","name":"tekst","type":0},{"id":"11","name":"🎮 Ogólny","type":2},{"id":"12","name":"Factorio nocą","type":2}]}"""
                 : """{"channels":[{"id":"21","name":"Ogólny","type":2}]}"""),
-            "GET_SELECTED_VOICE_CHANNEL" => Channel is null ? null : new JsonObject { ["id"] = Channel, ["name"] = "kanał " + Channel },
-            "GET_VOICE_SETTINGS" => new JsonObject { ["mute"] = Muted },
+            "GET_SELECTED_VOICE_CHANNEL" => Channel is null ? null : new JsonObject { ["id"] = Channel, ["name"] = "kanał " + Channel,
+                ["voice_states"] = new JsonArray(new JsonObject { ["nick"] = "Kuba 🎧", ["volume"] = Volume, ["user"] = new JsonObject { ["id"] = "7", ["username"] = "jakub99" } },
+                    new JsonObject { ["nick"] = "Ola", ["volume"] = 100, ["user"] = new JsonObject { ["id"] = "8", ["username"] = "ola" } }) },
+            "GET_VOICE_SETTINGS" => Settings.DeepClone(),
+            "AUTHENTICATE" => new JsonObject { ["scopes"] = _scopes.DeepClone() },
             _ => new JsonObject(),
         };
         return new() { ["data"] = data };
+    }
+
+    private static void Merge(JsonObject into, JsonObject changes)
+    {
+        foreach (var (name, value) in changes)
+        {
+            if (value is JsonObject inner)
+                Merge(into[name]!.AsObject(), inner);
+            else
+                into[name] = value?.DeepClone();
+        }
     }
 
     private static JsonObject Error(int code, string message) => new() { ["evt"] = "ERROR", ["data"] = new JsonObject { ["code"] = code, ["message"] = message } };

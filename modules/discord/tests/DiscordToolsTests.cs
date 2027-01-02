@@ -53,6 +53,9 @@ public sealed class DiscordToolsTests : IAsyncLifetime
 
     private static JsonNode? Undo(CallToolResult result) => result.Meta?[ToolManifest.UndoMetadataKey];
 
+    private Task<CallToolResult> Back(CallToolResult done) =>
+        _tools.Restore((string)Undo(done)!["what"]!, (string?)Undo(done)!["value"], (string?)Undo(done)!["person"]);
+
     [Fact]
     public async Task Connects_without_the_secret_and_asks_the_user_once()
     {
@@ -82,7 +85,7 @@ public sealed class DiscordToolsTests : IAsyncLifetime
         _fake.Break();
         _fake.Commands.Clear();
         Assert.Contains("połącz Discorda", Wrong(await _tools.Status(default)));
-        Assert.Equal(["AUTHENTICATE", "AUTHORIZE"], _fake.Commands);
+        Assert.Equal(["AUTHENTICATE", "AUTHORIZE", "AUTHORIZE"], _fake.Commands); // both quietly
         Ok(await _tools.Connect());
         Ok(await _tools.Status(default));
     }
@@ -127,19 +130,19 @@ public sealed class DiscordToolsTests : IAsyncLifetime
         var joined = await _tools.Join("factorio noca");
         Assert.Contains("Factorio nocą", Ok(joined));
         Assert.Equal("12", _fake.Channel);
-        Assert.Null(Undo(joined)!["channelId"]);
+        Assert.Null(Undo(joined)!["value"]);
 
         var moved = await _tools.Join("Ogólny", "praca");
         Assert.Equal("21", _fake.Channel);
         Assert.Null(Undo(await _tools.Join("ogólny", "Praca"))); // already there
-        Ok(await _tools.Restore((string?)Undo(moved)!["channelId"]));
+        Ok(await Back(moved));
         Assert.Equal("12", _fake.Channel);
 
         var left = await _tools.Leave(default);
         Assert.Null(_fake.Channel);
-        Ok(await _tools.Restore((string?)Undo(left)!["channelId"]));
+        Ok(await Back(left));
         Assert.Equal("12", _fake.Channel);
-        Ok(await _tools.Restore());
+        Ok(await _tools.Restore("channel"));
         Assert.Null(Undo(await _tools.Leave(default)));
     }
 
@@ -159,10 +162,70 @@ public sealed class DiscordToolsTests : IAsyncLifetime
     {
         await OpenAsync();
         Assert.NotNull(Undo(await _tools.Mute(default)));
-        Assert.True(_fake.Muted);
+        Assert.True((bool)_fake.Settings["mute"]!);
         Assert.Contains("muted", Ok(await _tools.Status(default)));
         Assert.Null(Undo(await _tools.Mute(default)));
         Ok(await _tools.Unmute(default));
-        Assert.False(_fake.Muted);
+        Assert.False((bool)_fake.Settings["mute"]!);
+    }
+
+    [Fact]
+    public async Task Works_without_the_screen_when_Discord_refuses_it()
+    {
+        _fake.OnlyBasic = true;
+        _fake.Open();
+        Assert.Contains("did not allow to share the screen", Ok(await _tools.Connect(Client)));
+        _fake.Break();
+        Ok(await _tools.Status(default));
+
+        _fake.Key = "new";
+        _fake.Break();
+        Ok(await _tools.Status(default)); // and quietly again
+    }
+
+    [Fact]
+    public async Task Every_setting_changes_and_comes_back()
+    {
+        await OpenAsync();
+        var before = _fake.Settings.ToJsonString();
+        foreach (var change in new Func<Task<CallToolResult>>[]
+        {
+            () => _tools.Volume(percent: 150), () => _tools.Volume(change: -20), () => _tools.MicrophoneVolume(change: 20),
+            () => _tools.SuppressNoise("wyłączone"), () => _tools.UseDevice("mikrofon", "kamera"), () => _tools.UseDevice("głośniki", "sluchawki"),
+        })
+        {
+            var done = await change();
+            Ok(done);
+            Assert.NotEqual(before, _fake.Settings.ToJsonString());
+            Ok(await Back(done));
+            Assert.Equal(before.Replace("49.8", "50"), _fake.Settings.ToJsonString().Replace("49.8", "50"));
+        }
+        Assert.NotNull(Undo(await _tools.Deafen(default)));
+        Assert.Contains("the sound is off", Ok(await _tools.Status(default)));
+        Assert.NotNull(Undo(await _tools.Undeafen(default)));
+
+        Assert.Contains("either", Wrong(await _tools.Volume()));
+        Assert.Contains("0 to 200", Wrong(await _tools.Volume(percent: 300)));
+        Assert.Contains("0 to 100", Wrong(await _tools.MicrophoneVolume(percent: 150)));
+        Assert.Contains("must be", Wrong(await _tools.SuppressNoise("tak")));
+        Assert.Contains("Several", Wrong(await _tools.UseDevice("mikrofon", "mikrofon")));
+        Assert.Contains("Głośniki; Słuchawki", Wrong(await _tools.UseDevice("głośniki", "?")));
+        Assert.Contains("nothing", Wrong(await _tools.Restore("input", "dużo")));
+    }
+
+    [Fact]
+    public async Task One_person_gets_quieter_and_comes_back()
+    {
+        await OpenAsync();
+        Assert.Contains("nobody", Wrong(await _tools.Volume("Kuba", change: -20)));
+        await _tools.Join("Factorio nocą");
+        Assert.Contains("no Zenek", Wrong(await _tools.Volume("Zenek", change: -20)));
+        var quieter = await _tools.Volume("kuba", change: -20);
+        Ok(quieter);
+        Assert.Equal(80, _fake.Volume);
+        Ok(await Back(quieter));
+        Assert.Equal(100, _fake.Volume);
+        Ok(await _tools.Volume("jakub99", percent: 0));
+        Assert.Equal(0, _fake.Volume);
     }
 }

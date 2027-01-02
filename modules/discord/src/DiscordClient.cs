@@ -4,6 +4,16 @@ namespace ProjectV.Modules.Discord;
 
 public sealed record VoiceChannel(string Id, string Name, string Server);
 
+/// <param name="Names">The name on the server, the shown one and the one of the account.</param>
+public sealed record Person(string Id, IReadOnlyList<string> Names, int Volume);
+
+public sealed record Device(string Id, string Name);
+
+/// <summary>The microphone or the speakers.</summary>
+public sealed record Sound(int Volume, string DeviceId, IReadOnlyList<Device> Devices);
+
+public sealed record VoiceSettings(bool Muted, bool Deaf, bool NoiseSuppression, Sound Input, Sound Output);
+
 /// <summary>V has no access to Discord, or Discord wants to ask the user again.</summary>
 public sealed class NotConnectedException : Exception;
 
@@ -19,6 +29,8 @@ public sealed class DiscordClient(DiscordAccount account, string prefix = "disco
 
     private readonly SemaphoreSlim _turn = new(1);
     private DiscordPipe? _pipe;
+
+    public bool Allows(string scope) => account.Granted.Contains(scope);
 
     /// <summary>Remembers the application only when Discord accepts it.</summary>
     /// <param name="clientId">Null means the one from before.</param>
@@ -132,10 +144,28 @@ public sealed class DiscordClient(DiscordAccount account, string prefix = "disco
     public Task SelectAsync(string? channel, CancellationToken cancellationToken) =>
         CallAsync("SELECT_VOICE_CHANNEL", new() { ["channel_id"] = channel, ["force"] = true }, cancellationToken);
 
-    public async Task<bool> IsMutedAsync(CancellationToken cancellationToken) =>
-        (bool?)(await CallAsync("GET_VOICE_SETTINGS", [], cancellationToken))?["mute"] ?? false;
+    /// <summary>Who is in the channel of the user.</summary>
+    public async Task<IReadOnlyList<Person>> PeopleAsync(CancellationToken cancellationToken) =>
+        [.. ((await CallAsync("GET_SELECTED_VOICE_CHANNEL", [], cancellationToken))?["voice_states"]?.AsArray() ?? []).Select(s => new Person(
+            (string)s!["user"]!["id"]!, [.. new[] { s["nick"], s["user"]!["global_name"], s["user"]!["username"] }.Select(n => (string?)n).OfType<string>()], Round(s["volume"])))];
 
-    public Task MuteAsync(bool mute, CancellationToken cancellationToken) => CallAsync("SET_VOICE_SETTINGS", new() { ["mute"] = mute }, cancellationToken);
+    public async Task<VoiceSettings> SettingsAsync(CancellationToken cancellationToken)
+    {
+        var settings = await CallAsync("GET_VOICE_SETTINGS", [], cancellationToken);
+        return new((bool?)settings?["mute"] ?? false, (bool?)settings?["deaf"] ?? false, (bool?)settings?["noise_suppression"] ?? false, Read("input"), Read("output"));
+
+        Sound Read(string kind) => new(Round(settings?[kind]?["volume"]), (string?)settings?[kind]?["device_id"] ?? "",
+            [.. (settings?[kind]?["available_devices"]?.AsArray() ?? []).Select(d => new Device((string?)d!["id"] ?? "", (string?)d["name"] ?? ""))]);
+    }
+
+    private static int Round(JsonNode? volume) => (int)Math.Round((double?)volume ?? 100);
+
+    /// <param name="changes">Only what should change.</param>
+    public Task ChangeAsync(JsonObject changes, CancellationToken cancellationToken) => CallAsync("SET_VOICE_SETTINGS", changes, cancellationToken);
+
+    /// <summary>Changes how loud somebody is for the user. The others hear them as before.</summary>
+    public Task SetPersonAsync(string id, int volume, CancellationToken cancellationToken) =>
+        CallAsync("SET_USER_VOICE_SETTINGS", new() { ["user_id"] = id, ["volume"] = volume }, cancellationToken);
 
     public async ValueTask DisposeAsync()
     {

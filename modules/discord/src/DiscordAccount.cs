@@ -18,11 +18,19 @@ public sealed class DiscordAccount(ModuleData data, HttpClient http)
     /// <summary>It has to be on the list in the panel of Discord, but nothing listens there: the code comes through the pipe.</summary>
     private const string Redirect = "http://127.0.0.1";
 
-    private static readonly string[] Scopes = ["rpc", "rpc.voice.read", "rpc.voice.write"];
+    public const string ScreenScope = "rpc.screenshare.write", CameraScope = "rpc.video.write";
+
+    private static readonly string[] Basic = ["rpc", "rpc.voice.read", "rpc.voice.write"];
+
+    /// <summary>Discord does not describe these two, so it may refuse them. Then V asks for the rest alone.</summary>
+    private static readonly string[] Full = [.. Basic, "rpc.screenshare.read", ScreenScope, "rpc.video.read", CameraScope];
 
     private sealed record Key(string Client, string Token, DateTimeOffset Until);
 
     private Key? _key;
+
+    /// <summary>What Discord has allowed.</summary>
+    public IReadOnlyList<string> Granted { get; private set; } = [];
 
     public string? ClientId
     {
@@ -49,17 +57,22 @@ public sealed class DiscordAccount(ModuleData data, HttpClient http)
         }
 
         var verifier = Encode(RandomNumberGenerator.GetBytes(48));
-        string code;
-        try
+        string? code = null;
+        DiscordException? refused = null;
+        foreach (var (scopes, quietly) in mayAsk ? new[] { (Full, true), (Full, false), (Basic, false) } : [(Full, true), (Basic, true)])
         {
-            code = await AskAsync(pipe, client, verifier, quietly: true, cancellationToken);
+            try
+            {
+                code = await AskAsync(pipe, client, verifier, scopes, quietly, cancellationToken);
+                break;
+            }
+            catch (DiscordException ex) when (ex.Code != 0)
+            {
+                refused = ex;
+            }
         }
-        catch (DiscordException ex) when (ex.Code != 0)
-        {
-            if (!mayAsk)
-                throw new NotConnectedException();
-            code = await AskAsync(pipe, client, verifier, quietly: false, cancellationToken);
-        }
+        if (code is null)
+            throw mayAsk ? refused! : new NotConnectedException();
 
         using var response = await http.PostAsync("https://discord.com/api/oauth2/token", new FormUrlEncodedContent(new Dictionary<string, string>
         {
@@ -73,11 +86,11 @@ public sealed class DiscordAccount(ModuleData data, HttpClient http)
         Save(_key = new(client, token, DateTimeOffset.UtcNow.AddSeconds((int?)answer["expires_in"] ?? 0).AddMinutes(-10)));
     }
 
-    private static async Task<string> AskAsync(DiscordPipe pipe, string client, string verifier, bool quietly, CancellationToken cancellationToken)
+    private static async Task<string> AskAsync(DiscordPipe pipe, string client, string verifier, string[] scopes, bool quietly, CancellationToken cancellationToken)
     {
         var arguments = new JsonObject
         {
-            ["client_id"] = client, ["scopes"] = new JsonArray([.. Scopes.Select(s => JsonValue.Create(s))]),
+            ["client_id"] = client, ["scopes"] = new JsonArray([.. scopes.Select(s => JsonValue.Create(s))]),
             ["code_challenge"] = Encode(SHA256.HashData(Encoding.ASCII.GetBytes(verifier))), ["code_challenge_method"] = "S256",
         };
         if (quietly)
@@ -85,8 +98,11 @@ public sealed class DiscordAccount(ModuleData data, HttpClient http)
         return (string?)(await pipe.CallAsync("AUTHORIZE", arguments, cancellationToken))?["code"] ?? throw new DiscordException(0, "Discord gave no code");
     }
 
-    private static Task AuthenticateAsync(DiscordPipe pipe, string token, CancellationToken cancellationToken) =>
-        pipe.CallAsync("AUTHENTICATE", new() { ["access_token"] = token }, cancellationToken);
+    private async Task AuthenticateAsync(DiscordPipe pipe, string token, CancellationToken cancellationToken)
+    {
+        var answer = await pipe.CallAsync("AUTHENTICATE", new() { ["access_token"] = token }, cancellationToken);
+        Granted = [.. (answer?["scopes"]?.AsArray() ?? []).Select(s => (string?)s ?? "")];
+    }
 
     private static string Encode(byte[] bytes) => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 

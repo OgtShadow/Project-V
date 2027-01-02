@@ -16,10 +16,19 @@
       "phrases": { "dołącz do kanału {channel}": {}, "wejdź na kanał {channel}": {} } },
     "discord_leave": { "title": "Wyjście z kanału głosowego", "risk": 1, "undo": "discord_restore",
       "phrases": { "rozłącz się": {}, "wyjdź z kanału": {}, "rozłącz discorda": {} } },
-    "discord_restore": { "title": "Powrót do poprzedniego kanału", "risk": 1 },
+    "discord_restore": { "title": "Przywrócenie Discorda", "risk": 1 },
     "discord_mute": { "title": "Wyciszenie mikrofonu na Discordzie", "risk": 1, "undo": "discord_unmute",
       "phrases": { "wycisz mikrofon": {}, "wyłącz mikrofon": {}, "wycisz mnie": {} } },
     "discord_unmute": { "title": "Włączenie mikrofonu na Discordzie", "risk": 1, "undo": "discord_mute",
-      "phrases": { "włącz mikrofon": {}, "odcisz mikrofon": {}, "odcisz mnie": {} } }
+      "phrases": { "włącz mikrofon": {}, "odcisz mikrofon": {}, "odcisz mnie": {} } },
+    "discord_deafen": { "title": "Wyłączenie dźwięku Discorda", "risk": 1, "undo": "discord_undeafen",
+      "phrases": { "wycisz discorda": {}, "wyłącz dźwięk discorda": {} } },
+    "discord_undeafen": { "title": "Włączenie dźwięku Discorda", "risk": 1, "undo": "discord_deafen",
+      "phrases": { "odcisz discorda": {}, "włącz dźwięk discorda": {} } },
+    "discord_volume": { "title": "Głośność na Discordzie: {person} {percent}{change:+}", "risk": 1, "undo": "discord_restore",
+      "phrases": { "ścisz discorda": { "change": -20 }, "podgłośnij discorda": { "change": 20 }, "ścisz {person}": { "change": -20 } } },
+    "discord_microphone_volume": { "title": "Głośność mikrofonu na Discordzie: {percent}{change:+}", "risk": 1, "undo": "discord_restore" },
+    "discord_noise": { "title": "Tłumienie szumów na Discordzie: {state}", "risk": 1, "undo": "discord_restore" },
+    "discord_device": { "title": "Urządzenie Discorda: {kind} {name}", "risk": 1, "undo": "discord_restore" }
   }
 }
