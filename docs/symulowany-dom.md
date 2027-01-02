@@ -6,7 +6,7 @@ Ten plik opisuje dom: pokoje, urządzenia i sposób ich symulowania. To, co V po
 
 ## Zasada
 
-Home Assistant działa naprawdę, a zmyślone są tylko urządzenia. V rozmawia z nim tak samo, jak będzie rozmawiał z prawdziwym domem. Po zakupach wymieniamy urządzenia i adres, a moduł zostaje.
+Home Assistant działa naprawdę, a zmyślone są tylko urządzenia. Działa w osobnym kontenerze na tym samym komputerze co V i da się go przenieść na inne urządzenie: V zna tylko adres i token. Na razie istnieje tylko symulowany dom, a podłączania prawdziwych urządzeń nie planujemy ([0043](decyzje/0043-dom-przenosny-kontener.md)).
 
 Podgląd: [dom.svg](diagramy/dom.svg)
 
@@ -28,12 +28,12 @@ package "Docker na komputerze użytkownika" {
     [Pilot symulacji] as SIM
   }
 }
-[Prawdziwe urządzenia\n(później)] as REAL
+[Ten sam dom\nna innym urządzeniu] as MOVED
 U --> CORE : „zgaś światło w salonie”
 CORE --> HOME : MCP / stdio
 HOME --> HA : REST i WebSocket, token
 HA --> VD
-HA ..> REAL : zamiast wirtualnych
+HOME ..> MOVED : inny adres i token,\nzadanie 5.7
 U --> SIM : przeglądarka,\n127.0.0.1:8123
 SIM --> VD : awarie, okna
 @enduml
@@ -78,7 +78,7 @@ Symulacja ma być na tyle prawdziwa, żeby wyłapać błędy V, a nie żeby udaw
 - **Stan przetrwa restart**, tak jak w prawdziwym domu.
 - **Pilot symulacji** to osobna strona w Home Assistant. Użytkownik ustawia na niej to, czego V nie może zmienić: otwarte okno, wodę w kuchni, wilgotność. Są też dwa przełączniki awarii dla lampki nocnej: „nie odpowiada” i „przyjmuje polecenie, ale nic nie robi”.
 
-Symulacja nie pokaże zasięgu, rozładowanych baterii ani dziwactw konkretnych producentów. To sprawdzi dopiero prawdziwy dom.
+Symulacja nie pokaże zasięgu, rozładowanych baterii ani dziwactw konkretnych producentów. Przy samej symulacji to nie przeszkadza.
 
 ## Jak to zbudować
 
@@ -122,7 +122,16 @@ Sprawdzone 2027-01-02 w Dockerze na Linuksie i w Docker Desktop 4.88.1 na docelo
 
 ## Na co uważać
 
-- **Docker Desktop.** Home Assistant [pisze, że Docker Desktop nie zadziała](https://www.home-assistant.io/installation/generic-x86-64-other/). Symulacja działa mimo to, bo nie szuka urządzeń w sieci i wystarcza jej zwykły port. Nie dotyczy to prawdziwego domu: ten powstanie na osobnym urządzeniu.
+- **Docker Desktop.** Home Assistant [pisze, że Docker Desktop nie zadziała](https://www.home-assistant.io/installation/generic-x86-64-other/). Symulacja działa mimo to, bo nie szuka urządzeń w sieci i wystarcza jej zwykły port.
+- **Wyłączony komputer** wyłącza też dom i jego automatyzacje, dopóki dom działa na tym samym komputerze.
+
+## Przenoszenie
+
+Sprawdzi to zadanie 5.7, więc poniższe kroki są jeszcze niewypróbowane:
+
+- Opis urządzeń jest w repozytorium, a konta, pokoje i stan w wolumenie `projectv_home_data`. Przeniesienie to kopia jednego i drugiego.
+- V dostaje nowy adres i token. Kod modułu się nie zmienia.
+- Port jest dziś dostępny tylko na tym komputerze. Na innym urządzeniu trzeba go udostępnić w sieci domowej.
 
 ## Zadania
 

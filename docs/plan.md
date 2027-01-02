@@ -2,7 +2,7 @@
 
 **Ustalone:** nie wykonujemy pracy, która nie została najpierw zaplanowana. Zadanie wolno zacząć, gdy jest w tym pliku, ma kryteria ukończenia i zgodę użytkownika. Praca odkryta po drodze najpierw trafia tutaj.
 
-**Ustalone:** najpierw powstaje system modułów, a zakres obejmuje wszystkie umiejętności poza telefonem. Plany etapów 1, 2 i 3 są przyjęte ([0015](decyzje/0015-architektura-i-plan-etapu-1.md), [0033](decyzje/0033-plan-etapu-2.md), [0035](decyzje/0035-plan-etapu-3.md)). **Propozycja:** podział i kolejność dalszych etapów.
+**Ustalone:** najpierw powstaje system modułów, a zakres obejmuje wszystkie umiejętności, z telefonem na później. Plany etapów 1–5 są przyjęte ([0015](decyzje/0015-architektura-i-plan-etapu-1.md), [0033](decyzje/0033-plan-etapu-2.md), [0035](decyzje/0035-plan-etapu-3.md), [0040](decyzje/0040-plan-etapu-4.md), [0038](decyzje/0038-plan-symulowanego-domu.md)). **Propozycja:** podział i kolejność dalszych etapów.
 
 ## Lista zadań
 
@@ -22,7 +22,7 @@
 | Dom | `home` | 5 | do zaplanowania |
 | Moje dokumenty | `documents` | 6 | do zaplanowania |
 | Ekran | `screen` | 6 | do zaplanowania |
-| Telefon | | | pominięty na razie |
+| Telefon | połączenie z V, także z własnym launcherem | na później | [pomysł](dostep.md) |
 
 ## Zasady pracy
 
@@ -177,7 +177,7 @@ V działa w tle. Otwiera się szybkim paskiem, a pełne okno ma kafelki i jeden 
 
 **Ustalone** 2027-01-02 ([0035](decyzje/0035-plan-etapu-3.md)). Zawartość trybów opisuje decyzja [0030](decyzje/0030-tryb-pracy-i-gry.md). Scalenie z `main` wymaga zgody użytkownika.
 
-**Stan:** 3.11 jest na `main`. 3.1 i 3.2 mają kod, testy, opis i próbę w Windows. 3.3 ma kod, testy i opis na gałęzi `core/routines`, a próba z prawdziwym modelem dała 274 z 276. 3.4 ma kod, testy i opis na gałęzi `core/routines-window`, działa w prawdziwym oknie. 3.5 ma kod, testy i opis na gałęzi `core/card-hold`, a „zwolnij kartę aż do…” działa w Windows z kalkulatorem. Czeka na próbę z prawdziwymi grami. 3.6 ma kod, testy i opis na gałęzi `core/routine-clock` i działa w Windows. 3.7 ma kod, testy i opis na gałęziach `core/notice-until` i `modul/system-power`, a 3.8 na `core/hints` i `modul/hints`. Oba działają w Windows, ale w 3.7 nie sprawdzono prawdziwego uśpienia, wyłączenia i blokady. 3.12 ma kod, testy i opis na gałęzi `core/card-lean`, która zawiera wszystkie wcześniejsze, a pomiar wariantów oszczędnych trwa. 3.9 ma kod, testy i [opis](umiejetnosci/discord.md) na gałęzi `modul/discord` i czeka na próbę z prawdziwym Discordem. Użytkownik założył do niej prywatną aplikację w panelu Discorda. Panel nie pozwolił dodać właściciela do testerów, więc próba techniczna sprawdzi, czy właściciel ma dostęp bez tego.
+**Stan:** 3.11 jest na `main`. 3.1 i 3.2 mają kod, testy, opis i próbę w Windows. 3.3 ma kod, testy i opis na gałęzi `core/routines`, a próba z prawdziwym modelem dała 274 z 276. 3.4 ma kod, testy i opis na gałęzi `core/routines-window`, działa w prawdziwym oknie. 3.5 ma kod, testy i opis na gałęzi `core/card-hold`, a „zwolnij kartę aż do…” działa w Windows z kalkulatorem. Czeka na próbę z prawdziwymi grami. 3.6 ma kod, testy i opis na gałęzi `core/routine-clock` i działa w Windows. 3.7 ma kod, testy i opis na gałęziach `core/notice-until` i `modul/system-power`, a 3.8 na `core/hints` i `modul/hints`. Oba działają w Windows, ale w 3.7 nie sprawdzono prawdziwego uśpienia, wyłączenia i blokady. 3.12 ma kod, testy i opis na gałęzi `core/card-lean`, która zawiera wszystkie wcześniejsze, a pomiar wariantów oszczędnych trwa. 3.9 i 3.9a mają kod, testy i [opis](umiejetnosci/discord.md) na gałęziach `modul/discord` i `modul/discord-stream`. Logowanie do prawdziwego Discorda działa: właściciel aplikacji ma dostęp bez listy testerów, a Discord przyznał też uprawnienia do streamu i kamery. Kanały, dźwięk, stream i kamera czekają na próbę z udziałem użytkownika. 3.13 ma kod, testy i opis na gałęzi `core/backup` i czeka na próbę w Windows.
 
 V zaczyna pamiętać, zna zestawy czynności i sam się odzywa, gdy ma to sens. Tryby działają tu bez świateł, które dojdą w etapie 5.
 
@@ -198,9 +198,10 @@ V zaczyna pamiętać, zna zestawy czynności i sam się odzywa, gdy ma to sens. 
 | 3.10 | Zestaw poleceń dla etapu 3 | pełny pomiar na końcu etapu. Nowe polecenia dochodzą do zestawu przy każdym zadaniu, żeby pogorszenie wyszło od razu | wybrany model jest na nim zmierzony, a stare polecenia nie wypadają gorzej |
 | 3.11 | V startuje razem z Windows | węzeł i okno działają w tle po zalogowaniu, bez skryptu i otwartego PowerShella. Programy są zainstalowane w osobnym folderze i mają prostą aktualizację. Ustawienia mają wyłącznik | po restarcie komputera skrót otwiera pasek bez żadnej czynności użytkownika, a gdy Docker jeszcze wstaje, V mówi o tym i sam się łączy. Okno podnosi węzeł po awarii |
 | 3.12 | Trzy stany karty ([0039](decyzje/0039-trzy-stany-karty.md)) | najpierw pomiar dwóch wariantów stanu oszczędnego, także podczas gry: Gemma 4 E4B i Gemma 4 12B częściowo w RAM, przy kilku podziałach między kartę i RAM oraz ze skróconym kontekstem. Potem wybór stanu zdaniem, przyciskiem i w rutynie, także „aż do…”, oraz stan zapamiętany dla każdej gry | V dobiera stan do zwykłego zdania, np. „zostaw więcej miejsca dla gry”, i mówi, ile karty zajmuje. Z każdego stanu da się wrócić także bez modelu |
-| 3.13 | Kopia zapasowa V ([0041](decyzje/0041-kopia-i-zaznaczony-tekst.md)) | **Propozycja** szczegółów: raz dziennie pamięć, rutyny, zgody, ustawienia i rozmowa trafiają do wybranego folderu, zostaje 7 ostatnich kopii. Bez tokenów i kluczy dostępu. Przywracanie z Ustawień albo skryptem | na próbnym V kopia przywraca pamięć, rutyny i zgody po usunięciu wolumenu, a nieudana kopia jest widoczna, a nie cicha |
+| 3.12a | Model oszczędny podczas rezerwacji karty ([0044](decyzje/0044-pomysly-do-etapow-3-6.md)) | gdy karta ma być wolna dla gry, a polecenie wymaga modelu, V proponuje wczytanie modelu oszczędnego i mówi, ile karty zajmie | po zgodzie V odpowiada modelem oszczędnym, rezerwacja trwa dalej, a po odpowiedzi model znów schodzi z karty |
+| 3.13 | Kopia zapasowa V ([0041](decyzje/0041-kopia-i-zaznaczony-tekst.md)) | **Propozycja** szczegółów: raz dziennie pamięć, rutyny, zgody, ustawienia i rozmowa trafiają do wybranego folderu, zostaje 7 ostatnich kopii. Bez tokenów i kluczy dostępu. Przywracanie z Ustawień, także po utracie wolumenu | na próbnym V kopia przywraca pamięć, rutyny i zgody po usunięciu wolumenu, a nieudana kopia jest widoczna, a nie cicha |
 
-**Kolejność:** 3.11, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 3.9a, 3.12, 3.10, 3.13. Zadania 3.9a i 3.12 mogą się wyprzedzać, bo nie zależą od siebie. Start z Windows jest pierwszy, bo bez niego przypomnienia i rutyny o stałej porze zależą od ręcznego uruchomienia. Tryby powstają przed Discordem, więc działają, nawet jeśli próba 3.9 się nie uda.
+**Kolejność:** 3.11, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 3.9a, 3.12, 3.12a, 3.10, 3.13. Zadania 3.9a i 3.12 mogą się wyprzedzać, bo nie zależą od siebie. Start z Windows jest pierwszy, bo bez niego przypomnienia i rutyny o stałej porze zależą od ręcznego uruchomienia. Tryby powstają przed Discordem, więc działają, nawet jeśli próba 3.9 się nie uda.
 
 **Ustalenia techniczne** po przejrzeniu kodu:
 
@@ -221,7 +222,7 @@ V zaczyna pamiętać, zna zestawy czynności i sam się odzywa, gdy ma to sens. 
 - **Stany karty.** Model dostaje opis trzech stanów i wie, który jest włączony. W stanie „poza kartą” modelu nie ma, więc powrót działa gotowym zdaniem, przyciskiem albo po pytaniu V, czy go wczytać. Pomiar blokuje Ollamę, więc robimy go, gdy użytkownik nie korzysta z V. Pamięć karty mierzymy przez `nvidia-smi`, bo Ollama 0.40 podaje w `/api/ps` dla Gemmy 4 błędny rozmiar: 1,5 GB zamiast ok. 9,5 GB.
 - **Skrócony kontekst w stanie oszczędnym.** Polecenia mają być dobrze rozumiane, a słabiej może działać nawiązywanie do dawnej rozmowy. **Propozycja:** model dostaje narzędzia, krótkie fakty i dwie ostatnie wymiany, bez streszczenia starszej rozmowy. Dwie, bo „zamknij go” i „a teraz głośniej” wymagają poprzedniego zdania. Rozmowa zapisuje się w całości, więc po powrocie do stanu pełnego V znów ją pamięta. Zestaw poleceń musi objąć takie nawiązania.
 - **Docker.** Tryb pracy otwiera okno Dockera, ale rdzeń V działa w Dockerze, więc ten krok nie uruchomi V od zera.
-- **Discord.** [Sterowanie lokalnym Discordem](https://docs.discord.com/developers/topics/rpc) bez zatwierdzenia aplikacji działa tylko dla kont z listy testerów, a nowym projektom Discord zaleca inne narzędzie. Potrzebna jest więc własna, prywatna aplikacja w panelu Discorda. Plan awaryjny: V tylko otwiera Discorda. Dokumentacja Discorda jest tu niespójna: strona o RPC dopuszcza testerów, a [strona o OAuth2](https://docs.discord.com/developers/topics/oauth2) mówi o zatwierdzonych partnerach. Rozstrzygnie próba. Wystarczy Client ID, bo logowanie z PKCE nie wymaga hasła aplikacji.
+- **Discord.** [Sterowanie lokalnym Discordem](https://docs.discord.com/developers/topics/rpc) bez zatwierdzenia aplikacji działa tylko dla kont z listy testerów, a nowym projektom Discord zaleca inne narzędzie. Potrzebna jest więc własna, prywatna aplikacja w panelu Discorda. Plan awaryjny: V tylko otwiera Discorda. Dokumentacja Discorda jest tu niespójna: strona o RPC dopuszcza testerów, a [strona o OAuth2](https://docs.discord.com/developers/topics/oauth2) mówi o zatwierdzonych partnerach. Próba 2027-01-02 pokazała, że dostęp ma właściciel prywatnej aplikacji. Wystarczy Client ID, bo logowanie z PKCE nie wymaga hasła aplikacji.
 - **Pamięć** jest zwykłym tekstem w bazie na tym komputerze. Nie nadaje się na hasła.
 
 ### Discord: zakres pełnej integracji
@@ -241,8 +242,8 @@ Pełna integracja jest ustalona ([0042](decyzje/0042-pelna-integracja-discord.md
 | dźwięki z tablicy kanału | jak wyżej | nie pyta | później |
 | czytanie i pisanie wiadomości | wymagałoby bota albo konta użytkownika | nie robimy | |
 
-- **Co widzą inni.** Pytanie przed streamem podaje program, kanał i liczbę osób. V udostępnia jedno okno, a nie ekran, żeby nie pokazać powiadomień ani innych okien. Gdy nie umie wskazać okna, otwiera wybór w Discordzie.
-- **Ryzyko.** Uprawnień do streamu i kamery nie ma w oficjalnej dokumentacji, więc Discord może ich odmówić prywatnej aplikacji albo je zmienić. Wtedy V powie, że tego nie potrafi, a reszta działa dalej.
+- **Co widzą inni.** Pytanie przed streamem podaje program, kanał i liczbę osób. V udostępnia jedno okno, a nie ekran, żeby nie pokazać powiadomień ani innych okien. Gdy program ma kilka okien albo V nie umie wskazać właściwego, otwiera wybór w Discordzie.
+- **Ryzyko.** Uprawnień do streamu i kamery nie ma w oficjalnej dokumentacji, więc Discord może je odebrać albo zmienić, choć dziś je przyznał. Wtedy V powie, że tego nie potrafi, a reszta działa dalej.
 - **Ustawienia głosu.** Według dokumentacji zmienia je naraz tylko jeden program, a po jego rozłączeniu wracają do poprzednich. Wyciszenie może więc zniknąć, gdy V się zamknie. Sprawdzi to próba.
 
 ## Etap 4. Głos po polsku
@@ -264,8 +265,9 @@ Pełna integracja jest ustalona ([0042](decyzje/0042-pelna-integracja-discord.md
 | 4.7 | Zestaw poleceń głosem, także przy grze i w trzech stanach karty | `core/stage-4-check` | różnica wobec tych samych poleceń pisanych jest znana, a gra nie przycina wyraźnie bardziej niż bez głosu |
 | 4.8 | Dyktowanie do dowolnego programu | `core/dictation` | osobny skrót wpisuje powiedziany tekst w miejscu kursora, także w edytorze i przeglądarce, niczego nie wysyła i nie naciska `Enter` |
 | 4.9 | Wyciszanie Discorda, gdy użytkownik mówi do V, po 3.9 | `core/voice-discord` | przy skrócie znajomi nie słyszą polecenia, a mikrofon wraca do stanu sprzed polecenia, także po awarii programu głosu |
+| 4.10 | Rutyna „Dzień dobry”, po 4.4 ([0044](decyzje/0044-pomysly-do-etapow-3-6.md)) | `core/spoken-routines` | użytkownik wybiera, układa i wyłącza to, co V opowiada, np. pogodę, przypomnienia i stan komputera, oraz dopisuje własne zdania. Działa bez modelu, głosem i tekstem |
 
-**Kolejność:** 4.1–4.6, 4.8, 4.9 i na końcu pomiar 4.7. Przy budzeniu zwrotem znajomi usłyszą samo „hej V”, bo wyciszyć można dopiero po jego rozpoznaniu. 4.1 może ruszyć przed końcem etapu 3, bo nie zależy od jego kodu. Gdy zwrot nie przejdzie próby, pozostałe zadania robimy bez 4.6.
+**Kolejność:** 4.1–4.6, 4.8, 4.9, 4.10 i na końcu pomiar 4.7. Przy budzeniu zwrotem znajomi usłyszą samo „hej V”, bo wyciszyć można dopiero po jego rozpoznaniu. 4.1 może ruszyć przed końcem etapu 3, bo nie zależy od jego kodu. Gdy zwrot nie przejdzie próby, pozostałe zadania robimy bez 4.6.
 
 ## Etap 5. Dom
 
@@ -275,7 +277,7 @@ Pełna integracja jest ustalona ([0042](decyzje/0042-pelna-integracja-discord.md
 
 Wyniki 5.1: konto bez uprawnień administratora steruje urządzeniami i czyta pokoje oraz etykiety, stan wraca po restarcie, a Home Assistant zajmuje na komputerze użytkownika 336 MB RAM. Zostaje jedno: lampę zapalił tokenem skrypt i osobny kontener, a nie rdzeń, bo moduł `home` jeszcze nie istnieje. Z sieci rdzenia sprawdzono tylko, że adres `http://homeassistant:8123` odpowiada. Resztę potwierdzi zadanie 5.3.
 
-Home Assistant działa naprawdę, a zmyślone są tylko urządzenia, więc po zakupach wymieniamy urządzenia i adres, a moduł zostaje. Automatyzacje działające przy wyłączonym komputerze należą do zadania 5.7.
+Home Assistant działa naprawdę, a zmyślone są tylko urządzenia, więc po zakupach wymieniamy urządzenia i adres, a moduł zostaje. Automatyzacje działające przy wyłączonym komputerze wymagają osobnego urządzenia i na razie ich nie planujemy.
 
 - **Gotowe, gdy:** V steruje urządzeniami symulowanego domu, a „wychodzę” gasi światła.
 
@@ -289,12 +291,33 @@ Home Assistant działa naprawdę, a zmyślone są tylko urządzenia, więc po za
 | 5.4 | Moduł `home`: rolety, ogrzewanie, zamek | `modul/home` | V nie twierdzi, że roleta jest zasłonięta, gdy jeszcze jedzie, a otwarcie zamka zawsze zaczyna się od pytania albo stałej zgody |
 | 5.5 | Dom w rutynach, po zadaniu 3.3 | `modul/home` | „wychodzę” działa jednym zdaniem, także bez modelu, a tryb pracy i gry ustawiają światła |
 | 5.6 | Zestaw poleceń o domu, po 5.4 | `core/stage-5-check` | około 25 poleceń po polsku jest zmierzonych, a starsze nie wypadają gorzej |
-| 5.7 | Prawdziwy dom: osobne urządzenie i pierwsze zakupy | do zaplanowania | ten sam moduł steruje prawdziwą lampą bez zmiany kodu |
+| 5.7 | Przeniesienie domu na inne urządzenie ([0043](decyzje/0043-dom-przenosny-kontener.md)) | `core/home-move` | kopia domu rusza w drugim, czystym kontenerze pod innym adresem, a V steruje nią po zmianie samego adresu i tokenu |
 
-**Kolejność:** 5.1 i 5.2 od razu, reszta jak w tabeli, po etapach 3 i 4. Zadanie 5.7 czeka na prawdziwe urządzenia, a umieszczenie Home Assistant na osobnym, stale włączonym urządzeniu jest nadal propozycją ([R6](pytania.md)).
+**Kolejność:** 5.1 i 5.2 od razu, reszta jak w tabeli, po etapach 3 i 4. Prawdziwych urządzeń na razie nie planujemy, a Home Assistant zostaje na tym samym komputerze ([0043](decyzje/0043-dom-przenosny-kontener.md)). Próba 5.7 odbywa się na jednym komputerze, a prawdziwe przeniesienie wymaga jeszcze połączenia między urządzeniami, czyli rozstrzygnięcia [U6](dostep.md).
 
 ## Etap 6. Rozszerzenia
-Na początek pomoc z zaznaczonym tekstem: „przetłumacz to”, „streść”, „co to za błąd?” ([0041](decyzje/0041-kopia-i-zaznaczony-tekst.md)). Potem dokumenty i ekran. Dalszą kolejność wybierzemy na podstawie tego, czego zabraknie w codziennym użyciu.
+
+**Ustalone** są tematy 6.1–6.4 ([0041](decyzje/0041-kopia-i-zaznaczony-tekst.md), [0044](decyzje/0044-pomysly-do-etapow-3-6.md)). Szczegóły i kolejność to **Propozycja**. Dokładny plan powstanie przed etapem.
+
+| Nr | Temat | Zakres |
+|---|---|---|
+| 6.1 | Zaznaczony tekst | „przetłumacz to”, „streść”, „co to za błąd?”. Cudzy tekst, więc działa reguła z 3.1 |
+| 6.2 | Moduł `projects` | „otwórz projekt X”, niezapisane zmiany w gicie, stan kontenerów. Krok trybu pracy: V otwiera ostatni projekt i mówi, co zostało niedokończone. Niczego nie wysyła do repozytorium |
+| 6.3 | Moduł `calendar`, Kalendarz Google | „co mam dziś?”, „dodaj spotkanie jutro o 15”, zmiana i usunięcie, przypomnienia, kafelek „Nadchodzi” i „Dzień dobry” |
+| 6.4 | Moduł `notes` | „zanotuj…”, „pokaż notatki o…”. Zwykłe pliki Markdown w wybranym folderze, więc da się je otworzyć bez V |
+| 6.5 | Dokumenty | „znajdź umowę z operatorem i powiedz, do kiedy trwa” |
+| 6.6 | Ekran | „co oznacza ten błąd?” na podstawie zrzutu na żądanie |
+
+**Kalendarz Google, na co uważać:**
+
+- **Własna aplikacja w Google.** Trzeba wybrać tryb „Personal”: działa tylko dla konta właściciela, nie wymaga weryfikacji, a [dostęp nie wygasa po 7 dniach](https://support.google.com/cloud/answer/15549945) jak w trybie testowym. Wyboru nie da się później zmienić, więc instrukcja musi to mówić wprost.
+- **Zgody.** Odczyt i własne wydarzenie nie pytają, bo zmianę da się cofnąć. Wydarzenie z gośćmi pyta zawsze, bo Google wysyła im wiadomości.
+- **Cudzy tekst.** Opisy zaproszeń piszą inni, więc po ich odczytaniu stałe zgody nie działają do końca polecenia.
+
+## Na później
+
+- **Inne urządzenia:** drugi komputer, telefon i własny launcher użytkownika. Sposoby połączenia porównuje [dostęp z innych urządzeń](dostep.md).
+- **Streszczanie rozmów** na żądanie, po ustaleniu zasad nagrywania.
 
 ## Warunek dla modułów czytających obcą treść
 

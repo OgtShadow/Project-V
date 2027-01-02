@@ -48,8 +48,8 @@ public sealed partial class CardHold(TimeProvider time, Database database)
         return arguments;
     }
 
-    /// <summary>Asked when a message needs the model although the card should be free. The model does not see it.</summary>
-    public static readonly ToolManifest LoadManifest = new(ToolManifest.HighestRisk, Undo: Tool, Title: "Wczytanie modelu na kartę, która ma być wolna {until}", Button: "Wczytaj");
+    /// <summary>Asked when a message needs the model although the card should be free. Without arguments it ends the hold, for undo. The model does not see it.</summary>
+    public static readonly ToolManifest LoadManifest = new(ToolManifest.HighestRisk, Undo: Tool, Title: "Wczytanie mniejszego modelu do tej odpowiedzi ({size} karty). Karta ma być wolna {until}", Button: "Wczytaj");
 
     public static readonly Tool Description = new()
     {
@@ -77,14 +77,14 @@ public sealed partial class CardHold(TimeProvider time, Database database)
     /// <summary>Some programs need a few minutes before the game itself appears.</summary>
     private static readonly TimeSpan LongestStart = TimeSpan.FromMinutes(10);
 
-    private sealed record Hold(CardMode Mode, DateTimeOffset? Until, string? App, DateTimeOffset Since, bool Seen = false, int Missing = 0);
+    private sealed record Hold(CardMode Mode, DateTimeOffset? Until, string? App, DateTimeOffset Since, bool Seen = false, int Missing = 0, bool Lent = false);
 
     private readonly Lock _lock = new();
     private Hold? _hold;
 
     private Hold? Current => _hold is { Until: { } until } && until <= time.GetUtcNow() ? null : _hold;
 
-    public CardMode Mode => Current?.Mode ?? CardMode.Full;
+    public CardMode Mode => Current switch { null => CardMode.Full, { Lent: true } => CardMode.Lean, var hold => hold.Mode };
 
     /// <summary>Why the model may not be used, e.g. "do 22:30". Null when it may.</summary>
     public string? Reason => Mode == CardMode.Off ? Until : null;
@@ -131,8 +131,29 @@ public sealed partial class CardHold(TimeProvider time, Database database)
         {
             if (Current is not { } hold)
                 return false;
-            _hold = hold with { Mode = mode };
+            _hold = hold with { Mode = mode, Lent = false };
             Remember(mode, hold.App);
+            return true;
+        }
+    }
+
+    /// <summary>The small model may come for one message, and the card is free again after the answer.</summary>
+    public void Lend()
+    {
+        lock (_lock)
+            _hold = Current is { } hold ? hold with { Lent = true } : null;
+    }
+
+    public bool Lent => Current is { Lent: true };
+
+    /// <returns>False when nothing was lent, or the user has chosen something else in the meantime.</returns>
+    public bool TakeBack()
+    {
+        lock (_lock)
+        {
+            if (!Lent)
+                return false;
+            _hold = _hold! with { Lent = false };
             return true;
         }
     }

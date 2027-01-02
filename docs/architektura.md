@@ -207,6 +207,7 @@ Zbudowane w zadaniu 3.12 ([0039](decyzje/0039-trzy-stany-karty.md)). `card_mode`
 - **Wybór.** Opis narzędzia tłumaczy modelowi wszystkie trzy stany, a w stanie oszczędnym model wie też, że jest włączony i do kiedy. Zdania „tryb oszczędny”, „pełny tryb” i „zwolnij kartę” działają bez modelu. W Ustawieniach są przyciski.
 - **Stan dla gry.** V zapisuje ostatni wybór dla każdego programu. Gdy polecenie albo rutyna podaje tylko grę, obowiązuje ten wybór, a za pierwszym razem stan „bez modelu”.
 - **Zmiana w trakcie** zachowuje koniec: „tryb oszczędny” przy karcie wolnej do zamknięcia Factorio trwa do zamknięcia Factorio. Bez podanego czasu stan oszczędny trwa do odwołania albo do restartu rdzenia.
+- **Pytanie w trakcie gry (zadanie 3.12a).** Gdy karta ma być wolna, a polecenie wymaga modelu, V proponuje wczytanie modelu oszczędnego i podaje, ile karty zajmie. Po zgodzie odpowiada nim na to jedno polecenie, zwalnia kartę, a rezerwacja trwa dalej. Następne takie polecenie pyta znowu. Kto chce rozmawiać dłużej, mówi „tryb oszczędny”.
 - **Rozmowa** zapisuje się w całości, więc po powrocie do stanu pełnego V znów ją pamięta. W stanie oszczędnym nie jest streszczana.
 - **Pamięć RAM.** Warstwy poza kartą trafiają do pamięci komputera, więc przy dużej grze może jej zabraknąć. V mówi wtedy, że model się nie wczytał, najpewniej z braku pamięci. Sama Ollama podaje tylko, że jej proces się zakończył.
 - Zmiana stanu usuwa model z pamięci karty po odpowiedzi, a następne polecenie wczytuje właściwy. Pierwsza odpowiedź po zmianie trwa więc dłużej.

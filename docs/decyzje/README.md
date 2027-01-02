@@ -46,3 +46,5 @@ Są tu tylko decyzje potwierdzone przez użytkownika. Propozycje leżą w [pytan
 | [0040](0040-plan-etapu-4.md) | Plan etapu 4 przyjęty: głos | przyjęta |
 | [0041](0041-kopia-i-zaznaczony-tekst.md) | Kopia zapasowa V i pomoc z zaznaczonym tekstem | przyjęta |
 | [0042](0042-pelna-integracja-discord.md) | Pełna integracja z Discordem | przyjęta |
+| [0043](0043-dom-przenosny-kontener.md) | Home Assistant w osobnym kontenerze, na razie tylko symulacja | przyjęta |
+| [0044](0044-pomysly-do-etapow-3-6.md) | Pomysły przyjęte do etapów 3–6 | przyjęta |

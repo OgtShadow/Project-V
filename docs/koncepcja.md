@@ -39,7 +39,7 @@ Oba tryby łączą narzędzia kilku modułów, a żaden moduł nie wie o pozosta
 
 ## 3. Umiejętności
 
-**Ustalone:** na liście do zrobienia są wszystkie poniższe umiejętności. Telefon na razie pomijamy. Kolejność opisuje [plan](plan.md).
+**Ustalone:** na liście do zrobienia są wszystkie poniższe umiejętności. Telefon czeka na później ([0044](decyzje/0044-pomysly-do-etapow-3-6.md)). Kolejność opisuje [plan](plan.md).
 
 | Umiejętność | Przykłady |
 |---|---|
@@ -53,6 +53,10 @@ Oba tryby łączą narzędzia kilku modułów, a żaden moduł nie wie o pozosta
 | Discord | połącz z kanałem głosowym, wycisz, udostępnij okno gry; bez wiadomości |
 | Głos | mowa po polsku w obie strony |
 | Dom | światła, ogrzewanie, sceny |
+| Projekty | „otwórz projekt X”, co zostało niedokończone |
+| Kalendarz | „co mam dziś?”, „dodaj spotkanie jutro o 15” |
+| Notatki | „zanotuj…”, „pokaż notatki o…” |
+| Zaznaczony tekst | „przetłumacz to”, „co to za błąd?” |
 | Moje dokumenty | „znajdź umowę z operatorem i powiedz, do kiedy trwa” |
 | Ekran | „co oznacza ten błąd?” na podstawie zrzutu na żądanie |
 
@@ -65,4 +69,4 @@ Umiejętność to coś, co V potrafi z punktu widzenia użytkownika. Moduł to j
 - Klikania po ekranie za użytkownika. Zawodne i trudne do zabezpieczenia.
 - Obsługi wielu użytkowników.
 - Własnego systemu smart home. Od tego jest Home Assistant.
-- Telefonu. Ustalone: na razie pomijamy.
+- Połączenia z telefonem. Ustalone: na później.

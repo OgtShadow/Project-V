@@ -190,7 +190,7 @@ public sealed class AllTools(ModuleRegistry local, NodeRegistry nodes, RoutineSt
         tool == CardHold.Tool ? HoldAsync(arguments.GetValueOrDefault("mode")?.ToString(), arguments.GetValueOrDefault("until")?.ToString()?.Trim(), cancellationToken)
         : tool == RoutineStore.StartTool ? Task.FromResult(Enqueue(arguments.GetValueOrDefault("name")?.ToString() ?? ""))
         : tool == RoutineStore.KeepTool ? Task.FromResult(Keep(arguments))
-        : tool == CardHold.LoadTool ? Task.FromResult(EndHold())
+        : tool == CardHold.LoadTool ? Task.FromResult(arguments.Count == 0 ? EndHold() : LendCard())
         : tool is RoutineStore.Tool or RoutineStore.ShowTool ? Task.FromResult(Show(arguments.GetValueOrDefault("name")?.ToString() ?? "", arguments.GetValueOrDefault("with")?.ToString(), RoutineStore.SkipOf(arguments)))
         : local.Find(tool) is null ? nodes.CallAsync(tool, arguments, cancellationToken) : local.CallAsync(tool, arguments, cancellationToken);
 
@@ -249,10 +249,17 @@ public sealed class AllTools(ModuleRegistry local, NodeRegistry nodes, RoutineSt
         return new() { Content = [new TextContentBlock { Text = added ? "Rutyna czeka w kolejce." : $"nie ma rutyny „{name}” albo kolejka jest pełna" }], IsError = !added };
     }
 
+    /// <summary>The way back from <see cref="CardHold.Tool"/>.</summary>
     private CallToolResult EndHold()
     {
         card.End();
         return new() { Content = [new TextContentBlock { Text = "V może znów używać karty." }] };
+    }
+
+    private CallToolResult LendCard()
+    {
+        card.Lend();
+        return new() { Content = [new TextContentBlock { Text = "Mniejszy model odpowie i zwolni kartę." }] };
     }
 
     /// <returns>Running is null when nobody knows. Then the problem says why.</returns>

@@ -68,7 +68,7 @@ Nie używamy [serwera MCP Home Assistant](https://www.home-assistant.io/integrat
 **Token** należy do osobnego konta Home Assistant bez uprawnień administratora. Takie konto odczytuje pokoje i etykiety, co sprawdzono na symulowanym domu. Token leży razem z adresem w folderze danych modułu, poza repozytorium. Model go nie widzi.
 
 - W symulacji adres i token zapisuje skrypt stawiający dom.
-- Przy prawdziwym domu użytkownik wpisuje je w skrypcie, który pyta o nie w PowerShellu i zapisuje w danych modułu. Okna ustawień modułu jeszcze nie ma.
+- Gdy dom działa pod innym adresem, użytkownik wpisuje je w skrypcie, który pyta o nie w PowerShellu i zapisuje w danych modułu. Okna ustawień modułu jeszcze nie ma.
 - Tokenu nie podaje się w czacie, bo zostałby w historii rozmowy. Gdy go brakuje, V podaje nazwę skryptu i nie prosi o wklejenie.
 
 ## Uprawnienia
@@ -98,11 +98,11 @@ Miejsce działania: `core`, w kontenerze. Foldery: tylko własny. Sieć: tylko a
 
 ## Zmiany w rdzeniu przed modułem
 
-- **Pole `network`:** wpis `"setting:address"` zamiast adresu, bo adres prawdziwego domu nie może trafić do publicznego repozytorium (zadanie 5.2a).
+- **Pole `network`:** wpis `"setting:address"` zamiast adresu, bo dom da się przenieść, a adres w sieci użytkownika nie może trafić do publicznego repozytorium (zadanie 5.2a).
 - **Dopasowanie polskich nazw:** upraszczanie tekstu i ostrożne dopasowanie z modułu `apps` przechodzą do `ModuleSdk`, a `home` z nich korzysta (zadanie 5.2b). Luźne szukanie zostaje w `memory`, bo mogłoby trafić w złe urządzenie.
 
 ## Później
 
-- **Alarm o wodzie.** W trakcie gry i filmu V wstrzymuje powiadomienia, więc alarm czekałby do końca meczu. Potrzebny jest osobny rodzaj powiadomienia, który przebija ciszę, a to zmiana w rdzeniu i w oknie. Trzeba to rozstrzygnąć przed prawdziwym czujnikiem.
+- **Alarm o wodzie.** W trakcie gry i filmu V wstrzymuje powiadomienia, więc alarm czekałby do końca meczu. Potrzebny jest osobny rodzaj powiadomienia, który przebija ciszę, a to zmiana w rdzeniu i w oknie. Przy symulacji to nie przeszkadza.
 - **„Zgaś światło za 10 minut”.** Przypomnienia niczego nie wykonują, a zadania o stałej porze uruchamiają tylko rutyny.
-- **Automatyzacje,** które mają działać przy wyłączonym komputerze, należą do Home Assistant na osobnym urządzeniu.
+- **Automatyzacje,** które mają działać przy wyłączonym komputerze, wymagają przeniesienia Home Assistant na inne urządzenie (zadanie 5.7).

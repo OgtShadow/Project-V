@@ -354,7 +354,7 @@ public sealed partial class ChatService : IDisposable
             _messages.Add(MessageKind.V, reply.Text!);
         }
 
-        if (exchange.ReleasesCard)
+        if (_hold.TakeBack() || exchange.ReleasesCard)
             await _card.ReleaseAsync(_stopping);
         else if (_hold.Mode == CardMode.Full && _messages.Remembered().Tokens > _settings.Context * SummarizeAbove)
             _tidying = Task.Run(SummarizeQuietlyAsync, CancellationToken.None);
@@ -461,9 +461,9 @@ public sealed partial class ChatService : IDisposable
         {
             if (_phrases.Find(message, guess: true) is { } simple)
                 return (await RunPhraseAsync(exchange, message, simple, orModel: false))!;
-            if ((await RunToolAsync(exchange, CardHold.LoadTool, new Dictionary<string, object?> { ["until"] = until }, alwaysAsk: true)).State != ActionState.Done)
+            if ((await RunToolAsync(exchange, CardHold.LoadTool, new Dictionary<string, object?> { ["size"] = $"ok. {_settings.Lean.Size} GB", ["until"] = until }, alwaysAsk: true)).State != ActionState.Done)
             {
-                var stays = $"Karta zostaje wolna {until}, więc odpowiem na to później. Wcześniej kończy to „koniec grania”.";
+                var stays = $"Karta zostaje wolna {until}, więc odpowiem na to później. „Tryb oszczędny” zostawia mniejszy model na karcie, a „koniec grania” wraca do pełnego.";
                 _messages.Add(MessageKind.V, stays);
                 return stays;
             }
@@ -638,7 +638,7 @@ public sealed partial class ChatService : IDisposable
         if (_tools.SwitchedOff().ToList() is { Count: > 0 } off)
             parts.Add($"The user has switched off these modules in Ustawienia, so their tools are missing: {string.Join("; ", off)}. When a request needs one of them, say that it is switched off in Ustawienia.");
         if (_hold.Mode == CardMode.Lean)
-            parts.Add($"You work in the state \"oszczędny\" of the graphics card {_hold.Until}, so you see only the end of the conversation. When the user means something from before it, say so and ask for the missing part.");
+            parts.Add($"You work in the state \"oszczędny\" of the graphics card {(_hold.Lent ? "only for this message" : _hold.Until)}, so you see only the end of the conversation. When the user means something from before it, say so and ask for the missing part.");
         return parts.Count == 0 ? null : string.Join('\n', parts);
     }
 

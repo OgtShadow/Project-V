@@ -1275,8 +1275,18 @@ public sealed class ChatTests : IAsyncLifetime
         ModelSays("Wszystko gra.");
         await chat.AnswerAsync(question.ActionId, ConsentAnswer.Once, default);
         Assert.Equal("Wszystko gra.", (await chat.NextAsync(default)).Text);
-        ModelSays("Nadal.");
-        Assert.Equal("Nadal.", (await chat.SendAsync("a teraz?", default)).Text); // the hold has ended
+        Assert.Equal("lean", (string?)_requests.Last()["model"]);
+        Assert.Contains("ok. 6 GB", question.Title);
+
+        // The card is still held, so the next one asks again. A choice made in such a message stays.
+        question = (await chat.SendAsync("a teraz?", default)).Question!;
+        Assert.Equal(CardHold.LoadTool, question.Tool);
+        ModelCalls(CardHold.Tool, new() { ["mode"] = "oszczędny" });
+        ModelSays("Zostaję w trybie oszczędnym.");
+        await chat.AnswerAsync(question.ActionId, ConsentAnswer.Once, default);
+        Assert.Equal("Zostaję w trybie oszczędnym.", (await chat.NextAsync(default)).Text);
+        ModelSays("Jestem.");
+        Assert.Equal("Jestem.", (await chat.SendAsync("jesteś?", default)).Text);
     }
 
     [Fact]
