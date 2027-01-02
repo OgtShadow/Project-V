@@ -1,7 +1,7 @@
 // The consent from the quick bar, without a browser: node --test tests/web/*.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { asking, describe } from '../../src/ProjectV.Web/asking.js';
+import { asking, describe, presses } from '../../src/ProjectV.Web/asking.js';
 
 const question = (actionId, more = {}) => ({ actionId, title: 'Zamknięcie programu notatnik', button: 'Zamknij', canUndo: false, ...more });
 
@@ -67,8 +67,23 @@ test('Enter does nothing after the question expired or was answered elsewhere', 
   assert.equal(field.value, ''); // the draft waits for the next opening, or this Enter would send it
 });
 
+test('A held Enter counts once, and a press after the bar was hidden counts again', () => {
+  const enter = presses();
+  enter.open(false);
+  assert.equal(enter.press(), true);
+  assert.equal(enter.press(), false); // held
+  enter.open(false);                  // the bar was hidden before the key went up
+  assert.equal(enter.press(), true);
+  enter.open(true);                   // held since another program
+  assert.equal(enter.press(), false);
+  enter.release();
+  assert.equal(enter.press(), true);
+});
+
 test('The bar warns about what cannot be undone', () => {
   assert.equal(describe(question('a')), 'Zamknięcie programu notatnik. Tego może się nie dać cofnąć. Enter: Zamknij');
   assert.equal(describe(question('a', { title: 'Pokaz', button: null, canUndo: true })), 'Pokaz. Enter: Tak, tym razem');
   assert.match(describe(question('a', { title: 'x'.repeat(300) })), /^x{89}….* Enter: Zamknij$/);
+  const narrow = describe(question('a', { title: 'Porządki w folderze Pobrane' }), text => text.length <= 60);
+  assert.equal(narrow, 'Porządki w fol… Tego może się nie dać cofnąć. Enter: Zamknij');
 });
