@@ -4,6 +4,7 @@ using ProjectV.Core.Chat;
 using ProjectV.Core.Guard;
 using ProjectV.Core.Journal;
 using ProjectV.Core.Modules;
+using ProjectV.Core.Storage;
 
 namespace ProjectV.Core.Routines;
 
@@ -80,6 +81,48 @@ public sealed class RoutineBook(RoutineStore store, IToolCatalog tools, GrantSto
             .DistinctBy(a => (a.Tool, a.Arguments)).Take(MostSteps).Select(StepOf),
     ];
 
+    /// <summary>At least two things that the user did together on at least three of the last 14 days, and that no routine has yet.</summary>
+    public IReadOnlyList<RoutineStep>? Repeated()
+    {
+        var since = time.GetUtcNow().AddDays(-14);
+        var known = tools.List().Select(t => t.Name).ToHashSet();
+        var done = journal.Latest(2000).Where(a => a is { Source: "chat", State: ActionState.Done, Risk: > 0 } && a.Decision != ActionDecision.Routine && a.Undo != UndoState.Undone
+            && a.CreatedAt > since && known.Contains(a.Tool) && tools.Find(a.Tool) is { Preview: null }).Reverse().ToList();
+
+        // What came at most 10 minutes after the thing before was done together.
+        var together = new List<(DateOnly Day, Dictionary<string, ActionEntry> Steps)>();
+        DateTimeOffset? last = null;
+        foreach (var action in done)
+        {
+            var day = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(action.CreatedAt, time.LocalTimeZone).DateTime);
+            if (action.CreatedAt - last > TimeSpan.FromMinutes(10) || last is null || together[^1].Day != day)
+                together.Add((day, []));
+            together[^1].Steps.TryAdd(Database.Fold($"{action.Tool} {action.Arguments}"), action);
+            last = action.CreatedAt;
+        }
+
+        var routines = store.All().Select(r => r.Steps.Select(s => KeyOf(s.Tool, s.Arguments)).ToHashSet()).ToList();
+        var best = together.SelectMany((a, i) => together.Skip(i + 1).Where(b => b.Day != a.Day).Select(b => a.Steps.Keys.Intersect(b.Steps.Keys).ToHashSet()))
+            .Where(s => s.Count is >= 2 and <= MostSteps)
+            .Select(s => (Keys: s, Days: together.Where(t => s.IsSubsetOf(t.Steps.Keys)).Select(t => t.Day).Distinct().Count()))
+            .Where(s => s.Days >= 3 && !routines.Any(s.Keys.IsSubsetOf))
+            .OrderByDescending(s => s.Keys.Count).ThenByDescending(s => s.Days).FirstOrDefault();
+        return best.Keys is null ? null
+            : [.. together.Last(t => best.Keys.IsSubsetOf(t.Steps.Keys)).Steps.Where(s => best.Keys.Contains(s.Key)).Select(s => StepOf(s.Value))];
+    }
+
+    private static string KeyOf(string tool, IReadOnlyDictionary<string, JsonElement> arguments) => Database.Fold($"{tool} {JsonSerializer.Serialize(arguments, ActionGuard.Json)}");
+
+    public string FreeName()
+    {
+        for (var number = 1; ; number++)
+        {
+            var name = number == 1 ? "mój zestaw" : $"mój zestaw {number}";
+            if (store.Named(name) is null)
+                return name;
+        }
+    }
+
     private RoutineStep StepOf(ActionEntry action)
     {
         var step = new RoutineStep(action.Tool, JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(action.Arguments)!);
@@ -131,7 +174,7 @@ public sealed class RoutineBook(RoutineStore store, IToolCatalog tools, GrantSto
             return "Rutyna może mieć najwyżej jedno miejsce w klamrach.";
         foreach (var step in steps)
         {
-            if (tools.Find(step.Tool ?? "") is not { } tool || step.Tool != CardHold.Tool && AllTools.IsOfCore(step.Tool!) || step.Tool == RoutineStore.StartTool)
+            if (tools.Find(step.Tool ?? "") is not { } tool || step.Tool != CardHold.Tool && AllTools.IsOfCore(step.Tool!) || step.Tool is RoutineStore.StartTool or RoutineStore.KeepTool)
                 return $"Nie ma narzędzia „{step.Tool}”.";
             var title = TitleOf(tools, step);
             if (tool.Risk == 0)

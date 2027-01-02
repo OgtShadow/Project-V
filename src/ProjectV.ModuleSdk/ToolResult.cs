@@ -52,6 +52,15 @@ public static class ToolResult
         return result;
     }
 
+    /// <summary>For the tool named as "hints" in module.json.</summary>
+    /// <param name="text">The answer for the model, also when there is nothing to propose.</param>
+    public static CallToolResult WithHints(string text, IEnumerable<Hint> hints)
+    {
+        var result = Success(text);
+        result.Meta = new JsonObject { [Hint.MetadataKey] = JsonSerializer.SerializeToNode(hints, JsonSerializerOptions.Web) };
+        return result;
+    }
+
     /// <summary>For the tool named as "running" in module.json. An unknown program is an error.</summary>
     /// <param name="text">The same for the model.</param>
     public static CallToolResult WithRunning(string text, bool running)

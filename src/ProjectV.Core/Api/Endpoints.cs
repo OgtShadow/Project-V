@@ -3,6 +3,7 @@ using ModelContextProtocol.Protocol;
 using ProjectV.Contracts;
 using ProjectV.Core.Chat;
 using ProjectV.Core.Guard;
+using ProjectV.Core.Hints;
 using ProjectV.Core.Journal;
 using ProjectV.Core.Modules;
 using ProjectV.Core.Notices;
@@ -141,6 +142,9 @@ public static class Endpoints
 
         app.MapGet("/upcoming", async (ModuleLists lists, RoutineStore routines, CancellationToken cancellationToken) => (await lists.UpcomingAsync(cancellationToken))
             .Concat(routines.All().Where(r => r.Next is not null).Select(r => new Upcoming($"Rutyna „{r.Name}”", r.Next!.Value))).OrderBy(u => u.At).Take(20));
+
+        app.MapGet("/hints", (HintClock hints) => new { hints.On });
+        app.MapPut("/hints", (ModuleState state, HintClock hints) => new { On = hints.On = state.On });
 
         // Newest first.
         app.MapGet("/facts", async (ModuleLists lists, CancellationToken cancellationToken) => (await lists.AllFactsAsync(cancellationToken))

@@ -6,6 +6,7 @@
   "command": "ProjectV.Modules.Sample",
   "timeoutSeconds": 2,
   "upcoming": "sample_read",
+  "hints": "sample_hints",
   "running": "sample_running",
   "facts": { "list": "sample_facts", "delete": "sample_forget" },
   "tools": {
@@ -16,6 +17,7 @@
     "sample_notice": { "risk": 0 },
     "sample_data": { "risk": 0 },
     "sample_read": { "risk": 0 },
+    "sample_hints": { "risk": 0 },
     "sample_running": { "risk": 0 },
     "sample_facts": { "risk": 0 },
     "sample_remember": { "risk": 1 },

@@ -194,6 +194,15 @@ Zbudowane w zadaniu 3.5. „Zwolnij kartę” usuwa model z pamięci karty raz, 
 - **Gry.** Moduł `apps` porównuje tylko nazwy działających procesów z nazwą z menu Start. Nie zagląda do pamięci gry. **Otwarte:** League of Legends między meczami ma tylko klienta o innej nazwie, więc rezerwacja może się wtedy skończyć. Sprawdzi to próba na komputerze.
 - `card_release` to narzędzie rdzenia, a nie modułu, bo żaden moduł nie decyduje o modelu. Może być krokiem rutyny.
 
+### Podpowiedzi
+
+Zbudowane w zadaniu 3.8. Układa je kod, a nie model.
+
+- Rdzeń szuka co 20 minut, a pierwszy raz 20 minut po starcie. Pyta moduły z polem `hints` i sam szuka w dzienniku powtarzanych czynności.
+- **Najwyżej jedna naraz i jedna dziennie.** Następnej nie ma, dopóki poprzednia czeka. Zamknięty temat milczy przez tydzień, także po użyciu przycisku. Nad grą i filmem podpowiedź czeka tak jak inne powiadomienia.
+- **Powtarzane czynności.** Gdy te same co najmniej dwie rzeczy padły razem (z przerwą do 10 minut) w trzech różnych dniach z ostatnich 14, V proponuje z nich rutynę. Liczą się tylko polecenia użytkownika, a nie kroki rutyn. Przycisk zapisuje ją pod nazwą „mój zestaw”, a nazwę zmienia się w dziale „Rutyny”.
+- **Wyłączenie:** Ustawienia, „Podpowiedzi”. Moduł wyłączony też niczego nie podpowiada.
+
 ### Wyłączanie modułów
 
 Zbudowane w zadaniu 3.4. Moduł wyłączony w Ustawieniach znika z narzędzi modelu i z gotowych zdań, a rdzeń odrzuca każde wywołanie jego narzędzia, także z rutyny i z `uses` innego modułu. Wybór jest w tabeli `setting` i przetrwa restart.
@@ -308,6 +317,7 @@ tests/bruno/modules/<nazwa>/    zapytania do narzędzi modułu
 - `foreign` (opcjonalne, przy narzędziu) mówi, że wynik zawiera tekst napisany przez kogoś innego, np. treść dokumentu, strony lub wiadomości. Nie dotyczy to nazw plików, pogody ani stanu komputera.
 - `uses` (opcjonalne) wymienia narzędzia innych modułów, których moduł może potrzebować. Jego narzędzie zwraca wtedy błąd `ToolResult.NeedsFirst` z nazwą i argumentami tamtego, a rdzeń je uruchamia i raz powtarza wywołanie. Działa to także bez modelu. Oba działania są w dzienniku i w jednej grupie cofania. Rdzeń nie uruchomi narzędzia spoza `uses` ani takiego, które wymaga zgody (poziom 2), a bez tamtego modułu zostaje zwykły błąd.
 - `upcoming` (etap 2, opcjonalne) wskazuje narzędzie poziomu 0 bez parametrów, które razem z tekstem zwraca listę „co i kiedy” (`ToolResult.WithUpcoming`). Dział „Dzisiaj” pokazuje ją jako „Nadchodzi”. Rdzeń nie wie więc nic o przypomnieniach, a kalendarz w przyszłości dołączy tak samo.
+- `hints` (opcjonalne, zadanie 3.8) wskazuje narzędzie poziomu 0 bez parametrów, które razem z tekstem zwraca listę podpowiedzi (`ToolResult.WithHints`): temat, tytuł, treść i najwyżej jeden przycisk z narzędziem tego modułu. Moduł tylko zgłasza, a o tym, czy i kiedy coś pokazać, decyduje rdzeń.
 - `running` (opcjonalne, zadanie 3.5) wskazuje narzędzie poziomu 0 z parametrem `name`, które mówi, czy program działa (`ToolResult.WithRunning`). Nieznany program jest błędem.
 - `labels` (opcjonalne, przy narzędziu, zadanie 3.5) to polskie nazwy argumentów, których nie pokazuje `title`, np. `"in_minutes": "za minut"`. Widać je w pytaniu o zgodę i w krokach rutyny.
 - `facts` (opcjonalne, zadanie 3.2) ma moduł, który przechowuje to, co V ma pamiętać o użytkowniku. Wskazuje dwa narzędzia: `list` (poziom 0, bez parametrów, zwraca `ToolResult.WithFacts`) i `delete` (poziom 1 z cofaniem, parametr `id`).
@@ -593,6 +603,7 @@ Jedna kolekcja leży w `tests/bruno/`. Otwiera się ją w aplikacji Bruno, a te 
 | `GET /chat/storage`, `PUT /chat/storage` (etap 2) | miejsce zajęte przez rozmowę i limit w bajtach, od 50 MB do 100 GB |
 | `GET /card`, `POST /card/release` (etap 2) | czy model zajmuje kartę graficzną i jej zwolnienie; `held` mówi, do kiedy karta ma być wolna (etap 3) |
 | `DELETE /card/hold` (etap 3) | kończy rezerwację karty |
+| `GET /hints` i `PUT /hints` (etap 3) | czy V sam coś proponuje |
 | `GET /notices` (etap 2) | powiadomienia, których użytkownik jeszcze nie zamknął |
 | `POST /notices/{id}/seen` (etap 2) | oznacza powiadomienie jako zamknięte |
 

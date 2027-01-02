@@ -51,17 +51,21 @@ receive({
     card.addEventListener('click', event => event.target.closest('.button') || send('window'));
     show(card);
   },
-  notice({ notice: { id, title, text, at, actions } }) {
+  notice({ notice: { id, module, title, text, at, actions, until } }) {
     leaveAfter(); // stays until the user closes it
     const close = action => () => send('notice', { id, action });
+    // V proposes something, so what it proposes is the main button.
+    const offer = module === 'routine' || module.startsWith('hint:');
+    const buttons = kind => actions.map((action, index) => element('button', { class: kind, onclick: close(index) }, action.label));
     const late = Date.now() - Date.parse(at) > 2 * 60 * 1000;
     show(
       opening(element('span', { class: 'answer' },
         element('strong', {}, title), '\n', text,
         late && element('span', { class: 'muted' }, `\nCzekało od ${new Date(at).toLocaleString('pl', { dateStyle: 'medium', timeStyle: 'short' })}`))),
       element('div', { class: 'buttons' },
-        element('button', { class: 'button button-main', onclick: close(null) }, 'Zrobione'),
-        ...actions.map((action, index) => element('button', { class: 'button', onclick: close(index) }, action.label))));
+        ...(offer ? buttons('button button-main') : []),
+        element('button', { class: offer ? 'button' : 'button button-main', onclick: close(null) }, offer ? 'Nie teraz' : until ? 'Dobrze' : 'Zrobione'),
+        ...(offer ? [] : buttons('button'))));
   },
   hidden() {
     open = false;

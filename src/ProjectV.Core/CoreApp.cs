@@ -5,6 +5,7 @@ using ProjectV.Contracts;
 using ProjectV.Core.Api;
 using ProjectV.Core.Chat;
 using ProjectV.Core.Guard;
+using ProjectV.Core.Hints;
 using ProjectV.Core.Journal;
 using ProjectV.Core.Modules;
 using ProjectV.Core.Notices;
@@ -97,6 +98,8 @@ public static class CoreApp
             .AddSingleton<GraphicsCard>()
             .AddSingleton<ChatService>()
             .AddSingleton<NoticeStore>()
+            .AddSingleton<HintClock>()
+            .AddHostedService(s => s.GetRequiredService<HintClock>())
             .AddSingleton<RoutineClock>()
             .AddHostedService(s => s.GetRequiredService<RoutineClock>())
             .AddHostedService<NoticeDelivery>();

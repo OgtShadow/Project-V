@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Text.Json;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using ProjectV.Contracts;
@@ -49,6 +50,9 @@ public static class SampleTools
 
     [McpServerTool(Name = "sample_read"), Description("Returns the stored value.")]
     public static CallToolResult Show() => ToolResult.WithUpcoming(Read(), Read() is "" ? [] : [new Upcoming(Read(), DateTimeOffset.UnixEpoch)]);
+
+    [McpServerTool(Name = "sample_hints"), Description("Proposes something when the stored value starts with \"hint\".")]
+    public static CallToolResult Hints() => ToolResult.WithHints("", Read().StartsWith("hint") ? [new Hint(Read(), Read(), "", new("Ustaw", "sample_set", JsonSerializer.SerializeToElement(new { value = "zrobione" })))] : []);
 
     [McpServerTool(Name = "sample_running"), Description("Tells if a program runs. Here it does when its name is the stored value.")]
     public static CallToolResult Running(string name) =>

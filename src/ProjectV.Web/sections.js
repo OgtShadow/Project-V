@@ -115,6 +115,7 @@ function loadSettings() {
   loadFacts();
   loadComputer();
   ask('storage').then(showStorage);
+  ask('hints').then(showHints);
   showView();
   ask('startup').then(showStartup);
   loadModules();
@@ -170,6 +171,14 @@ function showStorage(storage) {
       button('−', 'lower', change(lower), { 'aria-label': 'Zmniejsz limit', disabled: !lower }),
       element('span', { role: 'status' }, size(storage.limit)),
       button('+', 'higher', change(higher), { 'aria-label': 'Zwiększ limit', disabled: !higher }))));
+}
+
+function showHints(hints) {
+  if (!hints) return;
+  redraw(at('hints'), row('V sam coś proponuje', hints.on
+    ? 'Najwyżej raz dziennie, np. gdy kończy się miejsce na dysku. Zamknięty temat milczy przez tydzień.'
+    : 'V odzywa się tylko wtedy, gdy o coś prosisz albo ma Ci coś przypomnieć.',
+    button(hints.on ? 'Wyłącz' : 'Włącz', 'hints', async () => showHints(await ask('setHints', { on: !hints.on })))));
 }
 
 function showView() {

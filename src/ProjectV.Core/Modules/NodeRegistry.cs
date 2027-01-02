@@ -169,6 +169,7 @@ public sealed class AllTools(ModuleRegistry local, NodeRegistry nodes, RoutineSt
         RoutineStore.Tool => RoutineStore.Manifest,
         RoutineStore.ShowTool => RoutineStore.ShowManifest,
         RoutineStore.StartTool => RoutineStore.StartManifest,
+        RoutineStore.KeepTool => RoutineStore.KeepManifest,
         CardHold.Tool => CardHold.Manifest,
         CardHold.LoadTool => CardHold.LoadManifest,
         _ => local.Find(tool) ?? nodes.Find(tool),
@@ -188,6 +189,7 @@ public sealed class AllTools(ModuleRegistry local, NodeRegistry nodes, RoutineSt
     public Task<CallToolResult> CallAsync(string tool, IReadOnlyDictionary<string, object?> arguments, CancellationToken cancellationToken = default) =>
         tool == CardHold.Tool ? HoldAsync(arguments.GetValueOrDefault("until")?.ToString()?.Trim(), cancellationToken)
         : tool == RoutineStore.StartTool ? Task.FromResult(Enqueue(arguments.GetValueOrDefault("name")?.ToString() ?? ""))
+        : tool == RoutineStore.KeepTool ? Task.FromResult(Keep(arguments))
         : tool == CardHold.LoadTool ? Task.FromResult(EndHold())
         : tool is RoutineStore.Tool or RoutineStore.ShowTool ? Task.FromResult(Show(arguments.GetValueOrDefault("name")?.ToString() ?? "", arguments.GetValueOrDefault("with")?.ToString(), RoutineStore.SkipOf(arguments)))
         : local.Find(tool) is null ? nodes.CallAsync(tool, arguments, cancellationToken) : local.CallAsync(tool, arguments, cancellationToken);
@@ -210,6 +212,16 @@ public sealed class AllTools(ModuleRegistry local, NodeRegistry nodes, RoutineSt
         {
             Content = [new TextContentBlock { Text = text }], Meta = new() { [ToolManifest.UndoMetadataKey] = new System.Text.Json.Nodes.JsonObject() },
         };
+    }
+
+    private CallToolResult Keep(IReadOnlyDictionary<string, object?> arguments)
+    {
+        var name = arguments.GetValueOrDefault("name")?.ToString() ?? "";
+        var steps = JsonSerializer.Deserialize<List<RoutineStep>>(JsonSerializer.Serialize(arguments.GetValueOrDefault("steps")), JsonSerializerOptions.Web) ?? [];
+        var free = name.Length > 0 && steps.Count > 0 && routines.Named(name) is null;
+        if (free)
+            routines.Save(new(Guid.CreateVersion7().ToString(), name, [], steps));
+        return new() { Content = [new TextContentBlock { Text = free ? $"Rutyna „{name}” jest zapisana." : $"jest już rutyna „{name}”" }], IsError = !free };
     }
 
     private CallToolResult Enqueue(string name)

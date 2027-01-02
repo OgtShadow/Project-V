@@ -13,6 +13,8 @@ using ProjectV.Contracts;
 using ProjectV.Core;
 using ProjectV.Core.Chat;
 using ProjectV.Core.Guard;
+using ProjectV.Core.Hints;
+using ProjectV.Core.Storage;
 using ProjectV.Core.Journal;
 using ProjectV.Core.Routines;
 using ProjectV.Core.Notices;
@@ -386,6 +388,73 @@ public sealed class ChatTests : IAsyncLifetime
 
         Assert.Equal(AssistantStatus.NoCore, view.Status);
         Assert.Contains("Nie mam połączenia z rdzeniem", view.Lines[^1].Text);
+    }
+
+    [Fact]
+    public async Task Hint_comes_once_a_day_and_its_topic_is_then_silent()
+    {
+        using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
+        using var http = new HttpClient { BaseAddress = new Uri(_core.Urls.First()) };
+        http.DefaultRequestHeaders.Authorization = new("Bearer", Token);
+        var (clock, store, database) = (_core.Services.GetRequiredService<HintClock>(), _core.Services.GetRequiredService<NoticeStore>(), _core.Services.GetRequiredService<Database>());
+        Task SetAsync(string value) => chat.RunToolAsync("sample_set", JsonSerializer.SerializeToElement(new { value }), default);
+        // As if everything so far was so many days earlier.
+        void DaysPass(int days) => database.Execute("UPDATE notice SET at = $at, seen_at = $at WHERE seen_at IS NOT NULL", ("$at", DateTimeOffset.UtcNow.AddDays(-days).ToString("O")));
+
+        await SetAsync("hint a");
+        Assert.True((await http.PutAsJsonAsync("/hints", new { on = false })).IsSuccessStatusCode);
+        await clock.LookAsync(default);
+        Assert.Empty(store.Unseen());
+        await http.PutAsJsonAsync("/hints", new { on = true });
+        await clock.LookAsync(default);
+        await SetAsync("hint b");
+        await clock.LookAsync(default); // one waits already
+        var hint = Assert.Single(store.Unseen());
+        Assert.Equal(("hint a", "sample_set"), (hint.Title, hint.Actions.Single().Tool));
+
+        store.MarkSeen(hint.Id);
+        await clock.LookAsync(default); // one was today
+        Assert.Empty(store.Unseen());
+        DaysPass(2);
+        await SetAsync("hint a");
+        await clock.LookAsync(default); // silent
+        Assert.Empty(store.Unseen());
+        DaysPass(8);
+        await clock.LookAsync(default);
+        Assert.Equal("hint a", Assert.Single(store.Unseen()).Title);
+    }
+
+    [Fact]
+    public async Task Repeated_commands_become_a_routine_with_one_click()
+    {
+        using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
+        var (clock, store, journal, database) = (_core.Services.GetRequiredService<HintClock>(), _core.Services.GetRequiredService<NoticeStore>(),
+            _core.Services.GetRequiredService<ActionJournal>(), _core.Services.GetRequiredService<Database>());
+        void Did(int daysAgo, string tool, object arguments)
+        {
+            var id = journal.Add(Guid.NewGuid().ToString(), "chat", tool, JsonSerializer.Serialize(arguments), 1).Id;
+            journal.Finish(id, ActionState.Done, "ok", ActionDecision.NotNeeded);
+            database.Execute("UPDATE action SET created_at = $at WHERE id = $id", ("$id", id), ("$at", DateTimeOffset.UtcNow.AddDays(-daysAgo).ToString("O")));
+        }
+
+        foreach (var day in new[] { 5, 3 })
+        {
+            Did(day, "sample_set", new { value = "kawa" });
+            Did(day, "sample_set", new { value = $"inne {day}" });
+            Did(day, "sample_remember", new { text = "x" });
+        }
+        await clock.LookAsync(default);
+        Assert.Empty(store.Unseen()); // only two days
+        Did(1, "sample_remember", new { text = "x" });
+        Did(1, "sample_set", new { value = "kawa" });
+        await clock.LookAsync(default);
+        var hint = Assert.Single(store.Unseen());
+        Assert.Contains("„mój zestaw”", hint.Text);
+
+        Assert.Null(await chat.RunToolAsync(hint.Actions[0].Tool, hint.Actions[0].Arguments, default));
+        var routine = _core.Services.GetRequiredService<RoutineStore>().Named("mój zestaw")!;
+        Assert.Equal(["sample_remember", "sample_set"], routine.Steps.Select(s => s.Tool));
+        Assert.Null(_core.Services.GetRequiredService<RoutineBook>().Repeated()); // it is a routine now
     }
 
     [Fact]

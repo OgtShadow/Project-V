@@ -18,6 +18,11 @@ public sealed partial class RoutineStore(Database database)
     /// <summary>The button of a notice about a routine that is late. It puts the routine in the queue, so consents work as always.</summary>
     public const string StartTool = "routine_start";
 
+    /// <summary>The button of a hint. The steps are the ones that the hint has shown.</summary>
+    public const string KeepTool = "routine_keep";
+
+    public static readonly ToolManifest KeepManifest = new(1, Title: "Zapisanie rutyny „{name}”");
+
     public static readonly ToolManifest StartManifest = new(1, Title: "Uruchomienie rutyny „{name}”");
 
     /// <summary>With the steps in the scope a standing grant ends as soon as anything in them changes.</summary>

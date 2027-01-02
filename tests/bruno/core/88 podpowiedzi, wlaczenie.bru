@@ -1,0 +1,20 @@
+meta {
+  name: podpowiedzi, wlaczenie
+  type: http
+  seq: 88
+}
+
+put {
+  url: {{coreUrl}}/hints
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "on": true }
+}
+
+assert {
+  res.status: eq 200
+  res.body.on: eq true
+}

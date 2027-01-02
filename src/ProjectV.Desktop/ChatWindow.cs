@@ -114,6 +114,8 @@ internal sealed class ChatWindow : WebWindow
         "revoke" => await _assistant.AskAsync(HttpMethod.Delete, $"/grants/{details.GetProperty("id").GetString()}"),
         "facts" => await _assistant.AskAsync(HttpMethod.Get, "/facts"),
         "forget" => await _assistant.AskAsync(HttpMethod.Delete, $"/facts/{details.GetProperty("module").GetString()}/{details.GetProperty("id").GetInt32()}"),
+        "hints" => await _assistant.AskAsync(HttpMethod.Get, "/hints"),
+        "setHints" => await _assistant.AskAsync(HttpMethod.Put, "/hints", new { on = details.GetProperty("on").GetBoolean() }),
         "modules" => await _assistant.AskAsync(HttpMethod.Get, "/modules"),
         "switchModule" => await _assistant.AskAsync(HttpMethod.Put, $"/modules/{details.GetProperty("name").GetString()}", new { on = details.GetProperty("on").GetBoolean() }),
         "routines" => await _assistant.AskAsync(HttpMethod.Get, "/routines"),

@@ -20,6 +20,14 @@ public sealed class ModuleLists(ModuleRegistry local, NodeRegistry nodes, IToolS
         return lists.SelectMany(l => l).OrderBy(u => u.At);
     }
 
+    /// <returns>Only from the modules that are switched on, with the name of the module.</returns>
+    public async Task<IEnumerable<(string Module, Hint Hint)>> HintsAsync(CancellationToken cancellationToken)
+    {
+        var lists = await Task.WhenAll(Modules.Where(m => m.Hints is not null && modules.IsOn(m.Name))
+            .Select(async m => (await ReadAsync<Hint>(m.Hints!, Hint.MetadataKey, cancellationToken)).Select(h => (m.Name, h))));
+        return lists.SelectMany(l => l);
+    }
+
     /// <summary>For the conversation, so without the modules that are switched off.</summary>
     public Task<ModuleFacts[]> FactsAsync(CancellationToken cancellationToken) => FactsAsync(m => modules.IsOn(m.Name), cancellationToken);
 

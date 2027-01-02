@@ -90,6 +90,8 @@ public sealed partial record ModuleManifest
     public IReadOnlyList<string> Folders { get; init; } = [];
     /// <summary>Tool of this module that only reads, works without arguments and returns with its text a list of <see cref="Upcoming"/>.</summary>
     public string? Upcoming { get; init; }
+    /// <summary>Tool of this module that only reads, works without arguments and returns with its text a list of <see cref="Hint"/>.</summary>
+    public string? Hints { get; init; }
     /// <summary>Tool of this module that only reads, gets the "name" of a program and tells if it runs, see <see cref="RunningProgram"/>.</summary>
     public string? Running { get; init; }
     /// <summary>After a text of somebody else every change made by such a module needs a consent, because what it keeps comes back in later messages.</summary>
@@ -156,6 +158,9 @@ public sealed partial record ModuleManifest
 
         if (Upcoming is { } upcoming && (!Tools.TryGetValue(upcoming, out var tells) || tells is not { Risk: 0 }))
             yield return $"upcoming „{upcoming}” musi wskazywać narzędzie tego modułu z risk 0";
+
+        if (Hints is { } hints && (!Tools.TryGetValue(hints, out var proposes) || proposes is not { Risk: 0 }))
+            yield return $"hints „{hints}” musi wskazywać narzędzie tego modułu z risk 0";
 
         if (Running is { } running && (!Tools.TryGetValue(running, out var checks) || checks is not { Risk: 0 }))
             yield return $"running „{running}” musi wskazywać narzędzie tego modułu z risk 0";

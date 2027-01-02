@@ -176,7 +176,7 @@ Pasek i okno można schować w każdym stanie, a praca trwa dalej.
 
 **Brak rdzenia.** Taka sama karta mówi, że nie ma połączenia, a okno samo wraca, gdy rdzeń znów odpowiada. **Propozycja:** przycisk uruchamia Docker Desktop, a kontener rdzenia wstaje wtedy sam. Nie pomoże to, gdy ktoś zatrzymał sam kontener. Oba przyciski widać tylko wtedy, gdy program jest zainstalowany w zwykłym miejscu.
 
-**Podpowiedzi.** Najwyżej jedna naraz, nigdy w trakcie gry ani pełnego ekranu. „Nie teraz” ucisza ten sam temat na tydzień.
+**Podpowiedzi.** Najwyżej jedna naraz, nigdy w trakcie gry ani pełnego ekranu. „Nie teraz” ucisza ten sam temat na tydzień. Zbudowane w zadaniu 3.8: głównym przyciskiem jest to, co V proponuje, a obok stoi „Nie teraz”. Tak samo wygląda pytanie o spóźnioną rutynę. Całość wyłącza się w Ustawieniach.
 
 **Limit miejsca na czaty.** Ustalone ([0029](decyzje/0029-limit-miejsca-na-zapisy.md)): limit ustawia się w Ustawieniach, a na start ma 1 GB. Po jego osiągnięciu V sam usuwa najstarsze czaty i tylko je. Zgody, pamięć, rutyny i wszystko inne usuwa wyłącznie użytkownik. Ustawienia pokazują limit i to, ile czaty już zajmują. Dzieje się to po cichu: V nie uprzedza o zbliżaniu się do limitu i nie pyta o zgodę, także po jego zmniejszeniu. Tak starych rozmów i tak nie ma w kontekście, więc bieżąca rozmowa działa bez zmian. Usuniętych czatów nie znajdzie już tylko `/szukaj`. Szczegóły opisuje [architektura](architektura.md#przechowywanie).
 

@@ -34,5 +34,15 @@ public sealed record ModuleNotice(string Title, string Text, IReadOnlyList<Notic
 /// <summary>A button under the notice. It calls a tool of the same module, like any other action of the user.</summary>
 public sealed record NoticeAction(string Label, string Tool, JsonElement Arguments);
 
+/// <summary>Something that V may propose by itself, e.g. when there is little space on the disk. The core decides if and when it is shown.</summary>
+/// <param name="Topic">The same each time for the same matter, e.g. "disk C". After the user has closed the hint, the topic is silent for a week.</param>
+/// <param name="Title">In the language of the user.</param>
+/// <param name="Action">A button with a tool of the same module. It must not be one that needs a consent.</param>
+public sealed record Hint(string Topic, string Title, string Text, NoticeAction? Action = null)
+{
+    /// <summary>Key in the result metadata where the tool puts the list.</summary>
+    public const string MetadataKey = "projectv/hints";
+}
+
 /// <summary>Kept by the core until the user has closed it.</summary>
 public sealed record Notice(string Id, string Module, string Title, string Text, DateTimeOffset At, IReadOnlyList<NoticeAction> Actions, DateTimeOffset? Until = null);
