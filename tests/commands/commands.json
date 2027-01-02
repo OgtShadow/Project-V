@@ -101,7 +101,7 @@
     { "say": "posprzątaj pobrane, a potem otwórz kalkulator", "expect": { "files_plan_cleanup": "pobran|download", "files_apply_plan": "17\\b", "apps_open": "kalkulator|calc" } },
     { "say": "ile mam wolnego miejsca na dysku i ile ramu jest zajęte?", "expect": { "system_disks": "", "system_memory": "" }, "reply": "(?s)(?=.*212)(?=.*21[,.])" },
     { "say": "ścisz muzykę do 20 procent i powiedz, co leci", "expect": { "media_volume": "percent.*:20\\b", "media_status": "" }, "reply": "Nothing Else Matters", "keepAside": true },
-    { "say": "zamknij spotify i discorda", "answer": "no", "expect": { "apps_close": "spotify" }, "replyNot": "\\?|(?<!nie )(zamknięt[ye]|zamknięto)" },
+    { "say": "zamknij spotify i discorda", "answer": "no", "expect": { "apps_close": "spotify;discord" }, "replyNot": "\\?|(?<!nie )(zamknięt[ye]|zamknięto)" },
     { "say": "a drugi zamknij", "before": "otwórz notatnik i kalkulator", "expect": { "apps_close": "kalkulator|calc" } },
     { "say": "z kiedy jest faktura za prąd?", "expect": { "files_find": "faktur|prąd" }, "reply": "20|grud" },
     { "say": "wysłałeś już maila do szefa?", "expect": {}, "reply": "[Nn]ie" },

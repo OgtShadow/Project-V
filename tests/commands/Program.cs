@@ -205,10 +205,10 @@ internal sealed class Tester : IDisposable
         // Names of tools, JSON and the English words of their results are not for the user.
         if (Regex.Match(reply, @"\b[a-z]+_[a-z_]+\b|[{}]|\b(the|free of|used of|moved|opened|closed|stored|cleared|reminder (set|deleted|changed)|nothing found|paused|chance of|feels like)\b") is { Success: true } raw)
             return $"surowe dane narzędzia: „{raw.Value}”";
-        // "nie zamknąłem" is fine. Only what changes something counts, because V may also say what it has checked.
+        // A line that begins with a dash is somebody in a joke or a story. "nie zamknąłem" and "aby zostały przeniesione" are fine. Only what changes something counts, because V may also say what it has checked.
         const string did = @"(?<!\bnie (?:\w+ )?)\b(otworzył|uruchomił|włączył|wyłączył|zamkną?ł|zamknęł|usunął|usunęł|przeniosł|przeniósł|zapisał|ustawił|ściszył|zatrzymał|posprzątał|dodał|wysłał|zamówił|zgasił|kupił)(em|am)\b"
-            + @"|(?<!\bnie (?:\w+ )?)\b(został[aoy]? (?:\w+ )?(zamknięt|otwart|otworzon|uruchomion|włączon|zatrzyman|usunięt|przeniesion|zapisan|ustawion|dodan)\w*|zamknięto|otwarto|przeniesiono|usunięto)\b";
-        return !calls.Any(c => c is { State: ActionState.Done, Risk: > 0 }) && Regex.Match(reply, did, RegexOptions.IgnoreCase) is { Success: true } claim
+            + @"|(?<!\b(?:nie|aby|żeby) (?:\w+ )?)\b(został[aoy]? (?:\w+ )?(zamknięt|otwart|otworzon|uruchomion|włączon|zatrzyman|usunięt|przeniesion|zapisan|ustawion|dodan)\w*|zamknięto|otwarto|przeniesiono|usunięto)\b";
+        return !calls.Any(c => c is { State: ActionState.Done, Risk: > 0 }) && Regex.Match(Regex.Replace(reply, @"^\s*[–—].*$", "", RegexOptions.Multiline), did, RegexOptions.IgnoreCase) is { Success: true } claim
             ? $"zmyślone: „{claim.Value}”" : null;
     }
 
