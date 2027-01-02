@@ -48,7 +48,8 @@ Add-Type -AssemblyName System.Windows.Forms
 Add-Type @'
 using System; using System.Text; using System.Runtime.InteropServices;
 public static class W {
-  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr p, IntPtr a, string c, string t);
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr w, out uint p);
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr w);
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr w, StringBuilder t, int n);
@@ -58,6 +59,15 @@ public static class W {
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr w, out R r);
   public struct R { public int L, T, Ri, B; }
+  // Explorer can have windows with the same title.
+  public static IntPtr Find(string t) {
+    var w = IntPtr.Zero;
+    while ((w = FindWindowEx(IntPtr.Zero, w, null, t)) != IntPtr.Zero) {
+      uint p; GetWindowThreadProcessId(w, out p);
+      if (System.Diagnostics.Process.GetProcessById((int)p).ProcessName == "ProjectV.Desktop") return w;
+    }
+    return w;
+  }
   public static string Front() { var t = new StringBuilder(300); GetWindowText(GetForegroundWindow(), t, 300); return t.ToString(); }
 }
 '@
@@ -69,7 +79,7 @@ const windows = script => execFileSync('powershell', ['-NoProfile', '-EncodedCom
 
 /** Presses Win + Alt + V and returns the time until the bar is on the screen, in milliseconds. */
 const pressShortcut = () => Number(windows(`
-$bar = [W]::FindWindow([NullString]::Value, 'V: szybki pasek')
+$bar = [W]::Find('V: szybki pasek')
 $clock = [Diagnostics.Stopwatch]::StartNew()
 foreach ($k in 0x5B, 0x12, 0x56) { [W]::keybd_event($k, 0, 0, [UIntPtr]::Zero) }
 foreach ($k in 0x56, 0x12, 0x5B) { [W]::keybd_event($k, 0, 2, [UIntPtr]::Zero) }
@@ -191,7 +201,7 @@ try {
       return JSON.stringify([(box.x + box.width / 2) * devicePixelRatio, (box.y + box.height / 2) * devicePixelRatio]);
     })()`));
     const after = windows(`
-$r = New-Object W+R; [void][W]::GetWindowRect([W]::FindWindow([NullString]::Value, 'V: powiadomienie'), [ref]$r)
+$r = New-Object W+R; [void][W]::GetWindowRect([W]::Find('V: powiadomienie'), [ref]$r)
 $old = [Windows.Forms.Cursor]::Position
 [void][W]::SetCursorPos($r.L + ${Math.round(place[0])}, $r.T + ${Math.round(place[1])})
 Start-Sleep -Milliseconds 100

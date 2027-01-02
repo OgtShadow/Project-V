@@ -127,6 +127,7 @@ V działa w tle. Otwiera się szybkim paskiem, a pełne okno ma kafelki i jeden 
 | 2.7 | Żywe tło, cisza w grze i awarie | w pełnym ekranie przechodzą tylko pytania o zgodę, brak modelu i rdzenia mają własny komunikat, a okno samo wraca po odzyskaniu połączenia |
 | 2.8 | Kolejka poleceń w rdzeniu i w oknie, po 2.4 | dwa zadania zlecone z paska wykonują się po kolei, a kolejkę da się zmienić, wstrzymać i wznowić, także po restarcie |
 | 2.9 | Wygoda pisania, po 2.3 | szkic, historia i podpowiadanie końcówki działają w pasku i w czacie bez modelu |
+| 2.16 | Przesuwanie paska za logo, zlecone 2027-01-02 | pasek daje się przeciągnąć po ekranie, wraca w to samo miejsce po ponownym uruchomieniu, nie wychodzi poza ekran, a kliknięcie logo nadal otwiera okno. Gałąź `core/bar-move` |
 
 **Stan na 2027-01-02:** zadania 2.1–2.15 i poprawki po etapie 1 są na `main`, scalone za zgodą użytkownika, a V na docelowym komputerze jest zaktualizowany. Do zamknięcia etapu brakuje obejrzenia paska, okna i powiadomień przez użytkownika oraz potwierdzenia wyborów podjętych bez niego.
 

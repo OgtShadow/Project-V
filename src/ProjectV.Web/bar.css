@@ -10,8 +10,9 @@ body { --fade: calc(var(--space-3) * 7); --margin: var(--space-5); --height: cal
   gap: var(--space-1);
   margin: 0;
   padding: 0 var(--fade) 0 0;
-  transition: width var(--motion-fast) ease-out;
+  transition: width var(--motion-fast) ease-out, left var(--motion-fast) ease-out;
 }
+#bar.moving { transition: none; }
 
 /* Two layers. Under the bar there is a violet glow that reaches a little further, so the fade is violet and not grey over a white program. */
 #bar::before, #bar::after {
@@ -43,6 +44,7 @@ body { --fade: calc(var(--space-3) * 7); --margin: var(--space-5); --height: cal
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;
+  touch-action: none; /* a finger moves the bar too */
 }
 #logo:hover { background: var(--color-hover); }
 
