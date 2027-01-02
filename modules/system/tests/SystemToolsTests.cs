@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
 using ModelContextProtocol.Protocol;
 using ProjectV.Contracts;
@@ -67,6 +68,14 @@ public class SystemToolsTests
 
         Assert.Equal("C:\\ free 100.5 of 500 GB\nD:\\ free 0 of 1 GB", Text(tools.Disks()));
         Assert.Equal("RAM used 20 of 64 GB", Text(tools.Memory()));
+    }
+
+    [Fact]
+    public void Almost_full_disk_gives_a_hint()
+    {
+        var disks = Make(new FakeComputer(null, new Disk(@"C:\", 12 * Gb + Gb / 2, 930 * Gb), new Disk(@"D:\", 40 * Gb, 2000 * Gb), new Disk(@"E:\", 20 * Gb, 120 * Gb))).Tools.Disks();
+        var hint = Assert.Single(disks.Meta![Hint.MetadataKey].Deserialize<List<Hint>>(JsonSerializerOptions.Web)!);
+        Assert.Equal("Na dysku C: zostało 12,5 GB z 930 GB.", hint.Text);
     }
 
     [Fact]

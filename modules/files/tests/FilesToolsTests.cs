@@ -13,6 +13,14 @@ public sealed class FilesToolsTests : IDisposable
     private readonly string _folder = Directory.CreateTempSubdirectory("projectv-files-").FullName;
     private readonly string _downloads, _oneDrive;
     private FilesTools _tools = null!;
+    private readonly Shown _explorer = new();
+
+    private sealed class Shown : Explorer
+    {
+        public List<string> Folders { get; } = [];
+        public override void Show(string folder) => Folders.Add(folder);
+    }
+
 
     public FilesToolsTests()
     {
@@ -33,7 +41,7 @@ public sealed class FilesToolsTests : IDisposable
     {
         var folders = new Folders(new Dictionary<string, string?> { [Folders.Downloads] = _downloads, [Folders.OneDrive] = _oneDrive });
         var plans = new PlanStore(new ModuleData(Path.Combine(_folder, "data")));
-        _tools = new(folders, plans, new Mover(plans, folders));
+        _tools = new(folders, plans, new Mover(plans, folders), _explorer);
     }
 
     private static void Put(string folder, params string[] names)
@@ -59,6 +67,33 @@ public sealed class FilesToolsTests : IDisposable
         using var command = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c mklink /J \"{path}\" \"{target}\"") { CreateNoWindow = true, RedirectStandardOutput = true })!;
         command.WaitForExit();
         Assert.NotNull(new DirectoryInfo(path).LinkTarget);
+    }
+
+    [Fact]
+    public void Old_installers_are_proposed_only_when_they_take_much_space()
+    {
+        IReadOnlyList<Hint> Hints() => _tools.OldInstallers().Meta![Hint.MetadataKey].Deserialize<List<Hint>>(JsonSerializerOptions.Web)!;
+        Put(_downloads, "gra.exe", "raport.pdf", "stare/inny.msi");
+        Put(_downloads, "nowy.exe");
+        File.SetLastWriteTime(Path.Combine(_downloads, "nowy.exe"), DateTime.Now.AddDays(-1));
+        Assert.Empty(Hints());
+        Assert.Contains("1 installers", Text(_tools.OldInstallers()));
+
+        using (var file = File.OpenWrite(Path.Combine(_downloads, "gra.exe")))
+            file.SetLength((1L << 30) + 1);
+        File.SetLastWriteTime(Path.Combine(_downloads, "gra.exe"), Old);
+        var hint = Assert.Single(Hints());
+        Assert.Equal("Instalatory w Pobranych starsze niż 30 dni (1) zajmują 1,0 GB. Największe: gra.exe. Niczego nie usuwam bez Ciebie.", hint.Text);
+        Assert.Equal("files_open_folder", hint.Action!.Tool);
+    }
+
+    [Fact]
+    public void Only_allowed_folders_are_opened()
+    {
+        Assert.NotEqual(true, _tools.OpenFolder("pobrane").IsError);
+        Assert.True(_tools.OpenFolder("../").IsError);
+        Assert.True(_tools.OpenFolder("C:/Windows").IsError);
+        Assert.Equal([_downloads], _explorer.Folders);
     }
 
     /// <summary>Everything in both folders with its content, to compare before and after.</summary>

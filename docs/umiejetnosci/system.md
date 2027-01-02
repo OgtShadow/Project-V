@@ -24,6 +24,10 @@ Wielkości są w takich samych jednostkach jak w Windowsie. Dyski wymienne i sie
 
 `system_load` mierzy procesor przez sekundę i podaje pięć programów, które najbardziej obciążają procesor, oraz pięć, które zajmują najwięcej pamięci. Programów należących do systemu nie widać bez uprawnień administratora.
 
+## Podpowiedź (zadanie 3.8)
+
+`system_disks` zgłasza podpowiedź, gdy na dysku zostało mniej niż 10% miejsca i jednocześnie mniej niż 30 GB (**Propozycja** progów).
+
 ## Wyłączanie
 
 - **Minuta na rozmyślenie się.** Po zgodzie zawsze zostaje co najmniej 60 sekund. Na minutę przed końcem V pokazuje powiadomienie z przyciskiem „Nie wyłączaj”, także nad grą. Działa też „cofnij” i „nie wyłączaj komputera”.

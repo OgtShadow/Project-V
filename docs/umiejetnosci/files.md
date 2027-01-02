@@ -12,6 +12,8 @@ Szukanie i porządkowanie plików w folderach Pobrane i OneDrive ([0028](../decy
 |---|---|---|---|
 | `files_find` | `name`, opcjonalnie `folder`, `kind`, `days` | 0 | nie dotyczy |
 | `files_list` | `folder` | 0 | nie dotyczy |
+| `files_old_installers` | brak | 0 | nie dotyczy |
+| `files_open_folder` | `folder` | 1 | nie, okno zamyka użytkownik |
 | `files_plan_cleanup` | `folder`, `by`: `kind` albo `month` | 0 | nie dotyczy, tylko zapisuje plan |
 | `files_plan_move` | `folder`, `to` oraz `name` lub `kind` | 0 | nie dotyczy, tylko zapisuje plan |
 | `files_show_plan` | `plan`, `folder` | 0 | pokazuje plan w pytaniu o zgodę |
@@ -26,6 +28,10 @@ Szukanie i porządkowanie plików w folderach Pobrane i OneDrive ([0028](../decy
 4. „Cofnij” przywraca pliki, także po restarcie, i usuwa puste foldery, które powstały przy porządkach.
 
 Stała zgoda dotyczy jednego folderu.
+
+## Podpowiedź (zadanie 3.8)
+
+Gdy w Pobranych leżą programy instalacyjne starsze niż 30 dni, razem co najmniej 1 GB, moduł zgłasza podpowiedź. Przycisk „Otwórz folder” pokazuje Pobrane w Eksploratorze, bo V niczego nie usuwa. Progi i otwieranie folderu to **Propozycja**.
 
 ## Co moduł omija
 

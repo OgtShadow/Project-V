@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Globalization;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
+using ProjectV.Contracts;
 using ProjectV.ModuleSdk;
 
 namespace ProjectV.Modules.System;
@@ -12,8 +13,12 @@ public sealed class SystemTools(IComputer computer, PowerClock power)
     [McpServerTool(Name = "system_disks"), Description("Tells how much free space the disks of this computer have.")]
     public CallToolResult Disks()
     {
-        var disks = computer.GetDisks().Select(d => $"{d.Name} free {Gigabytes(d.FreeBytes)} of {Gigabytes(d.TotalBytes)} GB").ToList();
-        return disks.Count == 0 ? ToolResult.Error("No disk could be read.") : ToolResult.Success(string.Join("\n", disks));
+        var disks = computer.GetDisks();
+        // A tenth of a big disk is still a lot.
+        var full = disks.Where(d => d.FreeBytes < Math.Min(d.TotalBytes / 10, 30L << 30)).Select(d => new Hint($"disk {d.Name}", "Mało miejsca na dysku",
+            $"Na dysku {d.Name.TrimEnd('\\')} zostało {Gigabytes(d.FreeBytes).Replace('.', ',')} GB z {Gigabytes(d.TotalBytes).Replace('.', ',')} GB."));
+        return disks.Count == 0 ? ToolResult.Error("No disk could be read.")
+            : ToolResult.WithHints(string.Join("\n", disks.Select(d => $"{d.Name} free {Gigabytes(d.FreeBytes)} of {Gigabytes(d.TotalBytes)} GB")), full);
     }
 
     [McpServerTool(Name = "system_memory"), Description("Tells how much RAM of this computer is used.")]

@@ -1,11 +1,12 @@
 {
   "name": "system",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Stan komputera, blokada ekranu, uśpienie i wyłączenie",
   "runsOn": "desktop",
   "command": "ProjectV.Modules.System",
   "timeoutSeconds": 30,
   "network": [],
+  "hints": "system_disks",
   "tools": {
     "system_disks": { "title": "Sprawdzenie dysków", "risk": 0 },
     "system_memory": { "title": "Sprawdzenie pamięci", "risk": 0 },

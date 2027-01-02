@@ -2,19 +2,23 @@ using System.ComponentModel;
 using System.Globalization;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
+using System.Text.Json;
+using ProjectV.Contracts;
 using ProjectV.ModuleSdk;
 
 namespace ProjectV.Modules.Files;
 
 /// <summary>Looks only at names, sizes and dates. It never opens a file.</summary>
 [McpServerToolType]
-public sealed class FilesTools(Folders folders, PlanStore plans, Mover mover)
+public sealed class FilesTools(Folders folders, PlanStore plans, Mover mover, Explorer explorer)
 {
     private const int MaxFound = 20, MaxListed = 30, MaxMoves = 2000, MaxProblems = 10;
     private const string FolderHelp = "Folder, e.g. Pobrane, OneDrive or OneDrive/Dokumenty. Downloads is Pobrane.";
 
     /// <summary>A file that was just saved may still be used.</summary>
     private static readonly TimeSpan Fresh = TimeSpan.FromMinutes(2);
+    private static readonly TimeSpan OldInstaller = TimeSpan.FromDays(30);
+    private const long MuchSpace = 1L << 30;
     private static readonly TimeSpan SearchLimit = TimeSpan.FromSeconds(15);
 
     [McpServerTool(Name = "files_find"), Description("Finds files by words in their name, the newest first. Searches Pobrane and OneDrive with all folders inside.")]
@@ -214,6 +218,34 @@ public sealed class FilesTools(Folders folders, PlanStore plans, Mover mover)
             lines.Add($"Bez zmian zostają: {Reasons(plan.Left)}");
         return string.Join('\n', lines);
     }
+
+    [McpServerTool(Name = "files_old_installers"), Description("Lists installers in Pobrane that are older than 30 days and how much space they take. It deletes nothing.")]
+    public CallToolResult OldInstallers() => Answer(() =>
+    {
+        if (folders.Roots.FirstOrDefault(r => r.Name == Folders.Downloads) is not { } downloads || Folders.IsRepository(downloads.Path))
+            return ToolResult.WithHints("There is no folder Pobrane.", []);
+        var old = new DirectoryInfo(downloads.Path).EnumerateFiles("*", Folders.Visible)
+            .Where(f => Kinds.Of(f.Name)?.Kind == "installers" && f.LastWriteTime < DateTime.Now - OldInstaller && !IsOnlyInCloud(f.Attributes))
+            .OrderByDescending(f => f.Length).ToList();
+        if (old.Count == 0)
+            return ToolResult.WithHints("There are no installers older than 30 days in Pobrane.", []);
+
+        var size = old.Sum(f => f.Length);
+        var text = $"{old.Count} installers, {Size(size)} together. The biggest: {string.Join(", ", old.Take(5).Select(f => $"{f.Name} ({Size(f.Length)})"))}. V cannot delete files, the user does it in the folder.";
+        return ToolResult.WithHints(text, size < MuchSpace ? [] :
+        [
+            new("old installers", "Stare instalatory", $"Instalatory w Pobranych starsze niż 30 dni ({old.Count}) zajmują {Size(size).Replace('.', ',')}. Największe: {string.Join(", ", old.Take(3).Select(f => f.Name))}. Niczego nie usuwam bez Ciebie.",
+                new("Otwórz folder", "files_open_folder", JsonSerializer.SerializeToElement(new { folder = Folders.Downloads }))),
+        ]);
+    });
+
+    [McpServerTool(Name = "files_open_folder"), Description("Opens a folder in a window for the user, e.g. Pobrane. Use files_list when the user only asks what is inside.")]
+    public CallToolResult OpenFolder([Description(FolderHelp)] string folder) => Answer(() =>
+    {
+        var place = folders.Resolve(folder);
+        explorer.Show(place.Path);
+        return ToolResult.Success($"The folder {place.Name} is open.");
+    });
 
     private static string Reasons(IReadOnlyDictionary<string, int> left) => string.Join(", ", left.Select(l => $"{l.Value} ({l.Key})"));
 
