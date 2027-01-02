@@ -1,0 +1,20 @@
+meta {
+  name: nie ma wpisu
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{coreUrl}}/tools/memory_delete
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "id": 999999 }
+}
+
+assert {
+  res.status: eq 200
+  res.body.state: eq failed
+}

@@ -1,0 +1,16 @@
+meta {
+  name: cofnij dodanie
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{coreUrl}}/undo/{{addedNote}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body.state: eq done
+}

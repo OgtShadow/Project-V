@@ -1,0 +1,21 @@
+meta {
+  name: szukaj
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{coreUrl}}/tools/memory_find
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "query": "próbę" }
+}
+
+assert {
+  res.status: eq 200
+  res.body.state: eq done
+  res.body.text: contains próba z Bruno
+}

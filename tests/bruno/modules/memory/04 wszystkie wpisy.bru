@@ -1,0 +1,17 @@
+meta {
+  name: wszystkie wpisy
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{coreUrl}}/facts
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body[0].module: eq memory
+  res.body[0].text: eq próba z Bruno
+}

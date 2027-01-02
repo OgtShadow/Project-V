@@ -1,0 +1,16 @@
+meta {
+  name: cofnij usuniecie
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{coreUrl}}/undo/{{deletedNote}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body.state: eq done
+}

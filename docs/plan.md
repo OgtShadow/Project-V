@@ -176,7 +176,7 @@ V działa w tle. Otwiera się szybkim paskiem, a pełne okno ma kafelki i jeden 
 
 **Ustalone** 2027-01-02 ([0035](decyzje/0035-plan-etapu-3.md)). Zawartość trybów opisuje decyzja [0030](decyzje/0030-tryb-pracy-i-gry.md). Scalenie z `main` wymaga zgody użytkownika.
 
-**Stan:** 3.11 w toku, pozostałe zadania czekają.
+**Stan:** 3.11, 3.1 i 3.2 mają kod, testy i opis na swoich gałęziach. Czekają na próbę w Windows i z prawdziwym modelem. Następne jest 3.3.
 
 V zaczyna pamiętać, zna zestawy czynności i sam się odzywa, gdy ma to sens. Tryby działają tu bez świateł, które dojdą w etapie 5.
 

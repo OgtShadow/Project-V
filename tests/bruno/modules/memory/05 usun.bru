@@ -1,0 +1,20 @@
+meta {
+  name: usun
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{coreUrl}}/facts/memory/{{noteId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body.state: eq done
+}
+
+script:post-response {
+  bru.setVar("deletedNote", res.body.actionId);
+}

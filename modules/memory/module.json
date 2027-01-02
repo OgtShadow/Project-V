@@ -1,0 +1,18 @@
+{
+  "name": "memory",
+  "version": "1.0.0",
+  "description": "Pamięć o tym, o co prosi użytkownik",
+  "runsOn": "core",
+  "command": "ProjectV.Modules.Memory",
+  "timeoutSeconds": 10,
+  "network": [],
+  "facts": { "list": "memory_list", "delete": "memory_delete" },
+  "tools": {
+    "memory_list": { "title": "Lista zapamiętanych rzeczy", "risk": 0 },
+    "memory_find": { "title": "Szukanie w pamięci: {query}", "risk": 0 },
+    "memory_add": { "title": "Zapamiętanie: {text}", "risk": 1, "undo": "memory_restore" },
+    "memory_change": { "title": "Zmiana wpisu nr {id} w pamięci: {text}", "risk": 1, "undo": "memory_restore" },
+    "memory_delete": { "title": "Usunięcie wpisu nr {id} z pamięci", "risk": 1, "undo": "memory_restore" },
+    "memory_restore": { "title": "Przywrócenie wpisu w pamięci", "risk": 1 }
+  }
+}
