@@ -76,7 +76,50 @@ public sealed class Computer : IComputer
             g.Sum(p => before.TryGetValue(p.Id, out var start) && p.Worked > start ? (p.Worked - start) / whole * 100 : 0), g.Sum(p => p.Memory)))];
     }
 
-    private static List<(int Id, string Name, TimeSpan Worked, long Memory)> Read()
+    private static List<(int Id, string Name, TimeSpan Worked, long Memory)> Read() => OperatingSystem.IsWindows() ? ReadWindows() : ReadOther();
+
+    /// <summary>One question about all processes, as the Task Manager asks. The Process class cannot tell what is private in RAM, nor anything about Docker to an ordinary account.</summary>
+    private static List<(int Id, string Name, TimeSpan Worked, long Memory)> ReadWindows()
+    {
+        const int allProcesses = 5, tooSmall = unchecked((int)0xC0000004);
+        var size = 1 << 20;
+        while (true)
+        {
+            var buffer = Marshal.AllocHGlobal(size);
+            try
+            {
+                var status = NtQuerySystemInformation(allProcesses, buffer, size, out var needed);
+                if (status == tooSmall)
+                {
+                    size = Math.Max(needed, size) + (1 << 16); // new ones may start in the meantime
+                    continue;
+                }
+                var read = new List<(int, string, TimeSpan, long)>();
+                // SYSTEM_PROCESS_INFORMATION for 64 bits: 0 offset of the next one, 8 private working set, 40 user time, 48 kernel time, 56 name, 80 process id.
+                for (var entry = buffer; status == 0; entry += Marshal.ReadInt32(entry))
+                {
+                    var id = (int)Marshal.ReadInt64(entry, 80);
+                    if (id != 0) // 0 is the time when the processor does nothing
+                    {
+                        var name = Marshal.PtrToStringUni(Marshal.ReadIntPtr(entry, 64), Marshal.ReadInt16(entry, 56) / 2);
+                        read.Add((id, NameOf(name), TimeSpan.FromTicks(Marshal.ReadInt64(entry, 40) + Marshal.ReadInt64(entry, 48)), Marshal.ReadInt64(entry, 8)));
+                    }
+                    if (Marshal.ReadInt32(entry) == 0)
+                        break;
+                }
+                return read;
+            }
+            finally
+            {
+                Marshal.FreeHGlobal(buffer);
+            }
+        }
+    }
+
+    /// <summary>Docker and WSL take a lot, and nobody knows them by the name of their process.</summary>
+    private static string NameOf(string file) => file is "vmmemWSL" or "vmmem" ? "Docker/WSL" : file.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? file[..^4] : file;
+
+    private static List<(int Id, string Name, TimeSpan Worked, long Memory)> ReadOther()
     {
         var read = new List<(int, string, TimeSpan, long)>();
         foreach (var process in Process.GetProcesses())
@@ -85,12 +128,9 @@ public sealed class Computer : IComputer
             {
                 try
                 {
-                    // Docker and WSL take a lot, and nobody knows them by this name.
-                    var name = process.ProcessName is "vmmemWSL" or "vmmem" ? "Docker/WSL" : process.ProcessName;
-                    // The private part, because what processes share would be counted many times.
-                    read.Add((process.Id, name, WorkedOf(process), process.PrivateMemorySize64));
+                    read.Add((process.Id, process.ProcessName, process.TotalProcessorTime, process.WorkingSet64));
                 }
-                catch (Exception ex) when (ex is InvalidOperationException or global::System.ComponentModel.Win32Exception or NotSupportedException)
+                catch (Exception ex) when (ex is InvalidOperationException or global::System.ComponentModel.Win32Exception)
                 {
                     // It has just ended.
                 }
@@ -99,17 +139,8 @@ public sealed class Computer : IComputer
         return read;
     }
 
-    private static TimeSpan WorkedOf(Process process)
-    {
-        try
-        {
-            return process.TotalProcessorTime;
-        }
-        catch (Exception ex) when (ex is global::System.ComponentModel.Win32Exception or NotSupportedException)
-        {
-            return TimeSpan.Zero; // it belongs to Windows, and an ordinary account sees only its memory
-        }
-    }
+    [DllImport("ntdll.dll")]
+    private static extern int NtQuerySystemInformation(int what, nint buffer, int size, out int needed);
 
     public bool Lock() => OperatingSystem.IsWindows() && LockWorkStation();
 

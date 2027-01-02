@@ -22,7 +22,7 @@ Stan komputera: dyski, pamięć, karta graficzna i to, co go obciąża. Do tego 
 
 Wielkości są w takich samych jednostkach jak w Windowsie. Dyski wymienne i sieciowe są pomijane.
 
-`system_load` mierzy procesor przez sekundę i podaje pięć programów, które najbardziej obciążają procesor, oraz pięć, które zajmują najwięcej pamięci. Pamięć to część prywatna programu, więc liczby mogą się trochę różnić od Menedżera zadań. Przy programach należących do systemu, także przy Dockerze, widać bez uprawnień administratora tylko pamięć, a nie obciążenie procesora.
+`system_load` mierzy procesor przez sekundę i podaje pięć programów, które najbardziej obciążają procesor, oraz pięć, które zajmują najwięcej pamięci. Pamięć to prywatna część programu w RAM. W Windows obie liczby pochodzą z jednego zapytania do systemu, więc widać też Dockera (jako „Docker/WSL”) i programy systemowe, bez uprawnień administratora.
 
 ## Podpowiedź (zadanie 3.8)
 
@@ -50,7 +50,7 @@ Dane karty podaje `nvidia-smi`, instalowany razem ze sterownikiem NVIDIA.
 | Sytuacja | Zachowanie |
 |---|---|
 | Windows odmawia uśpienia lub wyłączenia | V pokazuje powiadomienie, a komputer działa dalej |
-| Nic nie było zaplanowane, a użytkownik odwołuje | V mówi, że nie ma czego odwoływać |
+| Nic nie było zaplanowane, a użytkownik odwołuje | odpowiedź jest zwykła, a nie jak przy awarii: komputer zostaje włączony |
 | Brak karty NVIDIA lub sterownika | V mówi, że nie może odczytać karty. Pozostałe narzędzia działają |
 
 ## Testy

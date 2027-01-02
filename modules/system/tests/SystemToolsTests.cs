@@ -120,10 +120,10 @@ public class SystemToolsTests
 
         Assert.NotNull(tools.Restart().Meta?[ToolManifest.UndoMetadataKey]); // "cofnij" works only with it
         await WaitAsync(power, 30);
-        Assert.NotEqual(true, tools.KeepOn().IsError);
+        Assert.StartsWith("The plan is called off", Text(tools.KeepOn()));
         await WaitAsync(power, 31);
         Assert.Empty(computer.Done);
-        Assert.True(tools.KeepOn().IsError);
+        Assert.StartsWith("Nothing was planned", Text(tools.KeepOn()));
     }
 
     [Fact]
@@ -160,7 +160,7 @@ public class SystemToolsTests
     {
         var tools = Make(new FakeComputer()).Tools;
         Assert.True(tools.Shutdown(minutes).IsError);
-        Assert.True(tools.KeepOn().IsError);
+        Assert.StartsWith("Nothing was planned", Text(tools.KeepOn()));
     }
 
     [Fact]
@@ -179,6 +179,11 @@ public class SystemToolsTests
         var memory = computer.GetMemory();
         Assert.InRange(memory.UsedBytes, 1, memory.TotalBytes);
         await computer.ReadGpuAsync(default); // with or without a card it must not throw
-        Assert.Contains(await computer.GetProgramsAsync(default), p => p.MemoryBytes > 0);
+        var programs = await computer.GetProgramsAsync(default);
+        // This test itself is among them, and its private part is never more than all it uses.
+        using var me = global::System.Diagnostics.Process.GetCurrentProcess();
+        Assert.InRange(programs.Single(p => p.Name == me.ProcessName).MemoryBytes, 1, 100 * Gb);
+        Assert.InRange(programs.Sum(p => p.ProcessorPercent), 0, 110);
+        Assert.InRange(programs.Sum(p => p.MemoryBytes), 1, 2 * computer.GetMemory().TotalBytes);
     }
 }

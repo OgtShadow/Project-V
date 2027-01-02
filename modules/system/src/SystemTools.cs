@@ -70,7 +70,9 @@ public sealed class SystemTools(IComputer computer, PowerClock power)
     public CallToolResult Restart([Description("In how many minutes. Only when the user says it.")] int? minutes = null) => TurnOff(Power.Restart, minutes);
 
     [McpServerTool(Name = "system_keep_on"), Description("Calls off the shutdown, restart or sleep that V has planned.")]
-    public CallToolResult KeepOn() => power.Cancel() ? ToolResult.Success("The computer stays on.") : ToolResult.Error("Nothing was planned, so there is nothing to call off.");
+    public CallToolResult KeepOn() =>
+        // Also a success when nothing was planned, because the user gets what they want.
+        ToolResult.Success(power.Cancel() ? "The plan is called off. The computer stays on." : "Nothing was planned, so the computer stays on.");
 
     private CallToolResult TurnOff(Power what, int? minutes)
     {
