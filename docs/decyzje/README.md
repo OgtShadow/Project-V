@@ -39,3 +39,5 @@ Są tu tylko decyzje potwierdzone przez użytkownika. Propozycje leżą w [pytan
 | [0033](0033-plan-etapu-2.md) | Plan etapu 2 przyjęty | przyjęta |
 | [0034](0034-gemma-4-12b.md) | Model: Gemma 4 12B, zwalniana na czas gry | przyjęta |
 | [0035](0035-plan-etapu-3.md) | Plan etapu 3 przyjęty | przyjęta |
+| [0036](0036-symulowany-dom.md) | Etap 5 najpierw na symulowanym domu | przyjęta |
+| [0037](0037-rutyna-koniec-pracy.md) | Rutyna „koniec pracy” zamyka VS Code | przyjęta |

@@ -6,14 +6,14 @@
 
 | Nr | Propozycja | Rozważana alternatywa |
 |---|---|---|
-| R6 | Home Assistant na osobnym, stale włączonym urządzeniu | na tym samym komputerze: taniej, ale dom przestaje działać po jego wyłączeniu |
+| R6 | Prawdziwy dom: Home Assistant na osobnym, stale włączonym urządzeniu. Symulowany dom ([0036](decyzje/0036-symulowany-dom.md)): kontener na tym samym komputerze | na tym samym komputerze: taniej, ale dom przestaje działać po jego wyłączeniu |
 
 ## Do ustalenia później
 
 | Nr | Pytanie | Przed etapem |
 |---|---|---|
 | U6 | Czy i jak udostępnić interfejs innym urządzeniom w sieci domowej? Wymaga otwarcia portu, szyfrowania i logowania urządzeń | 6 |
-| P8 | Jakie urządzenia są w domu i czy działa już Home Assistant? | 5 |
+| P8 | Jakie prawdziwe urządzenia podłączyć? Symulowany dom na to nie czeka | druga część 5 |
 
 ## Proponowane rozszerzenia koncepcji
 

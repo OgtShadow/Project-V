@@ -188,7 +188,7 @@ V zaczyna pamiętać, zna zestawy czynności i sam się odzywa, gdy ma to sens. 
 | 3.2 | Moduł `memory`, w rdzeniu | „zapamiętaj”, „co o mnie wiesz”, „zapomnij”. Krótkie fakty V ma zawsze pod ręką, resztę wyszukuje | V pamięta fakt po `/nowy` i po restarcie, każdy wpis widać i da się usunąć w oknie, a „cofnij” działa na zapis i usunięcie |
 | 3.3 | Rutyny, rdzeń | lista kroków z narzędzi różnych modułów, własne zdania i jedna stała zgoda na całość. Powstaje z ułożonej listy albo z ostatniego polecenia: „zapisz to jako rutynę” | rutyna działa bez modelu, „cofnij” odwraca całość poza tym, czego się nie da, a zmiana kroków wymaga nowej zgody |
 | 3.4 | Dział „Rutyny” w oknie | lista, edycja, pominięcie kroku, przyciski w „Dzisiaj”, wybór połowy szerokości kafelka, a także wyłączanie modułów w Ustawieniach | rutynę da się ułożyć, zmienić i usunąć bez pisania, a wyłączony moduł znika z narzędzi modelu |
-| 3.5 | Tryb pracy i tryb gry | praca: Docker, VS Code, Spotify, Claude. Gra: podana gra, Spotify, Discord i zwolnienie karty. Osobne polecenie „zwolnij kartę aż do…”, np. do zamknięcia podanej aplikacji | oba działają zdaniem i przyciskiem, już otwarte programy nie uruchamiają się drugi raz, a bez nazwy gry V o nią pyta. Zwolniona karta pozostaje wolna do spełnienia warunku, także przy kolejce, a V mówi, do kiedy |
+| 3.5 | Tryb pracy, koniec pracy i tryb gry | praca: Docker, VS Code, Spotify, Claude. Koniec pracy: zamyka tylko VS Code ([0037](decyzje/0037-rutyna-koniec-pracy.md)). Gra: podana gra, Spotify, Discord i zwolnienie karty. Osobne polecenie „zwolnij kartę aż do…”, np. do zamknięcia podanej aplikacji | wszystkie działają zdaniem i przyciskiem, koniec pracy nie gubi niezapisanych zmian, już otwarte programy nie uruchamiają się drugi raz, a bez nazwy gry V o nią pyta. Zwolniona karta pozostaje wolna do spełnienia warunku, także przy kolejce, a V mówi, do kiedy |
 | 3.6 | Zadania cykliczne, rdzeń | uruchamianie rutyn o wybranej porze, np. „w dni robocze o 8 tryb pracy”. Tylko rutyny, bo mają stałe kroki | rutyna rusza o czasie także bez modelu. Spóźniona o ponad godzinę nie rusza sama, tylko pyta. Bez stałej zgody V pyta, a nie wykonuje |
 | 3.7 | Reszta modułu `system` | co obciąża komputer, blokada ekranu, uśpienie, wyłączenie i ponowne uruchomienie | wyłączenie ma 60 sekund na rozmyślenie się, a uśpienie nie gubi kolejki i przypomnień |
 | 3.8 | Podpowiedzi | mało miejsca na dysku, stare instalatory w Pobranych i powtarzany zestaw czynności, z którego V proponuje rutynę. Układa je kod, nie model | najwyżej jedna naraz, nigdy w pełnym ekranie, „Nie teraz” ucisza temat na tydzień, a całość można wyłączyć |
@@ -210,17 +210,27 @@ V zaczyna pamiętać, zna zestawy czynności i sam się odzywa, gdy ma to sens. 
 
 - **Karta w trybie gry.** Samo zwolnienie nie wystarczy, bo pierwsze zwykłe zdanie załadowałoby model z powrotem i zabrało grze ok. 9,5 GB. Dlatego do słów „koniec grania” V używa tylko gotowych zdań i rutyn, a o resztę pyta, czy załadować model.
 - **Warunek zwolnienia karty** (**Propozycja** szczegółów). Warunkiem jest zamknięcie aplikacji, godzina albo czas, np. „na dwie godziny”. Tryb gry używa tego samego mechanizmu i kończy się sam po zamknięciu gry, a „koniec grania” działa zawsze. Model wraca dopiero przy następnym poleceniu, a nie od razu. Programy startowe gier często zamykają się tuż po uruchomieniu gry, więc V musi pilnować samej gry, a nie programu, który ją włączył. Po restarcie komputera warunek znika.
+- **Gry do próby w 3.5:** League of Legends (program Riot), Genshin Impact (HoYoverse) i Factorio (Steam). **Propozycja:** każda gra ma w ustawieniach wskazany program, którego V pilnuje. Do sprawdzenia na komputerze:
+  - League of Legends: czy między meczami działa tylko klient. Jeśli tak, V pilnuje klienta, bo inaczej karta wracałaby do V po każdym meczu.
+  - Genshin Impact: czy start wymaga zgody administratora. Tę zgodę musi wtedy kliknąć użytkownik, a V mówi, że na nią czeka.
+  - Zabezpieczenia gier: czy pasek i skrót działają nad grą. Riot pisze, że [zewnętrzne narzędzia czytające pamięć gry nie będą działać](https://www.riotgames.com/en/DevRel/vanguard-faq). V sprawdza więc tylko, czy program działa, i nigdy nie zagląda do pamięci gry ani niczego w niej nie klika.
 - **Docker.** Tryb pracy otwiera okno Dockera, ale rdzeń V działa w Dockerze, więc ten krok nie uruchomi V od zera.
 - **Discord.** [Sterowanie lokalnym Discordem](https://docs.discord.com/developers/topics/rpc) bez zatwierdzenia aplikacji działa tylko dla kont z listy testerów, a nowym projektom Discord zaleca inne narzędzie. Potrzebna jest więc własna, prywatna aplikacja w panelu Discorda. Plan awaryjny: V tylko otwiera Discorda.
 - **Pamięć** jest zwykłym tekstem w bazie na tym komputerze. Nie nadaje się na hasła.
 
 ## Etap 4. Głos po polsku
-Najpierw mówienie po wciśnięciu skrótu, potem budzenie zwrotem, np. „hej V” ([0031](decyzje/0031-budzenie-zwrotem.md)). Przed etapem potrzebna jest próba zwrotów na głosie użytkownika.
+Najpierw mówienie po wciśnięciu skrótu, potem budzenie zwrotem, np. „hej V” ([0031](decyzje/0031-budzenie-zwrotem.md)). Przed etapem potrzebna jest próba zwrotów na głosie użytkownika. Użytkownik ma mikrofon na wysięgniku i chce mówić z całego pokoju, więc nagramy zwroty przy biurku i z drugiego końca pokoju, także przy grającej muzyce.
 - **Gotowe, gdy:** te same polecenia testowe wypowiedziane na głos działają, a działania nieodwracalnego nie da się zatwierdzić przypadkowym „tak”.
 
 ## Etap 5. Dom
-Połączenie z Home Assistant. Sam Home Assistant działa na osobnym, stale włączonym urządzeniu.
-- **Gotowe, gdy:** V steruje wybranymi urządzeniami, a automatyzacje domowe działają także przy wyłączonym komputerze.
+Połączenie z Home Assistant, najpierw na symulowanym domu ([0036](decyzje/0036-symulowany-dom.md)).
+
+**Propozycja** budowy:
+
+1. **Symulowany dom.** Home Assistant działa w kontenerze na tym samym komputerze, z wirtualnymi światłami, gniazdkami, termostatem, roletami i czujnikami. V łączy się z nim tak samo jak z prawdziwym, więc później zmieniają się urządzenia, a nie moduł. Na start wystarczy [wbudowany zestaw pokazowy](https://www.home-assistant.io/integrations/demo/). Własne pokoje da się zbudować z szablonów albo dodatkiem [hass-virtual](https://github.com/twrecked/hass-virtual), który pamięta stan po restarcie.
+2. **Prawdziwy dom,** gdy pojawią się urządzenia. Home Assistant przenosi się na osobne, stale włączone urządzenie (R6).
+
+- **Gotowe, gdy:** V steruje urządzeniami symulowanego domu, a „wychodzę” gasi światła. Automatyzacje działające przy wyłączonym komputerze należą do drugiej części.
 
 ## Etap 6. Rozszerzenia
 Dokumenty i ekran. Kolejność wybierzemy na podstawie tego, czego zabraknie w codziennym użyciu.

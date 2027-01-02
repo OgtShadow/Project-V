@@ -378,7 +378,7 @@ node "Komputer z Windows" as PC {
   }
   [Ollama w Windows\n(obecnie)] as OL
 }
-node "Urządzenie stale włączone\n(etap 5)" as HAB {
+node "Urządzenie stale włączone\n(etap 5, prawdziwy dom)" as HAB {
   [Home Assistant] as HA
 }
 N --> DM : MCP / stdio
@@ -389,6 +389,8 @@ V ..> OC : albo
 V --> HA : MCP / HTTP
 @enduml
 ```
+
+Etap 5 zaczyna się od symulowanego domu ([0036](decyzje/0036-symulowany-dom.md)). **Propozycja:** Home Assistant działa wtedy jako kontener obok rdzenia, a osobne urządzenie dochodzi razem z prawdziwym domem.
 
 **Nowe urządzenie** wymaga dwóch kroków: `docker compose up -d` dla rdzenia i uruchomienia węzła. Dwa warianty modelu:
 
