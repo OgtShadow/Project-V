@@ -15,7 +15,9 @@ Użytkownik wybiera jeden z trzech stanów:
 | oszczędny | cel: ok. 6 GB | ok. 5 GB | lżejsze gry |
 | poza kartą | nic | ok. 11 GB | wymagające gry |
 
-Trzecia kolumna to wyliczenie dla 16 GB, gdy inne programy zajmują ok. 5 GB, jak w pomiarze z zadania 1.7. Model ma rozumieć, co robi każdy stan, i dobrać go do zwykłego zdania.
+Trzecia kolumna to wyliczenie dla 16 GB, gdy inne programy zajmują ok. 5 GB, jak w pomiarze z zadania 1.7. W stanie oszczędnym V dostaje skrócony kontekst: polecenia mają być dobrze rozumiane, a gorsze może być nawiązywanie do wcześniejszej rozmowy. Jeśli pomiar pokaże, że spowolnienie jest do przyjęcia, przeniesiemy do pamięci RAM jeszcze większą część modelu.
+
+Model ma rozumieć, co robi każdy stan, i dobrać go do zwykłego zdania.
 
 ## Rozważane opcje
 - Tylko zwolnienie karty: V nie rozumie wtedy swobodnych poleceń.
