@@ -27,7 +27,7 @@ public sealed class MemoryTools(NoteStore store, TimeProvider time)
         return ToolResult.WithFacts(all.Count == 0 ? "Nothing is remembered yet." : Describe(all), all.Select(n => new Fact(n.Id, n.Text, n.At, atHand.Contains(n.Id))));
     }
 
-    [McpServerTool(Name = "memory_find"), Description("Looks for what the user asked to remember. Use it when the answer is not among the facts that you already have.")]
+    [McpServerTool(Name = "memory_find"), Description("Looks through remembered facts that you were told are not shown to you. When nothing says that there are more of them, you already see all, so do not call it.")]
     public CallToolResult Find([Description("A few words, e.g. rozmiar buta")] string query)
     {
         var found = store.All.Select(n => (Note: n, Common: Words.Common(query, n.Text))).Where(x => x.Common > 0)
@@ -36,7 +36,7 @@ public sealed class MemoryTools(NoteStore store, TimeProvider time)
     }
 
     [McpServerTool(Name = "memory_add"), Description(
-        "Remembers a fact for all later conversations. Call it only when the user asks to remember something or agrees to your suggestion. " +
+        "Remembers a fact about the user or their life for all later conversations. Call it only when the user asks you to remember it or agrees to your suggestion. " +
         "When the user only mentions a lasting fact about themselves, you may ask in one sentence if you should remember it. Never for passwords, PINs or card numbers.")]
     public CallToolResult Add([Description(TextHelp)] string text)
     {

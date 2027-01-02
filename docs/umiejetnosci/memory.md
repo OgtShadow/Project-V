@@ -1,6 +1,6 @@
 # Moduł memory
 
-**Stan:** zbudowany w zadaniu 3.2 na gałęzi `modul/memory`. Kod: `modules/memory/`. Próba z prawdziwym modelem jeszcze przed nami.
+**Stan:** zbudowany w zadaniu 3.2 na gałęzi `modul/memory`. Kod: `modules/memory/`. Pierwsza próba z prawdziwym modelem: zapamiętywanie, poprawianie i zapominanie działa, a cały zestaw poleceń przeszedł 252 z 264 prób. Gorzej wypadły dwa stare polecenia, bo model bez potrzeby szukał w pamięci albo mylił „zapisz” z zapamiętaniem. Opisy narzędzi są po tym poprawione i czekają na ponowny pomiar.
 
 ## Zakres
 
@@ -51,4 +51,4 @@ Jeden wpis ma najwyżej 1000 znaków, a wpisów może być 1000. Ten sam fakt za
 - **Testy modułu** (`modules/memory/tests/`): restart, cofanie, powtórzenia, limit, szukanie z odmianą, błędne argumenty.
 - **Testy rdzenia** (`ChatTests`): fakty po `/nowy`, usuwanie z okna, zgoda po cudzym tekście, także w kolejce.
 - **Bruno** (`tests/bruno/modules/memory/`): dodanie, lista, usunięcie i cofnięcie.
-- **Zestaw poleceń:** osiem poleceń po polsku.
+- **Zestaw poleceń:** dziewięć poleceń po polsku.

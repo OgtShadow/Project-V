@@ -81,7 +81,7 @@ Pytanie czeka na odpowiedź do wygaśnięcia i nie przejmuje klawiatury, więc `
 - **Zatrzymanie i wstrzymanie.** Ustalone: to przyciski z samymi ikonami, jeden obok drugiego. „Zatrzymaj” (kwadrat) stoi na końcu kafelka z krokami, a „Wstrzymaj kolejkę” (dwie kreski, po wstrzymaniu trójkąt) na początku kafelka z kolejką.
 - **Zasada podziału.** Prawa strona to „teraz”: rozmowa, kroki i kolejka. Lewa to „przed” i „po”: co uruchomić, co nadchodzi i co już zrobiono. Dzięki temu nic nie powtarza się po obu stronach, a pusty kafelek nie zajmuje miejsca. Ostatni kafelek wypełnia wolną wysokość.
 - **Rozmiary.** Uchwyt między działami a czatem zmienia ich szerokość, a uchwyt pod kafelkiem z krokami jego wysokość. Uchwyty działają myszą i strzałkami, a dwuklik przywraca rozmiar. Każdy kafelek w „Dzisiaj” może zająć połowę albo całą szerokość. V pamięta układ, a „Przywróć” w Ustawieniach wraca do początkowego. Żaden kafelek nie zwęża się tak, żeby tekst przestał być czytelny.
-- **Stan po zadaniu 2.6 (Propozycja).** Są trzy działy: Dzisiaj, Dziennik i Ustawienia. Rutyny dojdą w etapie 3, żeby do tego czasu nie było pustego działu. Ustawienia to jedna strona bez podstron: Zgody, Komputer, Rozmowa (limit), Okno (także jasny lub ciemny wygląd) i Moduły. Kafelki w „Dzisiaj” stoją na razie jeden pod drugim, bo jest ich najwyżej trzy. Wybór połowy albo całej szerokości dojdzie razem z rutynami. Modułu nie da się jeszcze wyłączyć z okna.
+- **Stan po zadaniu 2.6 (Propozycja).** Są trzy działy: Dzisiaj, Dziennik i Ustawienia. Rutyny dojdą w etapie 3, żeby do tego czasu nie było pustego działu. Ustawienia to jedna strona bez podstron: Zgody, Pamięć (od zadania 3.2), Komputer, Rozmowa (limit), Okno (także jasny lub ciemny wygląd) i Moduły. Kafelki w „Dzisiaj” stoją na razie jeden pod drugim, bo jest ich najwyżej trzy. Wybór połowy albo całej szerokości dojdzie razem z rutynami. Modułu nie da się jeszcze wyłączyć z okna.
 - Ikona w zasobniku pokazuje stan V i otwiera pasek. Zamknięcie okna niczego nie przerywa.
 - **Czat nie ma górnego paska.** Ustalone: znikają z niego logo, opis stanu i przycisk „Schowaj”, a całą wysokość dostaje rozmowa. Okno chowa się klawiszem `Esc` i przyciskiem zamykania, a rozmowę przeszukuje komenda `/szukaj`, która zawęża ją już podczas pisania.
 - **Własna ramka okna.** Ustalone 2027-01-02: zamiast paska tytułu z Windows okno ma własne przyciski minimalizowania, maksymalizowania i zamykania oraz własny, cienki pasek przewijania bez strzałek. **Propozycja, szczegóły:**
@@ -159,7 +159,9 @@ Pasek i okno można schować w każdym stanie, a praca trwa dalej.
 
 **Tryb z kilku kroków.** „Czas na granie” pokazuje jedną listę. Każdy krok można pominąć, a zatwierdzoną listę zapisać jako rutynę. Przycisk „Cofnij” pod wynikiem cofa całą grupę oprócz kroków nieodwracalnych i mówi, czego nie przywrócił.
 
-**Stała zgoda.** V działa od razu, ale zawsze pokazuje wynik. Zgodę odwołuje się w Ustawieniach, w części „Zgody”.
+**Stała zgoda.** V działa od razu, ale zawsze pokazuje wynik. Zgodę odwołuje się w Ustawieniach, w części „Zgody”. Gdy stałej zgody nie da się nadać, pytanie nie pokazuje przycisku „Zawsze”.
+
+**Pamięć (Propozycja, zadanie 3.2).** Ustawienia mają między „Zgody” i „Komputer” listę faktów, które V zapamiętał. Wiersz to treść faktu, pod nią data, a po prawej zwykły przycisk „Usuń”. Pusta lista mówi, jak coś zapamiętać.
 
 **Brak modelu.** Pokazują to ikona i podpis pod polem wiadomości. Gdy trwa dłużej niż 3 sekundy, nad polem pojawia się karta z wyjaśnieniem i przyciskiem „Uruchom Ollamę”. Zastępuje on „Załaduj model”, bo działająca Ollama sama wczytuje model przy poleceniu.
 
