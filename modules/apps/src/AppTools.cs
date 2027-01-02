@@ -26,6 +26,23 @@ public sealed class AppTools(AppList apps, IDesktop desktop)
         }
     }
 
+    [McpServerTool(Name = "apps_running"), Description("Tells if an application runs now, also without a window. Does not open anything.")]
+    public async Task<CallToolResult> Running([Description("Application name, e.g. spotify")] string name, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var (app, problem) = await PickAsync(name, cancellationToken);
+            if (app is null)
+                return problem!;
+            var running = desktop.IsRunning(app);
+            return ToolResult.WithRunning($"{app.Name} {(running ? "is running" : "is not running")}.", running);
+        }
+        catch (DesktopException ex)
+        {
+            return ToolResult.Error(ex.Message);
+        }
+    }
+
     [McpServerTool(Name = "apps_open"), Description("Opens an installed application on the user's computer.")]
     public async Task<CallToolResult> Open([Description("Application name, e.g. spotify")] string name, CancellationToken cancellationToken)
     {

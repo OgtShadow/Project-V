@@ -28,7 +28,7 @@ public static class ActionText
         var shown = tool.ShownArguments().ToHashSet();
         return arguments.Select(a => (a.Key, Value: JsonSerializer.SerializeToElement(a.Value)))
             .Where(a => a.Value.ValueKind != JsonValueKind.Null && (!shown.Contains(a.Key) || IsCut(a.Value)))
-            .ToDictionary(a => a.Key, a => Whole(a.Value));
+            .ToDictionary(a => tool.Labels?.GetValueOrDefault(a.Key) ?? a.Key, a => Whole(a.Value));
     }
 
     private static string Whole(JsonElement value) =>

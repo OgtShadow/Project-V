@@ -69,6 +69,24 @@ public sealed class WindowsDesktop : IDesktop
 
     public bool IsOpen(InstalledApp app) => WindowsOf(app).Count > 0;
 
+    public bool IsRunning(InstalledApp app)
+    {
+        if (IsOpen(app))
+            return true;
+        // Only names are read, because games guard themselves against anything that looks inside.
+        var name = app.Name.Replace(" ", "");
+        var processes = Process.GetProcesses();
+        try
+        {
+            return processes.Any(p => p.ProcessName.Replace(" ", "").Equals(name, StringComparison.OrdinalIgnoreCase));
+        }
+        finally
+        {
+            foreach (var process in processes)
+                process.Dispose();
+        }
+    }
+
     public void Show(InstalledApp app)
     {
         const int restore = 9; // SW_RESTORE

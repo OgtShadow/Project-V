@@ -9,8 +9,10 @@
   "upcoming": "reminders_list",
   "tools": {
     "reminders_list": { "title": "Lista przypomnień", "risk": 0 },
-    "reminders_add": { "title": "Przypomnienie: {text}", "risk": 1, "undo": "reminders_restore" },
-    "reminders_change": { "title": "Zmiana przypomnienia nr {id}", "risk": 1, "undo": "reminders_restore" },
+    "reminders_add": { "title": "Przypomnienie: {text}", "risk": 1, "undo": "reminders_restore",
+      "labels": { "date": "dzień", "time": "godzina", "in_minutes": "za minut", "repeat": "powtarzanie" } },
+    "reminders_change": { "title": "Zmiana przypomnienia nr {id}", "risk": 1, "undo": "reminders_restore",
+      "labels": { "text": "treść", "date": "dzień", "time": "godzina", "in_minutes": "za minut", "repeat": "powtarzanie" } },
     "reminders_delete": { "title": "Usunięcie przypomnienia nr {id}", "risk": 1, "undo": "reminders_restore" },
     "reminders_restore": { "title": "Przywrócenie przypomnienia", "risk": 1 }
   }

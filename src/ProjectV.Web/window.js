@@ -280,6 +280,14 @@ function typed() {
   search();
 }
 
+// The beginning of a command that the user has to finish.
+addEventListener('draft', ({ detail }) => {
+  text.value = detail;
+  typist.update();
+  typed();
+  text.focus();
+});
+
 // ---- Commands
 
 let known = [], chosen = 0;
@@ -288,6 +296,9 @@ async function loadCommands() {
   learn();
   showCommands();
 }
+
+// Tab knows the names of the routines.
+addEventListener('routines', learn);
 
 /** Commands may come from the bar or from another program too, so every opening of the window asks again. */
 async function learn() {

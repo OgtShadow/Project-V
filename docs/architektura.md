@@ -170,12 +170,24 @@ Zbudowane w zadaniu 3.3. Rutyna to lista od 1 do 20 kroków z narzędzi różnyc
 
 - **Uruchamianie.** Nazwa albo jedno z własnych zdań, napisane słowo w słowo, uruchamia rutynę od razu i bez modelu. Wielkość liter, polskie znaki i „proszę” nie mają znaczenia. Inne słowa, np. „zaczynamy pracę, ale bez muzyki”, rozumie model: widzi listę rutyn i może jedną uruchomić, także z pominięciem kroków.
 - **Pominięcie kroku.** „Tryb pracy bez 2 i 3” pomija kroki o tych numerach, także bez modelu. Okno wysyła takie samo zdanie, gdy krok jest odznaczony. Jeśli żaden z pozostałych kroków nie wymaga zgody, V nie pyta.
+- **Miejsce na słowo.** Krok może mieć w argumencie jedno miejsce w klamrach, np. `{gra}`. Wypełnia je koniec zdania: „tryb gry Factorio”. Bez niego V pyta „Gra?” i niczego nie uruchamia. Stała zgoda na taką rutynę dotyczy podanego słowa.
+- **Gotowe rutyny (zadanie 3.5).** Przy pierwszym starcie V dodaje „tryb pracy”, „koniec pracy” i „tryb gry” ([0030](decyzje/0030-tryb-pracy-i-gry.md), [0037](decyzje/0037-rutyna-koniec-pracy.md)). Robi to raz, więc zmienione i usunięte nie wracają. Kroki są w `src/ProjectV.Core/Routines/starter.json`.
 - **Zgoda.** Jeśli któryś krok ma poziom 2, V pyta raz o całą rutynę i pokazuje wszystkie kroki. Stała zgoda obejmuje tylko tę rutynę, a nie jej narzędzia osobno, i przestaje działać po każdej zmianie nazwy lub kroków. Zmiana samych zdań jej nie rusza. Zgodę odwołuje się tak jak pozostałe.
 - **„Zawsze pytaj”.** Krok z tym znacznikiem ma własne pytanie, mimo zgody na całość. Odmowa pomija tylko ten krok.
 - **Błędy i cofanie.** Kroki nie zależą od siebie, więc nieudany nie zatrzymuje reszty, a V na końcu go wymienia. „Cofnij wszystko” i przycisk pod odpowiedzią cofają całą rutynę od ostatniego kroku i mówią, czego nie da się cofnąć.
 - **Tworzenie.** „Zapisz to jako rutynę tryb pracy” zapisuje to, co zrobiło ostatnie polecenie, bez kroków nieudanych i samego odczytu. W oknie (zadanie 3.4) listę układa się z tego, co V ostatnio zrobił, więc nie trzeba znać narzędzi ani ich argumentów. Model nie ma narzędzia, które tworzy, zmienia lub usuwa rutynę.
 - **Czego rutyna nie przyjmie.** Narzędzi, które tylko odczytują, oraz wykonania planu, np. `files_apply_plan`, bo plan jest za każdym razem inny.
 - **Propozycja:** usunięcia rutyny nie da się cofnąć, więc przycisk w oknie prosi o drugie kliknięcie.
+
+### Karta wolna aż do
+
+Zbudowane w zadaniu 3.5. „Zwolnij kartę” usuwa model z pamięci karty raz, a „zwolnij kartę do zamknięcia Factorio”, „do 22:30” albo „na dwie godziny” trzyma ją wolną do tego czasu.
+
+- **W tym czasie** działają gotowe zdania, także z nazwą, np. „zamknij Spotify”, oraz komendy i rutyny. Gdy polecenie wymaga modelu, V pyta, czy go wczytać. Zgoda kończy rezerwację, a odmowa zostawia kartę wolną. Dotyczy to też kolejki. Rozmowa nie jest wtedy streszczana.
+- **Koniec.** Rezerwację kończą: warunek, „koniec grania”, „cofnij” albo przycisk w Ustawieniach. Model wczytuje się dopiero przy następnym poleceniu. Restart rdzenia też ją kończy.
+- **Zamknięcie programu** sprawdza moduł, który ma w `module.json` pole `running`. Rdzeń pyta go co 15 s i kończy po trzech odpowiedziach „nie działa” z rzędu, bo program startowy potrafi zniknąć na chwilę przed grą. Na pierwsze uruchomienie czeka do 10 minut.
+- **Gry.** Moduł `apps` porównuje tylko nazwy działających procesów z nazwą z menu Start. Nie zagląda do pamięci gry. **Otwarte:** League of Legends między meczami ma tylko klienta o innej nazwie, więc rezerwacja może się wtedy skończyć. Sprawdzi to próba na komputerze.
+- `card_release` to narzędzie rdzenia, a nie modułu, bo żaden moduł nie decyduje o modelu. Może być krokiem rutyny.
 
 ### Wyłączanie modułów
 
@@ -291,6 +303,8 @@ tests/bruno/modules/<nazwa>/    zapytania do narzędzi modułu
 - `foreign` (opcjonalne, przy narzędziu) mówi, że wynik zawiera tekst napisany przez kogoś innego, np. treść dokumentu, strony lub wiadomości. Nie dotyczy to nazw plików, pogody ani stanu komputera.
 - `uses` (opcjonalne) wymienia narzędzia innych modułów, których moduł może potrzebować. Jego narzędzie zwraca wtedy błąd `ToolResult.NeedsFirst` z nazwą i argumentami tamtego, a rdzeń je uruchamia i raz powtarza wywołanie. Działa to także bez modelu. Oba działania są w dzienniku i w jednej grupie cofania. Rdzeń nie uruchomi narzędzia spoza `uses` ani takiego, które wymaga zgody (poziom 2), a bez tamtego modułu zostaje zwykły błąd.
 - `upcoming` (etap 2, opcjonalne) wskazuje narzędzie poziomu 0 bez parametrów, które razem z tekstem zwraca listę „co i kiedy” (`ToolResult.WithUpcoming`). Dział „Dzisiaj” pokazuje ją jako „Nadchodzi”. Rdzeń nie wie więc nic o przypomnieniach, a kalendarz w przyszłości dołączy tak samo.
+- `running` (opcjonalne, zadanie 3.5) wskazuje narzędzie poziomu 0 z parametrem `name`, które mówi, czy program działa (`ToolResult.WithRunning`). Nieznany program jest błędem.
+- `labels` (opcjonalne, przy narzędziu, zadanie 3.5) to polskie nazwy argumentów, których nie pokazuje `title`, np. `"in_minutes": "za minut"`. Widać je w pytaniu o zgodę i w krokach rutyny.
 - `facts` (opcjonalne, zadanie 3.2) ma moduł, który przechowuje to, co V ma pamiętać o użytkowniku. Wskazuje dwa narzędzia: `list` (poziom 0, bez parametrów, zwraca `ToolResult.WithFacts`) i `delete` (poziom 1 z cofaniem, parametr `id`).
   - Rdzeń sam woła `list` przed każdym zapytaniem do modelu i dokleja na początku rozmowy te fakty, które moduł oznaczył jako będące pod ręką. O pozostałych mówi tylko, ile ich jest. Nie zapisuje tego w dzienniku, bo nic się nie zmienia.
   - Ustawienia pokazują wszystkie fakty i usuwają je narzędziem `delete`.
@@ -450,7 +464,7 @@ Obu naraz nie uruchamiamy, bo zajmują ten sam port i kartę.
 | Uruchamianie mowy | sherpa-onnx | [pakiet dla .NET](https://www.nuget.org/packages/org.k2fsa.sherpa.onnx), więc może obejdzie się bez Pythona; do sprawdzenia w etapie 4 |
 | Słowo wybudzające | własny model openWakeWord albo LiveKit WakeWord | patrz [słowo wybudzające](#słowo-wybudzające) |
 | Discord | lokalne RPC Discorda | [pozwala dołączyć do kanału głosowego](https://docs.discord.com/developers/topics/rpc). Aplikacja bez zatwierdzenia działa tylko dla kont z listy testerów, więc trzeba założyć własną aplikację i dodać do niej swoje konto |
-| Dom | Home Assistant przez REST i WebSocket ([0038](decyzje/0038-plan-symulowanego-domu.md)) | wystarczy token konta bez uprawnień administratora, co potwierdziła próba na Linuksie. Narzędzia serwera MCP nie mają naszych poziomów ryzyka i cofania |
+| Dom | Home Assistant przez REST i WebSocket ([0038](decyzje/0038-plan-symulowanego-domu.md)) | wystarczy token konta bez uprawnień administratora, co potwierdziła próba w zadaniu 5.1. Narzędzia serwera MCP nie mają naszych poziomów ryzyka i cofania |
 
 ### Wybór modelu
 
@@ -572,7 +586,8 @@ Jedna kolekcja leży w `tests/bruno/`. Otwiera się ją w aplikacji Bruno, a te 
 | `PUT /modules/{nazwa}` (etap 3) | `{ "on": false }` wyłącza moduł, `true` go włącza; `GET /modules` podaje stan w polu `on` |
 | `GET /facts`, `DELETE /facts/{moduł}/{id}` (etap 3) | co V pamięta o użytkowniku, od najnowszego, i usunięcie jednego wpisu |
 | `GET /chat/storage`, `PUT /chat/storage` (etap 2) | miejsce zajęte przez rozmowę i limit w bajtach, od 50 MB do 100 GB |
-| `GET /card`, `POST /card/release` (etap 2) | czy model zajmuje kartę graficzną i jej zwolnienie |
+| `GET /card`, `POST /card/release` (etap 2) | czy model zajmuje kartę graficzną i jej zwolnienie; `held` mówi, do kiedy karta ma być wolna (etap 3) |
+| `DELETE /card/hold` (etap 3) | kończy rezerwację karty |
 | `GET /notices` (etap 2) | powiadomienia, których użytkownik jeszcze nie zamknął |
 | `POST /notices/{id}/seen` (etap 2) | oznacza powiadomienie jako zamknięte |
 

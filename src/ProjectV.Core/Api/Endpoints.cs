@@ -46,8 +46,8 @@ public static class Endpoints
 
         app.MapPost("/tools/{name}", async (string name, Dictionary<string, JsonElement> arguments, IToolSource tools, WaitingActions actions) =>
         {
-            // A routine is started with a message, because its steps belong to the conversation.
-            if (name is RoutineStore.Tool or RoutineStore.ShowTool)
+            // A routine is started with a message, because its steps belong to the conversation. So does the model on the card.
+            if (AllTools.IsOfCore(name))
                 return Results.NotFound();
             var known = tools.Find(name) is not null;
             var outcome = await actions.RunAsync(new(name, arguments.ToDictionary(a => a.Key, a => (object?)a.Value), "api"));
@@ -164,8 +164,9 @@ public static class Endpoints
             return Results.Ok(new { messages.Limit, Used = messages.Size });
         });
 
-        // Null: Ollama does not answer.
-        app.MapGet("/card", async (GraphicsCard card, CancellationToken cancellationToken) => new { Used = await card.IsUsedAsync(cancellationToken) });
+        // Used is null when Ollama does not answer. Held says until when the card stays free.
+        app.MapGet("/card", async (GraphicsCard card, CardHold hold, CancellationToken cancellationToken) => new { Used = await card.IsUsedAsync(cancellationToken), Held = hold.Reason });
+        app.MapDelete("/card/hold", (CardHold hold) => hold.End() ? Results.NoContent() : Results.NotFound());
         app.MapPost("/card/release", async (GraphicsCard card, CancellationToken cancellationToken) => new { Text = await card.ReleaseAsync(cancellationToken) });
 
         app.MapGet("/notices", (NoticeStore notices) => notices.Unseen());

@@ -7,6 +7,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Routines\starter.json" LogicalName="starter.json" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\ProjectV.ModuleHost\ProjectV.ModuleHost.csproj" />
   </ItemGroup>
 

@@ -1,5 +1,6 @@
 using ProjectV.Contracts;
 using ProjectV.Core;
+using ProjectV.Core.Routines;
 using ProjectV.ModuleHost;
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
@@ -8,6 +9,7 @@ await using var modules = await ModuleStartup.LoadAsync(RunsOn.Core, Console.Out
 try
 {
     await using var app = CoreApp.Build(CoreSettings.FromEnvironment(), modules);
+    app.Services.GetRequiredService<RoutineStore>().AddStarter();
     await app.RunAsync();
     return 0;
 }

@@ -59,12 +59,16 @@ public sealed class RoutineBook(RoutineStore store, IToolCatalog tools, GrantSto
             .DistinctBy(a => (a.Tool, a.Arguments)).Take(MostSteps).Select(StepOf),
     ];
 
-    private RoutineStep StepOf(ActionEntry action) =>
-        new(action.Tool, JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(action.Arguments)!, Title: ActionText.Title(tools, action.Tool, action.Arguments));
+    private RoutineStep StepOf(ActionEntry action)
+    {
+        var step = new RoutineStep(action.Tool, JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(action.Arguments)!);
+        return step with { Title = TitleOf(tools, step) };
+    }
 
     private void Revoke(Routine routine)
     {
-        foreach (var grant in grants.Active().Where(g => g.Tool == RoutineStore.Tool && g.Scope == RoutineStore.ScopeOf(routine)))
+        // One with a place to fill may have a grant for each word that was given.
+        foreach (var grant in grants.Active().Where(g => g.Tool == RoutineStore.Tool && JsonDocument.Parse(g.Scope).RootElement.GetProperty("name").GetString() == routine.Name))
             grants.Revoke(grant.Id);
     }
 
@@ -74,7 +78,13 @@ public sealed class RoutineBook(RoutineStore store, IToolCatalog tools, GrantSto
         Steps = [.. routine.Steps.Select(s => s with { Title = TitleOf(tools, s) })],
     };
 
-    public static string TitleOf(ProjectV.ModuleHost.IToolSource tools, RoutineStep step) => ActionText.Title(tools, step.Tool, JsonSerializer.Serialize(step.Arguments, ActionGuard.Json));
+    /// <summary>With everything that the title leaves out, because two steps may differ only in that.</summary>
+    public static string TitleOf(ProjectV.ModuleHost.IToolSource tools, RoutineStep step)
+    {
+        var title = ActionText.Title(tools, step.Tool, JsonSerializer.Serialize(step.Arguments, ActionGuard.Json));
+        var details = tools.Find(step.Tool) is { } tool ? ActionText.Details(tool, step.Arguments.ToDictionary(a => a.Key, object? (a) => a.Value)) : new Dictionary<string, string>();
+        return details.Count == 0 ? title : $"{title} ({string.Join(", ", details.Select(d => $"{d.Key}: {d.Value}"))})";
+    }
 
     private string? Check(string name, List<string> phrases, List<RoutineStep> steps, string? id)
     {
@@ -96,6 +106,8 @@ public sealed class RoutineBook(RoutineStore store, IToolCatalog tools, GrantSto
             return $"Jest już {MostRoutines} rutyn. Usuń którąś.";
         if (steps.Count is 0 or > MostSteps)
             return $"Rutyna musi mieć od 1 do {MostSteps} kroków.";
+        if (RoutineStore.PlacesOf(steps).Count() > 1)
+            return "Rutyna może mieć najwyżej jedno miejsce w klamrach.";
         foreach (var step in steps)
         {
             if (tools.Find(step.Tool ?? "") is not { } tool || step.Tool is RoutineStore.Tool or RoutineStore.ShowTool)

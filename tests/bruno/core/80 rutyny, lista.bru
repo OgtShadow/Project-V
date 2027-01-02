@@ -12,5 +12,10 @@ get {
 
 assert {
   res.status: eq 200
-  res.body[0].name: eq Próba Bruno
+}
+
+tests {
+  test("jest wśród rutyn", function () {
+    expect(res.getBody().map(routine => routine.name)).to.include("Próba Bruno");
+  });
 }

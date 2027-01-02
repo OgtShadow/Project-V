@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.SignalR;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ProjectV.Contracts;
+using ProjectV.Core.Chat;
 using ProjectV.Core.Routines;
 using ProjectV.ModuleHost;
 
@@ -151,15 +152,23 @@ public interface IToolCatalog : IToolSource
 {
     /// <summary>Descriptions of the tools that can be used now.</summary>
     IEnumerable<Tool> List();
+
+    /// <summary>What the modules do that the user has switched off.</summary>
+    IEnumerable<string> SwitchedOff() => [];
 }
 
 /// <summary>All tools, no matter if their module runs in the core or on the node.</summary>
-public sealed class AllTools(ModuleRegistry local, NodeRegistry nodes, RoutineStore routines, ModuleSwitch modules) : IToolCatalog
+public sealed class AllTools(ModuleRegistry local, NodeRegistry nodes, RoutineStore routines, ModuleSwitch modules, CardHold card) : IToolCatalog
 {
+    /// <summary>They belong to the core, so only the conversation uses them.</summary>
+    public static bool IsOfCore(string tool) => tool is RoutineStore.Tool or RoutineStore.ShowTool or CardHold.Tool or CardHold.LoadTool;
+
     public ToolManifest? Find(string tool) => tool switch
     {
         RoutineStore.Tool => RoutineStore.Manifest,
         RoutineStore.ShowTool => RoutineStore.ShowManifest,
+        CardHold.Tool => CardHold.Manifest,
+        CardHold.LoadTool => CardHold.LoadManifest,
         _ => local.Find(tool) ?? nodes.Find(tool),
     };
 
@@ -169,16 +178,68 @@ public sealed class AllTools(ModuleRegistry local, NodeRegistry nodes, RoutineSt
 
     public string? SwitchedOff(string tool) => (local.ModuleOf(tool) ?? nodes.ModuleOf(tool)) is { } module && !modules.IsOn(module) ? module : null;
 
-    public IEnumerable<Tool> List() => local.Modules.SelectMany(m => m.Tools).Concat(nodes.Online ? nodes.Tools : []).Where(t => SwitchedOff(t.Name) is null);
+    public IEnumerable<string> SwitchedOff() => local.Modules.Select(m => m.Manifest).Concat(nodes.Info?.Modules.Select(m => m.Manifest) ?? [])
+        .Where(m => !modules.IsOn(m.Name)).Select(m => m.Description);
+
+    public IEnumerable<Tool> List() => local.Modules.SelectMany(m => m.Tools).Concat(nodes.Online ? nodes.Tools : []).Where(t => SwitchedOff(t.Name) is null).Append(CardHold.Description);
 
     public Task<CallToolResult> CallAsync(string tool, IReadOnlyDictionary<string, object?> arguments, CancellationToken cancellationToken = default) =>
-        tool is RoutineStore.Tool or RoutineStore.ShowTool ? Task.FromResult(Show(arguments.GetValueOrDefault("name")?.ToString() ?? "", RoutineStore.SkipOf(arguments)))
+        tool == CardHold.Tool ? HoldAsync(arguments.GetValueOrDefault("until")?.ToString()?.Trim(), cancellationToken)
+        : tool == CardHold.LoadTool ? Task.FromResult(EndHold())
+        : tool is RoutineStore.Tool or RoutineStore.ShowTool ? Task.FromResult(Show(arguments.GetValueOrDefault("name")?.ToString() ?? "", arguments.GetValueOrDefault("with")?.ToString(), RoutineStore.SkipOf(arguments)))
         : local.Find(tool) is null ? nodes.CallAsync(tool, arguments, cancellationToken) : local.CallAsync(tool, arguments, cancellationToken);
 
-    /// <summary>The steps themselves go through the guard one by one, so here the routine only says what they are.</summary>
-    private CallToolResult Show(string name, IReadOnlyCollection<int> skip)
+    /// <summary>Only says what will be: the model itself leaves the card at the end of the message, because it may still have to answer.</summary>
+    private async Task<CallToolResult> HoldAsync(string? until, CancellationToken cancellationToken)
     {
-        var steps = routines.Named(name)?.Steps ?? throw new ModuleException($"nie ma rutyny „{name}”");
+        if (until is not { Length: > 0 })
+            return Undoable("Karta będzie wolna do następnego polecenia, które potrzebuje modelu.");
+        if (card.ReadTime(until) is { } moment)
+            card.Start(moment, null);
+        else if (await IsRunningAsync(until, cancellationToken) is { Problem: { } problem })
+            return new() { Content = [new TextContentBlock { Text = problem }], IsError = true };
+        else
+            card.Start(null, until);
+        return Undoable($"Karta będzie wolna {card.Reason}. Do tego czasu działają gotowe zdania i rutyny, a o wczytanie modelu zapytam. Wcześniej kończy to „koniec grania”.");
+
+        // The way back needs no arguments.
+        static CallToolResult Undoable(string text) => new()
+        {
+            Content = [new TextContentBlock { Text = text }], Meta = new() { [ToolManifest.UndoMetadataKey] = new System.Text.Json.Nodes.JsonObject() },
+        };
+    }
+
+    private CallToolResult EndHold()
+    {
+        card.End();
+        return new() { Content = [new TextContentBlock { Text = "V może znów używać karty." }] };
+    }
+
+    /// <returns>Running is null when nobody knows. Then the problem says why.</returns>
+    public async Task<(bool? Running, string? Problem)> IsRunningAsync(string app, CancellationToken cancellationToken)
+    {
+        var tool = local.Modules.Select(m => m.Manifest).Concat(nodes.Online ? nodes.Info!.Modules.Select(m => m.Manifest) : [])
+            .FirstOrDefault(m => m.Running is not null && modules.IsOn(m.Name))?.Running;
+        if (tool is null)
+            return (null, "Nie mam teraz jak sprawdzić, czy program działa.");
+        try
+        {
+            var result = await CallAsync(tool, new Dictionary<string, object?> { ["name"] = app }, cancellationToken);
+            return result.IsError != true && result.Meta?[RunningProgram.MetadataKey] is { } running
+                ? ((bool)running!, null)
+                : (null, string.Join('\n', result.Content.OfType<TextContentBlock>().Select(c => c.Text)));
+        }
+        catch (ModuleException ex)
+        {
+            return (null, ex.Message);
+        }
+    }
+
+    /// <summary>The steps themselves go through the guard one by one, so here the routine only says what they are.</summary>
+    private CallToolResult Show(string name, string? with, IReadOnlyCollection<int> skip)
+    {
+        var routine = routines.Named(name) ?? throw new ModuleException($"nie ma rutyny „{name}”");
+        var steps = RoutineStore.Fill(routine, with, skip).Routine.Steps;
         var text = string.Join('\n', steps.Select((s, i) => $"{i + 1}. {RoutineBook.TitleOf(this, s)}{(skip.Contains(i + 1) ? " (pomijam)" : s.AlwaysAsk ? " (zapytam osobno)" : "")}"));
         return new() { Content = [new TextContentBlock { Text = text }] };
     }

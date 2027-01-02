@@ -1,0 +1,15 @@
+meta {
+  name: karta, nie jest zajeta
+  type: http
+  seq: 87
+}
+
+delete {
+  url: {{coreUrl}}/card/hold
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 404
+}

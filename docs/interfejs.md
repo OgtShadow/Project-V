@@ -87,7 +87,7 @@ Pytanie czeka na odpowiedź do wygaśnięcia i nie przejmuje klawiatury, więc `
   - „Uruchom” wysyła zwykłe polecenie, np. „tryb pracy bez kroku 2”, więc rutyna czeka na swoją kolej i widać ją w rozmowie.
   - W edytorze są nazwa, własne zdania i kroki. Krok można dodać, przesunąć wyżej, usunąć albo oznaczyć „Zawsze pytaj o ten krok”. Kroki wybiera się z tego, co V ostatnio zrobił. Gdy czegoś tam nie ma, wystarczy raz wydać zwykłe polecenie.
   - „Usuń rutynę” wymaga drugiego kliknięcia, bo usunięcia nie da się cofnąć.
-  - W „Dzisiaj” każda rutyna ma przycisk, a kafelek znika, gdy nie ma żadnej.
+  - W „Dzisiaj” każda rutyna ma przycisk, a kafelek znika, gdy nie ma żadnej. Rutyna, która potrzebuje słowa, np. „tryb gry”, wpisuje swój początek do pola, a użytkownik dopisuje grę.
 - **Szerokość kafelków, zadanie 3.4 (Propozycja).** Przycisk w rogu kafelka w „Dzisiaj” przełącza połowę i całą szerokość. Połowa, która nie ma pary albo byłaby zbyt wąska do czytania, sama zajmuje cały wiersz.
 - **Wyłączanie modułów, zadanie 3.4 (Propozycja).** Każdy moduł w Ustawieniach ma przycisk „Wyłącz” lub „Włącz”. Skutki opisuje [architektura](architektura.md#wyłączanie-modułów).
 - Ikona w zasobniku pokazuje stan V i otwiera pasek. Zamknięcie okna niczego nie przerywa.

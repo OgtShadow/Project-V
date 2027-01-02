@@ -1,0 +1,83 @@
+[
+  {
+    "name": "tryb pracy",
+    "phrases": [
+      "zaczynam pracę",
+      "zaczynamy pracę"
+    ],
+    "steps": [
+      {
+        "tool": "apps_open",
+        "arguments": {
+          "name": "Docker Desktop"
+        }
+      },
+      {
+        "tool": "apps_open",
+        "arguments": {
+          "name": "Visual Studio Code"
+        }
+      },
+      {
+        "tool": "apps_open",
+        "arguments": {
+          "name": "Spotify"
+        }
+      },
+      {
+        "tool": "apps_open",
+        "arguments": {
+          "name": "Claude"
+        }
+      }
+    ]
+  },
+  {
+    "name": "koniec pracy",
+    "phrases": [
+      "kończę pracę",
+      "kończymy pracę"
+    ],
+    "steps": [
+      {
+        "tool": "apps_close",
+        "arguments": {
+          "name": "Visual Studio Code"
+        }
+      }
+    ]
+  },
+  {
+    "name": "tryb gry",
+    "phrases": [
+      "gramy w",
+      "zagrajmy w"
+    ],
+    "steps": [
+      {
+        "tool": "apps_open",
+        "arguments": {
+          "name": "{gra}"
+        }
+      },
+      {
+        "tool": "apps_open",
+        "arguments": {
+          "name": "Spotify"
+        }
+      },
+      {
+        "tool": "apps_open",
+        "arguments": {
+          "name": "Discord"
+        }
+      },
+      {
+        "tool": "card_release",
+        "arguments": {
+          "until": "{gra}"
+        }
+      }
+    ]
+  }
+]

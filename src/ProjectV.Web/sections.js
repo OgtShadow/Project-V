@@ -147,6 +147,11 @@ async function loadComputer() {
   const [card, disk] = await Promise.all([ask('card'), ask('disk')]);
   const used = card?.used;
   redraw(at('computer'),
+    card?.held && row('Karta ma być wolna', `${card.held}. Do tego czasu V pyta, zanim wczyta model.`, button('Zakończ', 'hold', async event => {
+      event.currentTarget.disabled = true;
+      await ask('endHold');
+      loadComputer();
+    })),
     row('Karta graficzna', used == null ? 'Ollama nie odpowiada.' : used ? 'Model V zajmuje pamięć karty.' : 'Model V nie zajmuje teraz karty.',
       used && button('Zwolnij kartę', 'card', async event => {
         event.currentTarget.disabled = true;

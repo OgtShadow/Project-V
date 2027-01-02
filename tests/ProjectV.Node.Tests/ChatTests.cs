@@ -14,6 +14,7 @@ using ProjectV.Core;
 using ProjectV.Core.Chat;
 using ProjectV.Core.Guard;
 using ProjectV.Core.Journal;
+using ProjectV.Core.Routines;
 using ProjectV.Core.Notices;
 using ProjectV.ModuleHost;
 using ProjectV.Node;
@@ -1061,11 +1062,102 @@ public sealed class ChatTests : IAsyncLifetime
         Assert.Contains("jest wyłączony", await (await http.PostAsJsonAsync("/tools/sample_set", new { value = "b" })).Content.ReadAsStringAsync());
         ModelSays("Nie mam takiego narzędzia.");
         await chat.SendAsync("zmień na b", default);
+        Assert.Contains("switched off these modules in Ustawienia, so their tools are missing: Moduł próbny", _requests.Last()["messages"]![0]!["content"]!.ToString());
         Assert.DoesNotContain("sample_set", _requests.Last()["tools"]!.AsArray().Select(t => t!["function"]!["name"]!.ToString()));
         Assert.Contains("Cofnięte: sample_set", (await chat.SendAsync("cofnij", default)).Text);
 
         await http.PutAsJsonAsync($"/modules/{name}", new { on = true });
         Assert.Contains("zrobione: sample_set", (await chat.SendAsync("porządki", default)).Text);
+    }
+
+    [Fact]
+    public async Task Routine_takes_a_word_and_asks_when_it_is_missing()
+    {
+        using var http = await WithRoutineAsync("Tryb gry", Step("sample_set", new { value = "{gra}" }), Step("sample_remember", new { text = "x" }), Step(CardHold.Tool, new { until = "{gra}" }));
+        using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
+
+        Assert.StartsWith("Gra? Napisz całe polecenie", (await chat.SendAsync("tryb gry", default)).Text);
+        var text = (await chat.SendAsync("sprzątamy Heroes III bez 2", default)).Text!; // its own phrase
+        Assert.Contains("sample_set {\"value\":\"Heroes III\"}, Zwolnienie karty: Heroes III", text);
+        Assert.DoesNotContain("sample_remember", text);
+        Assert.Equal("do zamknięcia programu Heroes III", (string?)(await http.GetFromJsonAsync<JsonObject>("/card"))!["held"]);
+        await chat.SendAsync("koniec grania", default);
+        Assert.Empty(_requests);
+
+        ModelCalls("routine_run", new() { ["name"] = "tryb gry" });
+        ModelSays("W co gramy?");
+        await chat.SendAsync("pograłbym w coś", default);
+        Assert.Contains("Ask the user", LastToolResult());
+        ModelCalls("routine_run", new() { ["name"] = "tryb gry", ["with"] = "Factorio", ["skip"] = new JsonArray(3) });
+        ModelSays("Gotowe.");
+        await chat.SendAsync("w Factorio", default);
+        Assert.Contains("Factorio", LastToolResult());
+    }
+
+    [Fact]
+    public async Task Starter_routines_come_once()
+    {
+        var store = _core.Services.GetRequiredService<RoutineStore>();
+        store.AddStarter();
+        Assert.Equal(["koniec pracy", "tryb gry", "tryb pracy"], store.All().Select(r => r.Name));
+        Assert.Equal("gra", RoutineStore.PlaceOf(store.Named("gramy w")!));
+        store.Delete(store.Named("tryb gry")!.Id);
+        store.AddStarter();
+        Assert.Equal(2, store.All().Count);
+        using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
+        Assert.Contains("Nie udało się: ", (await chat.SendAsync("zaczynam pracę", default)).Text); // without the module that opens programs
+    }
+
+    [Fact]
+    public async Task Card_stays_free_until_the_user_agrees_to_load_the_model()
+    {
+        using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
+        Assert.Contains("Karta będzie wolna do ", (await chat.SendAsync("zwolnij kartę na godzinę", default)).Text);
+
+        // What needs no model works, also with a text that the model would read better.
+        Assert.StartsWith("Zrobione: sample_set", (await chat.SendAsync("ustaw herbatę", default)).Text);
+        Assert.Contains("potrzebuję modelu", (await chat.SendAsync("/streść", default)).Text);
+        Assert.Contains("Ma być wolna do ", (await chat.SendAsync("/karta", default)).Text);
+
+        var question = (await chat.SendAsync("co słychać?", default)).Question!;
+        Assert.Equal((CardHold.LoadTool, null, "Wczytaj"), (question.Tool, question.Always, question.Button));
+        await chat.AnswerAsync(question.ActionId, ConsentAnswer.No, default);
+        Assert.StartsWith("Karta zostaje wolna do ", (await chat.NextAsync(default)).Text);
+        Assert.Empty(_requests);
+
+        question = (await chat.SendAsync("co słychać?", default)).Question!;
+        ModelSays("Wszystko gra.");
+        await chat.AnswerAsync(question.ActionId, ConsentAnswer.Once, default);
+        Assert.Equal("Wszystko gra.", (await chat.NextAsync(default)).Text);
+        ModelSays("Nadal.");
+        Assert.Equal("Nadal.", (await chat.SendAsync("a teraz?", default)).Text); // the hold has ended
+    }
+
+    [Fact]
+    public async Task Card_waits_for_a_program_and_leaves_the_model_only_after_the_answer()
+    {
+        using var http = new HttpClient { BaseAddress = new Uri(_core.Urls.First()) };
+        http.DefaultRequestHeaders.Authorization = new("Bearer", Token);
+        using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
+        async Task<string?> HeldAsync() => (string?)(await http.GetFromJsonAsync<JsonObject>("/card"))!["held"];
+
+        ModelCalls(CardHold.Tool, new() { ["until"] = "nieznany" });
+        ModelSays("Nie ma takiego programu.");
+        await chat.SendAsync("zwolnij kartę, aż zamknę coś", default);
+        Assert.Contains("No such program", LastToolResult());
+        Assert.Null(await HeldAsync());
+
+        ModelCalls(CardHold.Tool, new() { ["until"] = "gra" });
+        ModelSays("Karta jest wolna, aż zamkniesz grę.");
+        Assert.Equal("Karta jest wolna, aż zamkniesz grę.", (await chat.SendAsync("zwolnij kartę, aż zamknę grę", default)).Text); // no question in the middle
+        Assert.Equal("do zamknięcia programu gra", await HeldAsync());
+        Assert.Contains("Cofnięte: Zwolnienie karty: gra", (await chat.SendAsync("cofnij", default)).Text);
+        Assert.Null(await HeldAsync());
+
+        await chat.SendAsync("zwolnij kartę na godzinę", default);
+        Assert.Contains("V może znów używać karty", (await chat.SendAsync("koniec grania", default)).Text);
+        Assert.Equal(404, (int)(await http.DeleteAsync("/card/hold")).StatusCode);
+        Assert.Equal(404, (int)(await http.PostAsJsonAsync($"/tools/{CardHold.Tool}", new { })).StatusCode);
     }
 
     [Fact]

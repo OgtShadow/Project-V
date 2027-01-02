@@ -31,23 +31,54 @@ public sealed partial class RoutineStore(Database database)
         return All().FirstOrDefault(r => r.Phrases.Prepend(r.Name).Any(p => PhraseBook.Key(p) == key));
     }
 
-    /// <summary>The same, also with steps left out: "tryb pracy bez 2 i 3".</summary>
-    /// <param name="skip">Numbers of steps, from 1.</param>
-    public Routine? Asked(string message, out IReadOnlyCollection<int> skip)
+    /// <param name="Routine">With everything filled in.</param>
+    /// <param name="Skip">Numbers of steps, from 1.</param>
+    /// <param name="With">What was put in the place in braces.</param>
+    /// <param name="Missing">Name of the place that nothing was given for, e.g. "gra".</param>
+    public sealed record Request(Routine Routine, IReadOnlyCollection<int> Skip, string? With = null, string? Missing = null);
+
+    /// <summary>The same, also with a value and with steps left out: "tryb gry Factorio bez 2 i 3".</summary>
+    public Request? Asked(string message)
     {
-        skip = [];
-        if (Named(message) is { } whole)
+        if (Find(message, []) is { } whole)
             return whole;
-        if (Without().Match(message.Trim()) is not { Success: true } match || Named(match.Groups[1].Value) is not { } routine)
+        if (Without().Match(message.Trim()) is not { Success: true } match)
             return null;
         // Other numbers are for the model, because they may mean something else.
-        var numbers = Numbers(match.Groups[2].Value);
-        if (numbers.Any(n => n < 1 || n > routine.Steps.Count) || numbers.Count == routine.Steps.Count)
-            return null;
-        skip = numbers;
-        return routine;
+        var skip = Numbers(match.Groups[2].Value);
+        return Find(match.Groups[1].Value, skip) is { } part && skip.All(n => n >= 1 && n <= part.Routine.Steps.Count) && skip.Count < part.Routine.Steps.Count ? part : null;
     }
 
+    private Request? Find(string message, IReadOnlyCollection<int> skip)
+    {
+        if (Named(message) is { } named)
+            return Fill(named, null, skip);
+        var words = message.Trim().TrimEnd('.', '!').Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        for (var count = words.Length - 1; count > 0; count--)
+        {
+            if (Named(string.Join(' ', words[..count])) is { } routine && PlaceOf(routine) is not null)
+                return string.Join(' ', words[count..]) is { Length: <= 60 } value && !SeveralThings().IsMatch(value) ? Fill(routine, value, skip) : null;
+        }
+        return null;
+    }
+
+    public static Request Fill(Routine routine, string? value, IReadOnlyCollection<int> skip)
+    {
+        if (PlaceOf(routine) is not { } place)
+            return new(routine, skip);
+        return string.IsNullOrWhiteSpace(value) ? new(routine, skip, Missing: place)
+            : new(routine with { Steps = [.. routine.Steps.Select(s => s with { Arguments = s.Arguments.ToDictionary(a => a.Key, a => a.Value.ValueKind == JsonValueKind.String
+                ? JsonSerializer.SerializeToElement(a.Value.GetString()!.Replace($"{{{place}}}", value.Trim())) : a.Value) })] }, skip, value.Trim());
+    }
+
+    /// <summary>A routine may have one place for a word given at the start, e.g. "{gra}".</summary>
+    public static string? PlaceOf(Routine routine) => PlacesOf(routine.Steps).FirstOrDefault();
+
+    public static IEnumerable<string> PlacesOf(IEnumerable<RoutineStep> steps) => steps.SelectMany(s => s.Arguments.Values).Where(v => v.ValueKind == JsonValueKind.String)
+        .SelectMany(v => Place().Matches(v.GetString()!)).Select(m => m.Groups[1].Value).Distinct();
+
+    [GeneratedRegex(@"\{(\w+)\}")] private static partial Regex Place();
+    [GeneratedRegex(@"[,;]|(^| )(ale|bez|i|oraz|potem)( |$)", RegexOptions.IgnoreCase)] private static partial Regex SeveralThings();
     [GeneratedRegex(@"^(.+?),? bez (?:kroku |kroków |krokow )?(\d{1,2}(?:(?:, ?| i | oraz )\d{1,2})*)[.!]?$", RegexOptions.IgnoreCase)] private static partial Regex Without();
     [GeneratedRegex(@"\d{1,2}")] private static partial Regex Number();
 
@@ -61,10 +92,27 @@ public sealed partial class RoutineStore(Database database)
         ("$id", routine.Id), ("$name", routine.Name), ("$phrases", JsonSerializer.Serialize(routine.Phrases, ActionGuard.Json)),
         ("$steps", JsonSerializer.Serialize(routine.Steps.Select(s => s with { Title = null }), ActionGuard.Json)));
 
+    /// <summary>Routines that every user gets once. Later they are like any other, so they can be changed and deleted.</summary>
+    public void AddStarter()
+    {
+        const string done = "starter_routines";
+        if (database.Setting(done) is not null)
+            return;
+        foreach (var draft in Starter().Where(d => Named(d.Name!) is null))
+            Save(new(Guid.CreateVersion7().ToString(), draft.Name!, [.. draft.Phrases!.Where(p => Named(p) is null)], draft.Steps!));
+        database.SetSetting(done, "1");
+    }
+
+    public static IReadOnlyList<RoutineDraft> Starter()
+    {
+        using var file = typeof(RoutineStore).Assembly.GetManifestResourceStream("starter.json")!;
+        return JsonSerializer.Deserialize<List<RoutineDraft>>(file, JsonSerializerOptions.Web)!;
+    }
+
     public bool Delete(string id) => database.Execute("DELETE FROM routine WHERE id = $id", ("$id", id)) == 1;
 
     /// <summary>Arguments of <see cref="Tool"/>.</summary>
-    public static IReadOnlyDictionary<string, object?> ArgumentsOf(Routine routine, IReadOnlyCollection<int>? skip = null)
+    public static IReadOnlyDictionary<string, object?> ArgumentsOf(Routine routine, IReadOnlyCollection<int>? skip = null, string? with = null)
     {
         var arguments = new Dictionary<string, object?>
         {
@@ -74,6 +122,8 @@ public sealed partial class RoutineStore(Database database)
         // Not a part of the scope: who agreed to the whole, agreed to less.
         if (skip is { Count: > 0 })
             arguments["skip"] = string.Join(", ", skip.Order());
+        if (with is not null)
+            arguments["with"] = with;
         return arguments;
     }
 

@@ -106,10 +106,10 @@ internal sealed class ScriptedTools(ModuleRegistry[] modules, Dictionary<string,
         Task.FromResult<ModuleFacts[]>([new("memory", [.. Facts.Select((text, place) => new Fact(place + 1, text, DateTimeOffset.UnixEpoch, true)),
             .. Enumerable.Range(Facts.Count + 1, MoreFacts).Select(number => new Fact(number, "", DateTimeOffset.UnixEpoch, false))])]);
 
-    public IEnumerable<Tool> List() => modules.SelectMany(m => m.Modules).SelectMany(m => m.Tools);
+    public IEnumerable<Tool> List() => modules.SelectMany(m => m.Modules).SelectMany(m => m.Tools).Append(CardHold.Description);
 
     /// <summary>Without the phrases, because the set measures the model.</summary>
-    public ToolManifest? Find(string tool) => modules.Select(m => m.Find(tool)).FirstOrDefault(t => t is not null) is { } manifest ? manifest with { Phrases = null } : null;
+    public ToolManifest? Find(string tool) => tool == CardHold.Tool ? CardHold.Manifest with { Phrases = null } : modules.Select(m => m.Find(tool)).FirstOrDefault(t => t is not null) is { } manifest ? manifest with { Phrases = null } : null;
 
     public Task<CallToolResult> CallAsync(string tool, IReadOnlyDictionary<string, object?> arguments, CancellationToken cancellationToken = default)
     {
@@ -142,10 +142,11 @@ internal sealed class Tester : IDisposable
         var settings = CoreSettings.FromEnvironment() with { DataFolder = _folder, OllamaUrl = ollama, Model = model, Think = false };
         var messages = new MessageStore(database, TimeProvider.System);
         _card = new GraphicsCard(settings);
+        var hold = new CardHold(TimeProvider.System);
         var routines = _routines = new RoutineStore(database);
         _chat = new ChatService(
             settings, tools, _actions,
-            new BasicCommands(guard, undo, _journal, grants, _card, tools, new QueueStore(database, TimeProvider.System), new RoutineBook(routines, tools, grants, _journal), TimeProvider.System), messages, new CurrentTask(TimeProvider.System), tools, routines, lifetime, NullLogger<ChatService>.Instance);
+            new BasicCommands(guard, undo, _journal, grants, _card, hold, tools, new QueueStore(database, TimeProvider.System), new RoutineBook(routines, tools, grants, _journal), TimeProvider.System), messages, new CurrentTask(TimeProvider.System), tools, routines, _card, hold, lifetime, NullLogger<ChatService>.Instance);
     }
 
     public void Dispose()
@@ -161,6 +162,9 @@ internal sealed class Tester : IDisposable
         (_tools.Overrides, _tools.Facts, _tools.MoreFacts) = (command.Results, command.Facts ?? [], command.MoreFacts);
         foreach (var old in _routines.All())
             _routines.Delete(old.Id);
+        // Everybody has the starter ones, so the model sees them with every command.
+        foreach (var starter in command.Routine is null ? RoutineStore.Starter() : [])
+            _routines.Save(new(starter.Name!, starter.Name!, starter.Phrases!, starter.Steps!));
         if (command.Routine is { } name)
             _routines.Save(new("1", name, [], [.. new[] { "Docker Desktop", "Spotify" }.Select(app =>
                 new RoutineStep("apps_open", new Dictionary<string, JsonElement> { ["name"] = JsonSerializer.SerializeToElement(app) }))]));

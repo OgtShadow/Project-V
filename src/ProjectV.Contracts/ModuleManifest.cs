@@ -14,10 +14,12 @@ public enum RunsOn { Core, Desktop }
 /// <param name="Phrases">Messages that mean this tool, with its arguments, e.g. "ciszej": { "change": -20 }. They work without the model. One argument may come from the message: "zamknij {name}".</param>
 /// <param name="Preview">Tool of the same module that only reads. It gets the same arguments and returns, in Polish, what exactly would be done.</param>
 /// <param name="Foreign">True when the result has a text written by somebody else, e.g. a document or a page. It may contain hidden commands, so until the end of the message standing grants do not count.</param>
+/// <param name="Labels">Names of the arguments for the user, e.g. "in_minutes": "za minut". For those that the title does not show.</param>
 /// <param name="Button">Name of the action on the button that agrees to it, e.g. "Zamknij".</param>
 public sealed partial record ToolManifest(
     int Risk = ToolManifest.HighestRisk, string? Undo = null, IReadOnlyList<string>? Scope = null, string? Title = null, string? Button = null, string? Preview = null,
-    IReadOnlyDictionary<string, IReadOnlyDictionary<string, JsonElement>>? Phrases = null, bool Foreign = false)
+    IReadOnlyDictionary<string, IReadOnlyDictionary<string, JsonElement>>? Phrases = null, bool Foreign = false,
+    IReadOnlyDictionary<string, string>? Labels = null)
 {
     /// <summary>Names of the arguments that the title shows.</summary>
     public IEnumerable<string> ShownArguments() => Title is null ? [] : ArgumentPattern().Matches(Title).Select(m => m.Groups[1].Value);
@@ -61,6 +63,13 @@ public sealed record Fact(int Id, string Text, DateTimeOffset At, bool AtHand)
 /// <param name="Delete">Reversible, gets the "id" of one fact. The window calls it too.</param>
 public sealed record FactTools(string List, string Delete);
 
+/// <summary>Result of the tool named as "running": tells if a program works.</summary>
+public static class RunningProgram
+{
+    /// <summary>Key in the result metadata, true or false.</summary>
+    public const string MetadataKey = "projectv/running";
+}
+
 /// <summary>Content of module.json. Parse reports every problem at once, so the author fixes them in one go.</summary>
 public sealed partial record ModuleManifest
 {
@@ -81,6 +90,8 @@ public sealed partial record ModuleManifest
     public IReadOnlyList<string> Folders { get; init; } = [];
     /// <summary>Tool of this module that only reads, works without arguments and returns with its text a list of <see cref="Upcoming"/>.</summary>
     public string? Upcoming { get; init; }
+    /// <summary>Tool of this module that only reads, gets the "name" of a program and tells if it runs, see <see cref="RunningProgram"/>.</summary>
+    public string? Running { get; init; }
     /// <summary>After a text of somebody else every change made by such a module needs a consent, because what it keeps comes back in later messages.</summary>
     public FactTools? Facts { get; init; }
 
@@ -145,6 +156,9 @@ public sealed partial record ModuleManifest
 
         if (Upcoming is { } upcoming && (!Tools.TryGetValue(upcoming, out var tells) || tells is not { Risk: 0 }))
             yield return $"upcoming „{upcoming}” musi wskazywać narzędzie tego modułu z risk 0";
+
+        if (Running is { } running && (!Tools.TryGetValue(running, out var checks) || checks is not { Risk: 0 }))
+            yield return $"running „{running}” musi wskazywać narzędzie tego modułu z risk 0";
 
         if (Facts is { } facts)
         {

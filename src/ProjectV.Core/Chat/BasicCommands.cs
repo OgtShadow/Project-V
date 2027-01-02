@@ -9,7 +9,7 @@ using ProjectV.ModuleHost;
 namespace ProjectV.Core.Chat;
 
 /// <summary>Commands that work without the model. The model cannot use them, because they belong to the user.</summary>
-public sealed partial class BasicCommands(ActionGuard guard, UndoJournal undo, ActionJournal journal, GrantStore grants, GraphicsCard card, IToolSource tools, QueueStore queue, RoutineBook routines, TimeProvider time)
+public sealed partial class BasicCommands(ActionGuard guard, UndoJournal undo, ActionJournal journal, GrantStore grants, GraphicsCard card, CardHold hold, IToolSource tools, QueueStore queue, RoutineBook routines, TimeProvider time)
 {
     public const string NewTopic = "/nowy", Summarize = "/streść", Search = "/szukaj";
 
@@ -26,14 +26,14 @@ public sealed partial class BasicCommands(ActionGuard guard, UndoJournal undo, A
         new("/rutyny", "pokazuje rutyny; „zapisz to jako rutynę tryb pracy” zapisuje ostatnie polecenie"),
         new("/dziennik", "pokazuje ostatnie działania"),
         new("/kolejka", "pokazuje, co czeka; „/kolejka stop” wstrzymuje, „/kolejka start” wznawia"),
-        new("/karta", "zwalnia pamięć karty graficznej, np. przed grą"),
+        new("/karta", "zwalnia kartę graficzną; „zwolnij kartę do zamknięcia Factorio” trzyma ją wolną, a „koniec grania” to kończy"),
     ];
 
     public static readonly string Help = string.Join(", ", All.Where(c => c.Name != Summarize).Select(c => c.Name));
 
     /// <summary>A routine with such a name would never start.</summary>
     public static bool IsReserved(string message) => message.StartsWith('/') || SavedAs(message) is not null || Words(message) is ["cofnij", ..] or ["pokaż" or "pokaz", "zgody"]
-        or ["odwołaj" or "odwolaj", ..] or ["która" or "ktora", ..] or ["jaki", ..];
+        or ["odwołaj" or "odwolaj", ..] or ["która" or "ktora", ..] or ["jaki", ..] or ["koniec", "grania" or "gry"];
 
     /// <returns>The name from "zapisz to jako rutynę tryb pracy". Null when the message is something else.</returns>
     public static string? SavedAs(string message) => SaveRoutine().Match(message.Trim()) is { Success: true } match ? match.Groups[1].Value.Trim(' ', '.', '!', '„', '”', '"') : null;
@@ -59,7 +59,9 @@ public sealed partial class BasicCommands(ActionGuard guard, UndoJournal undo, A
             ["/dziennik"] => ListActions(),
             ["/kolejka"] => ListQueue(),
             ["/kolejka", "stop" or "start"] => PauseQueue(words[1] == "stop"),
-            ["/karta"] => await card.ReleaseAsync(cancellationToken),
+            ["/karta"] => $"{await card.ReleaseAsync(cancellationToken)}{(hold.Reason is { } until ? $" Ma być wolna {until}." : "")}",
+            ["koniec", "grania" or "gry"] or ["skończyłem" or "skończyłam" or "skonczylem" or "skonczylam", "grać" or "grac"] => hold.End()
+                ? "V może znów używać karty. Model wczyta się przy następnym poleceniu." : "Karta nie była zarezerwowana.",
             [['/', ..] unknown, ..] => $"Nie znam komendy {unknown}. Są: {Help}, {Summarize}.",
             _ => null,
         };

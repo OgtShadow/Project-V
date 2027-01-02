@@ -38,6 +38,7 @@ public class ActionTextTests
 
         var longName = new string('x', 500);
         Assert.Equal(longName, ActionText.Details(tool, new Dictionary<string, object?> { ["name"] = longName })["name"]);
+        Assert.Equal("b", ActionText.Details(tool with { Labels = new Dictionary<string, string> { ["folder"] = "miejsce" } }, new Dictionary<string, object?> { ["folder"] = "b" })["miejsce"]);
         Assert.Empty(ActionText.Details(new(), new Dictionary<string, object?> { ["name"] = "a" }));
     }
 }

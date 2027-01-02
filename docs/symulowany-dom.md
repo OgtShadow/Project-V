@@ -1,6 +1,6 @@
 # Symulowany dom
 
-**Stan:** plan przyjęty 2027-01-02 ([0038](decyzje/0038-plan-symulowanego-domu.md)). Na prośbę użytkownika dom powstał wcześniej, na gałęzi `core/simulated-home`. W Dockerze na Linuksie działa w całości, a próba w Docker Desktop na docelowym komputerze jest przed nami. V jeszcze nim nie steruje: moduł `home` powstanie w swojej kolejności.
+**Stan:** plan przyjęty 2027-01-02 ([0038](decyzje/0038-plan-symulowanego-domu.md)). Na prośbę użytkownika dom powstał wcześniej, na gałęzi `core/simulated-home`. Działa na docelowym komputerze w Docker Desktop. V jeszcze nim nie steruje: moduł `home` powstanie w swojej kolejności.
 
 Ten plik opisuje dom: pokoje, urządzenia i sposób ich symulowania. To, co V potrafi z nim zrobić, opisuje [moduł `home`](umiejetnosci/home.md).
 
@@ -111,18 +111,18 @@ Potrzebny jest Docker Desktop. Za pierwszym razem pobiera się około 700 MB, a 
 
 ## Co już wiadomo
 
-Sprawdzone 2027-01-02 w Dockerze na Linuksie:
+Sprawdzone 2027-01-02 w Dockerze na Linuksie i w Docker Desktop 4.88.1 na docelowym komputerze:
 
-- Dom wstaje od zera w kilkanaście sekund, a wszystkie urządzenia i obie awarie przechodzą `-Check`.
+- Pierwsze uruchomienie z pobraniem obrazu i sprawdzeniem trwało 2 min 15 s, a ponowny start 5 s. Wszystkie urządzenia i obie awarie przechodzą `-Check`.
 - Konto V nie ma uprawnień administratora, a mimo to odczytuje pokoje i etykiety oraz steruje urządzeniami. Lista urządzeń w osobnym pliku nie będzie więc potrzebna.
 - Inny kontener w tej samej sieci steruje domem pod adresem `http://homeassistant:8123`. Tak samo połączy się rdzeń.
-- Stan przetrwał restart. Roleta zatrzymana w połowie drogi dokończyła ruch.
-- Kontener zajmuje około 300 MB pamięci RAM.
+- Stan przetrwał restart, a roleta zatrzymana w połowie drogi dokończyła ruch (sprawdzone na Linuksie).
+- Kontener zajmuje 336 MB pamięci RAM, zmierzone krótko po starcie.
 - Pokoje i konta zakłada skrypt przez API, którego część nie jest opisana w dokumentacji. Przy zmianie wersji trzeba uruchomić `-New -Check`.
 
 ## Na co uważać
 
-- **Docker Desktop.** Home Assistant [pisze, że Docker Desktop nie zadziała](https://www.home-assistant.io/installation/generic-x86-64-other/), i zaleca tryb sieci hosta. Spodziewamy się, że symulacji wystarczy zwykły port, bo nie szuka urządzeń w sieci. To założenie, które trzeba jeszcze sprawdzić na docelowym komputerze. Jeśli się nie potwierdzi, Home Assistant stanie w maszynie wirtualnej.
+- **Docker Desktop.** Home Assistant [pisze, że Docker Desktop nie zadziała](https://www.home-assistant.io/installation/generic-x86-64-other/). Symulacja działa mimo to, bo nie szuka urządzeń w sieci i wystarcza jej zwykły port. Nie dotyczy to prawdziwego domu: ten powstanie na osobnym urządzeniu.
 
 ## Zadania
 

@@ -8,6 +8,9 @@ public interface IDesktop
     /// <summary>True when the application has a visible window.</summary>
     bool IsOpen(InstalledApp app);
 
+    /// <summary>True also for a program without a window, or one that belongs to an administrator, as some games do.</summary>
+    bool IsRunning(InstalledApp app);
+
     /// <summary>Restores the window and brings it to the front. Windows may only highlight it on the taskbar.</summary>
     void Show(InstalledApp app);
 

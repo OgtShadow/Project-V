@@ -62,6 +62,9 @@ public sealed class ChatService : IDisposable
         /// <summary>Set when a tool was called, also without success.</summary>
         public bool Used { get; set; }
 
+        /// <summary>The model leaves the card when everything is said.</summary>
+        public bool ReleasesCard { get; set; }
+
         public int? Tokens { get; set; }
         public Task Run { get; set; } = Task.CompletedTask;
 
@@ -82,6 +85,8 @@ public sealed class ChatService : IDisposable
     private readonly CurrentTask _task;
     private readonly IFactSource _facts;
     private readonly RoutineStore _routines;
+    private readonly GraphicsCard _card;
+    private readonly CardHold _hold;
     private readonly CancellationToken _stopping;
     private readonly ILogger<ChatService> _log;
     private readonly HttpClient _http;
@@ -93,10 +98,10 @@ public sealed class ChatService : IDisposable
     private Task _tidying = Task.CompletedTask;
 
     public ChatService(
-        CoreSettings settings, IToolCatalog tools, WaitingActions actions, BasicCommands commands, MessageStore messages, CurrentTask task, IFactSource facts, RoutineStore routines,
+        CoreSettings settings, IToolCatalog tools, WaitingActions actions, BasicCommands commands, MessageStore messages, CurrentTask task, IFactSource facts, RoutineStore routines, GraphicsCard card, CardHold hold,
         IHostApplicationLifetime lifetime, ILogger<ChatService> log)
     {
-        (_settings, _tools, _actions, _commands, _messages, _task, _facts, _routines, _stopping, _log) = (settings, tools, actions, commands, messages, task, facts, routines, lifetime.ApplicationStopping, log);
+        (_settings, _tools, _actions, _commands, _messages, _task, _facts, _routines, _card, _hold, _stopping, _log) = (settings, tools, actions, commands, messages, task, facts, routines, card, hold, lifetime.ApplicationStopping, log);
 
         _phrases = new PhraseBook(tools);
 
@@ -139,10 +144,14 @@ public sealed class ChatService : IDisposable
     /// <returns>Null when the model gave nothing useful.</returns>
     public async Task<Plan?> PlanAsync(string message, CancellationToken cancellationToken)
     {
-        if (_routines.Asked(message, out var skip) is { } routine)
-            return NeedsConsent(routine, skip) ? new([(RoutineStore.Tool, RoutineStore.ArgumentsOf(routine, skip), ToolManifest.HighestRisk)], "", [], "") : null;
-        if (_phrases.Find(message, guess: false) is { } known)
-            return new([(known.Tool, known.Arguments, _tools.Find(known.Tool)!.Risk)], "", [], "");
+        if (_routines.Asked(message) is { } wanted)
+            return wanted.Missing is null && NeedsConsent(wanted) ? new([(RoutineStore.Tool, ArgumentsOf(wanted), ToolManifest.HighestRisk)], "", [], "") : null;
+        // Without the model V also asks less: a free text in a phrase is taken as it is.
+        if (_phrases.Find(message, guess: _hold.Reason is not null) is { } known)
+            return known.Tool == CardHold.Tool ? null : new([(known.Tool, known.Arguments, _tools.Find(known.Tool)!.Risk)], "", [], "");
+
+        if (_hold.Reason is not null)
+            return null; // in its turn it asks about the model
 
         var group = Guid.CreateVersion7().ToString();
         var actions = new List<(string, IReadOnlyDictionary<string, object?>, int)>();
@@ -154,13 +163,14 @@ public sealed class ChatService : IDisposable
             {
                 // It has many steps, so it keeps its turn.
                 waits = true;
-                var (asked, without, wrong) = ReadRoutine(arguments);
-                if (wrong is not null)
-                    return new("", ActionState.Failed, wrong);
-                if (NeedsConsent(asked!, without))
-                    actions.Add((RoutineStore.Tool, RoutineStore.ArgumentsOf(asked!, without), ToolManifest.HighestRisk));
+                var (asked, wrong) = ReadRoutine(arguments);
+                if (asked is null)
+                    return new("", ActionState.Failed, wrong!);
+                if (NeedsConsent(asked))
+                    actions.Add((RoutineStore.Tool, ArgumentsOf(asked), ToolManifest.HighestRisk));
                 return new("", ActionState.Done, "Accepted. It will be done in its turn, so go on as if it was done.");
             }
+            waits |= tool == CardHold.Tool; // what runs now may still need the model
             var risk = _tools.Find(tool)?.Risk ?? ToolManifest.HighestRisk;
             if (risk == 0)
                 return await _actions.RunToEndAsync(new(tool, arguments, "plan", group), _ => { });
@@ -171,6 +181,8 @@ public sealed class ChatService : IDisposable
         }
 
         var options = Options();
+        if (_tools.SwitchedOff().ToList() is { Count: > 0 } off)
+            options.Instructions = $"The user has switched off these modules in Ustawienia, so their tools are missing: {string.Join("; ", off)}. When a request needs one of them, say that it is switched off in Ustawienia.";
         options.Tools = [.. Tools().Select(t => new ModuleFunction(t, RunAsync))];
         var said = new ChatMessage(ChatRole.User, message);
         var response = await _agent.RunAsync([.. await MemoryAsync(message, cancellationToken), said], options: new ChatClientAgentRunOptions(options), cancellationToken: cancellationToken);
@@ -204,6 +216,7 @@ public sealed class ChatService : IDisposable
         var title = ActionText.Title(_tools, tool, JsonSerializer.Serialize(arguments, ActionGuard.Json));
         var text = outcome.State switch
         {
+            ActionState.Done when tool == CardHold.Tool => outcome.Text,
             ActionState.Done => $"Zrobione: {title}.",
             ActionState.Declined => $"Nic nie robię, bo nie było zgody: {title}.",
             // The reason is written for the model, and it has it in its memory.
@@ -323,7 +336,9 @@ public sealed class ChatService : IDisposable
             _messages.Add(MessageKind.V, reply.Text!);
         }
 
-        if (_messages.Remembered().Tokens > _settings.Context * SummarizeAbove)
+        if (exchange.ReleasesCard)
+            await _card.ReleaseAsync(_stopping);
+        else if (_hold.Reason is null && _messages.Remembered().Tokens > _settings.Context * SummarizeAbove)
             _tidying = Task.Run(SummarizeQuietlyAsync, CancellationToken.None);
 
         // Together, so that the next message cannot begin in between and get the end of this one.
@@ -358,6 +373,9 @@ public sealed class ChatService : IDisposable
                 var saved = _commands.SaveLast(name);
                 _messages.Add(MessageKind.V, saved);
                 return saved;
+
+            case BasicCommands.Summarize or "/stresc" when _hold.Reason is { } until:
+                return $"Do tego potrzebuję modelu, a karta ma być wolna {until}. Wcześniej kończy to „koniec grania”.";
 
             case BasicCommands.Summarize or "/stresc":
                 await _tidying.WaitAsync(exchange.Stop.Token);
@@ -394,11 +412,19 @@ public sealed class ChatService : IDisposable
     private async Task<string> AnswerWithModelAsync(Exchange exchange, string message)
     {
         _messages.Add(MessageKind.User, message);
-        if (_routines.Asked(message, out var skip) is { } routine)
+        if (_routines.Asked(message) is { Missing: { } missing } unclear)
         {
-            var (report, arguments) = (await RunRoutineAsync(exchange, routine, skip), new Dictionary<string, object?> { ["name"] = routine.Name });
-            if (skip.Count > 0)
-                arguments["skip"] = skip;
+            var ask = $"{char.ToUpperInvariant(missing[0])}{missing[1..]}? Napisz całe polecenie, czyli „{unclear.Routine.Name}” i od razu {missing}.";
+            _messages.Add(MessageKind.V, ask);
+            return ask;
+        }
+        if (_routines.Asked(message) is { } wanted)
+        {
+            var (report, arguments) = (await RunRoutineAsync(exchange, wanted), new Dictionary<string, object?> { ["name"] = wanted.Routine.Name });
+            if (wanted.With is not null)
+                arguments["with"] = wanted.With;
+            if (wanted.Skip.Count > 0)
+                arguments["skip"] = wanted.Skip;
             Remember(exchange, report.Text, TurnOf(message, RunRoutine, arguments, report, report.Text));
             return report.Text;
         }
@@ -406,6 +432,17 @@ public sealed class ChatService : IDisposable
         // When it fails, the model may know why and what to do first.
         if (_phrases.Find(message, guess: false) is { } known && await RunPhraseAsync(exchange, message, known, orModel: true) is { } done)
             return done;
+        if (_hold.Reason is { } until)
+        {
+            if (_phrases.Find(message, guess: true) is { } simple)
+                return (await RunPhraseAsync(exchange, message, simple, orModel: false))!;
+            if ((await RunToolAsync(exchange, CardHold.LoadTool, new Dictionary<string, object?> { ["until"] = until }, alwaysAsk: true)).State != ActionState.Done)
+            {
+                var stays = $"Karta zostaje wolna {until}, więc odpowiem na to później. Wcześniej kończy to „koniec grania”.";
+                _messages.Add(MessageKind.V, stays);
+                return stays;
+            }
+        }
         await _tidying.WaitAsync(exchange.Stop.Token);
 
         var said = new ChatMessage(ChatRole.User, message);
@@ -588,6 +625,7 @@ public sealed class ChatService : IDisposable
         properties = new
         {
             name = new { type = "string", description = "Name of the routine" },
+            with = new { type = "string", description = "What to put in the place in braces, if the routine has one" },
             skip = new { type = "array", items = new { type = "integer" }, description = "Numbers of the steps to leave out. Only when the user asks for it." },
         },
         required = new[] { "name" },
@@ -605,21 +643,23 @@ public sealed class ChatService : IDisposable
         });
     }
 
-    /// <summary>One question for the whole routine. Steps that the user always wants to be asked about have their own.</summary>
-    private bool NeedsConsent(Routine routine, IReadOnlyCollection<int> skip) => routine.Steps.Where((_, i) => !skip.Contains(i + 1)).Any(s => !s.AlwaysAsk && (_tools.Find(s.Tool)?.Risk ?? ToolManifest.HighestRisk) == ToolManifest.HighestRisk);
+    /// <summary>One question for the whole routine. Steps that the user always wants to be asked about have their own, and a missing tool only fails.</summary>
+    private bool NeedsConsent(RoutineStore.Request wanted) => wanted.Routine.Steps.Where((_, i) => !wanted.Skip.Contains(i + 1)).Any(s => !s.AlwaysAsk && _tools.Find(s.Tool) is { Risk: ToolManifest.HighestRisk } && _tools.SwitchedOff(s.Tool) is null);
 
     private async Task<ActionOutcome> RunRoutineAsync(Exchange exchange, IReadOnlyDictionary<string, object?> arguments)
     {
-        var (routine, skip, problem) = ReadRoutine(arguments);
-        return problem is null ? await RunRoutineAsync(exchange, routine!, skip) : new("", ActionState.Failed, problem);
+        var (wanted, problem) = ReadRoutine(arguments);
+        return wanted is not null ? await RunRoutineAsync(exchange, wanted) : new("", ActionState.Failed, problem!);
     }
 
-    /// <summary>What the model asks for. Without a problem there is a routine.</summary>
-    private (Routine? Routine, IReadOnlyCollection<int> Skip, string? Problem) ReadRoutine(IReadOnlyDictionary<string, object?> arguments)
+    private static IReadOnlyDictionary<string, object?> ArgumentsOf(RoutineStore.Request wanted) => RoutineStore.ArgumentsOf(wanted.Routine, wanted.Skip, wanted.With);
+
+    /// <summary>What the model asks for, or what is wrong with it.</summary>
+    private (RoutineStore.Request? Wanted, string? Problem) ReadRoutine(IReadOnlyDictionary<string, object?> arguments)
     {
         var name = arguments.GetValueOrDefault("name")?.ToString() ?? "";
         if (_routines.Named(name) is not { } routine)
-            return (null, [], $"There is no routine '{name}'.");
+            return (null, $"There is no routine '{name}'.");
         List<int> skip;
         try
         {
@@ -627,18 +667,22 @@ public sealed class ChatService : IDisposable
         }
         catch (JsonException)
         {
-            return (null, [], "skip must be a list of step numbers.");
+            return (null, "skip must be a list of step numbers.");
         }
-        return skip.Any(n => n < 1 || n > routine.Steps.Count) ? (null, [], $"Steps have numbers from 1 to {routine.Steps.Count}.") : (routine, skip, null);
+        return skip.Any(n => n < 1 || n > routine.Steps.Count) ? (null, $"Steps have numbers from 1 to {routine.Steps.Count}.")
+            : RoutineStore.Fill(routine, arguments.GetValueOrDefault("with")?.ToString(), skip) is { Missing: { } missing } ? (null, $"Nothing was done. Ask the user what to put as '{missing}', then give it as 'with'.")
+            : (RoutineStore.Fill(routine, arguments.GetValueOrDefault("with")?.ToString(), skip), null);
     }
 
-    /// <param name="skip">Numbers of steps, from 1.</param>
     /// <returns>Done also when a step failed, because the text says which one.</returns>
-    private async Task<ActionOutcome> RunRoutineAsync(Exchange exchange, Routine routine, IReadOnlyCollection<int> skip)
+    private async Task<ActionOutcome> RunRoutineAsync(Exchange exchange, RoutineStore.Request wanted)
     {
-        if (NeedsConsent(routine, skip))
+        var (routine, skip) = (wanted.Routine, wanted.Skip);
+        // Without the question no step counts as agreed to, e.g. when its module appears a moment later.
+        var asks = NeedsConsent(wanted);
+        if (asks)
         {
-            var agreed = await RunToolAsync(exchange, RoutineStore.Tool, RoutineStore.ArgumentsOf(routine, skip));
+            var agreed = await RunToolAsync(exchange, RoutineStore.Tool, ArgumentsOf(wanted));
             if (agreed.State != ActionState.Done)
                 return agreed.State == ActionState.Declined ? agreed with { Text = $"Nic nie robię, bo nie było zgody: rutyna „{routine.Name}”." } : agreed;
         }
@@ -648,7 +692,7 @@ public sealed class ChatService : IDisposable
         foreach (var step in routine.Steps.Where((_, i) => !skip.Contains(i + 1)))
         {
             var title = RoutineBook.TitleOf(_tools, step);
-            var outcome = await RunToolAsync(exchange, step.Tool, step.Arguments.ToDictionary(a => a.Key, object? (a) => a.Value), inRoutine: true, step.AlwaysAsk);
+            var outcome = await RunToolAsync(exchange, step.Tool, step.Arguments.ToDictionary(a => a.Key, object? (a) => a.Value), inRoutine: asks, step.AlwaysAsk);
             if (outcome.State == ActionState.Done)
                 done.Add(title);
             else
@@ -676,6 +720,10 @@ public sealed class ChatService : IDisposable
             _task.Set(step, outcome?.State switch { ActionState.Done => StepState.Done, ActionState.Declined => StepState.Declined, _ => StepState.Failed });
         }
 
+        if (outcome.State == ActionState.Done && tool == CardHold.Tool)
+            exchange.ReleasesCard = true;
+        if (tool == CardHold.LoadTool)
+            return outcome; // a question before the message, and not a part of it
         if (outcome.State == ActionState.Done && tool != RoutineStore.Tool && _tools.Find(tool)?.Risk > 0)
             exchange.Done.Add(title);
         else if (outcome.State == ActionState.Declined)
@@ -709,6 +757,8 @@ public sealed class ChatService : IDisposable
         _asking.Value = exchange;
         exchange.Used = false;
         var options = Options();
+        if (_tools.SwitchedOff().ToList() is { Count: > 0 } off)
+            options.Instructions = $"The user has switched off these modules in Ustawienia, so their tools are missing: {string.Join("; ", off)}. When a request needs one of them, say that it is switched off in Ustawienia.";
         options.Tools = [.. Tools().Select(t => new ModuleFunction(t, (tool, arguments) => tool == RunRoutine ? RunRoutineAsync(exchange, arguments) : RunToolAsync(exchange, tool, arguments)))];
         var response = await _agent.RunAsync(messages, options: new ChatClientAgentRunOptions(options), cancellationToken: exchange.Stop.Token);
         // It happens rarely and by chance, so the same request usually works. After a tool it could do something twice.

@@ -177,7 +177,7 @@ V działa w tle. Otwiera się szybkim paskiem, a pełne okno ma kafelki i jeden 
 
 **Ustalone** 2027-01-02 ([0035](decyzje/0035-plan-etapu-3.md)). Zawartość trybów opisuje decyzja [0030](decyzje/0030-tryb-pracy-i-gry.md). Scalenie z `main` wymaga zgody użytkownika.
 
-**Stan:** 3.11 jest na `main`. 3.1 i 3.2 mają kod, testy, opis i próbę w Windows. 3.3 ma kod, testy i opis na gałęzi `core/routines` i czeka na próbę z prawdziwym modelem. 3.4 ma kod, testy i opis na gałęzi `core/routines-window` i czeka na próbę w Windows. Następne jest 3.5.
+**Stan:** 3.11 jest na `main`. 3.1 i 3.2 mają kod, testy, opis i próbę w Windows. 3.3 ma kod, testy i opis na gałęzi `core/routines`, a próba z prawdziwym modelem dała 274 z 276. 3.4 ma kod, testy i opis na gałęzi `core/routines-window`, działa w prawdziwym oknie. 3.5 ma kod, testy i opis na gałęzi `core/card-hold` i czeka na próbę w Windows, z modelem i z grami. Następne jest 3.6.
 
 V zaczyna pamiętać, zna zestawy czynności i sam się odzywa, gdy ma to sens. Tryby działają tu bez świateł, które dojdą w etapie 5.
 
@@ -227,9 +227,9 @@ Najpierw mówienie po wciśnięciu skrótu, potem budzenie zwrotem, np. „hej V
 
 **Ustalone** 2027-01-02 ([0036](decyzje/0036-symulowany-dom.md), [0038](decyzje/0038-plan-symulowanego-domu.md)). Pokoje, urządzenia i sposób budowy opisuje [symulowany dom](symulowany-dom.md), a narzędzia [moduł `home`](umiejetnosci/home.md).
 
-**Stan:** użytkownik zlecił 2027-01-02 przygotowanie symulowanego domu przed etapem, więc zadania 5.1 i 5.2 ruszyły wcześniej. Kod jest na gałęzi `core/simulated-home`, sprawdzony w Dockerze na Linuksie. Próba w Docker Desktop na komputerze użytkownika jeszcze się nie odbyła. Pozostałe zadania czekają na swoją kolej.
+**Stan:** użytkownik zlecił 2027-01-02 przygotowanie symulowanego domu przed etapem, więc zadania 5.1 i 5.2 ruszyły wcześniej. 5.2 jest gotowe: dom działa w Docker Desktop na komputerze użytkownika, a wszystkie urządzenia przeszły sprawdzenie. Kod na gałęzi `core/simulated-home` czeka na zgodę na scalenie z `main`. Pozostałe zadania czekają na swoją kolej.
 
-Wyniki 5.1 na Linuksie: konto bez uprawnień administratora steruje urządzeniami i czyta pokoje oraz etykiety, stan wraca po restarcie, Home Assistant zajmuje ok. 300 MB RAM, a inny kontener łączy się z nim pod `http://homeassistant:8123`.
+Wyniki 5.1: konto bez uprawnień administratora steruje urządzeniami i czyta pokoje oraz etykiety, stan wraca po restarcie, a Home Assistant zajmuje na komputerze użytkownika 336 MB RAM. Zostaje jedno: lampę zapalił tokenem skrypt i osobny kontener, a nie rdzeń, bo moduł `home` jeszcze nie istnieje. Z sieci rdzenia sprawdzono tylko, że adres `http://homeassistant:8123` odpowiada. Resztę potwierdzi zadanie 5.3.
 
 Home Assistant działa naprawdę, a zmyślone są tylko urządzenia, więc po zakupach wymieniamy urządzenia i adres, a moduł zostaje. Automatyzacje działające przy wyłączonym komputerze należą do zadania 5.7.
 

@@ -7,8 +7,12 @@ let draft = null; // what is in the editor
 
 const count = steps => `${steps} ${steps === 1 ? 'krok' : steps % 10 >= 2 && steps % 10 <= 4 && (steps % 100 < 12 || steps % 100 > 14) ? 'kroki' : 'kroków'}`;
 
+/** A routine may need a word at its start, e.g. the name of a game. Then the user finishes the command in the field. */
+const needsWord = routine => routine.steps.some(step => Object.values(step.arguments).some(value => /\{\w+\}/.test(value)));
+
 /** A message like any other, so it waits for its turn and stays in the conversation. */
 function start(routine) {
+  if (needsWord(routine)) return dispatchEvent(new CustomEvent('draft', { detail: `${routine.name} ` }));
   const without = [...skipped.get(routine.id) ?? []].sort((a, b) => a - b).map(i => i + 1);
   skipped.delete(routine.id);
   send('command', { text: routine.name + (without.length ? ` bez ${without.length > 1 ? 'kroków' : 'kroku'} ${without.join(', ')}` : '') });
@@ -17,7 +21,7 @@ function start(routine) {
 export async function loadRoutineButtons() {
   const routines = await ask('routines') ?? [];
   at('starting').hidden = routines.length === 0;
-  redraw(at('routineButtons'), ...routines.map(routine => button(routine.name, routine.id, () => start({ name: routine.name }), { title: routine.steps.map(step => step.title).join('\n') })));
+  redraw(at('routineButtons'), ...routines.map(routine => button(routine.name, routine.id, () => start({ ...routine, id: null }), { title: routine.steps.map(step => step.title).join('\n') })));
 }
 
 export async function loadRoutines() {
@@ -63,6 +67,7 @@ function edit(routine) {
 }
 
 function leave() {
+  dispatchEvent(new Event('routines'));
   draft = null;
   turn();
   loadRoutines();

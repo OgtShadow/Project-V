@@ -19,4 +19,4 @@ Użytkownik przyjął plan: [symulowany dom](../symulowany-dom.md), [moduł `hom
 - Zestaw pokazowy `demo`, dodatek hass-virtual i symulator przez MQTT: porównanie jest w [opisie domu](../symulowany-dom.md#jak-to-zbudować).
 
 ## Skutki
-Dochodzą katalog `simulated-home/` i profil `home` w `docker-compose.yml`. Kontrakt modułu dostanie w polu `network` wpis `"setting:address"`, a rutyny znacznik „zawsze pytaj”. Zadanie 5.1 sprawdzi, czy Home Assistant działa w Docker Desktop, bo jego dokumentacja tego nie obiecuje.
+Dochodzą katalog `simulated-home/` i profil `home` w `docker-compose.yml`. Kontrakt modułu dostanie w polu `network` wpis `"setting:address"`, a rutyny znacznik „zawsze pytaj”. Dokumentacja Home Assistant nie obiecuje działania w Docker Desktop, ale próba na komputerze użytkownika 2027-01-02 wypadła dobrze, więc maszyna wirtualna nie jest potrzebna.

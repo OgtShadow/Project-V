@@ -22,6 +22,7 @@ public class AppToolsTests
         ];
 
         public HashSet<string> Open { get; } = [];
+        public HashSet<string> InTray { get; } = [];
         public List<string> Launched { get; } = [];
         public bool RefusesToClose { get; set; }
         public int Reads { get; private set; }
@@ -44,6 +45,8 @@ public class AppToolsTests
 
         public bool IsOpen(InstalledApp app) => Open.Contains(app.Name);
 
+        public bool IsRunning(InstalledApp app) => IsOpen(app) || InTray.Contains(app.Name);
+
         public void RequestClose(InstalledApp app)
         {
             if (!RefusesToClose)
@@ -60,6 +63,17 @@ public class AppToolsTests
 
     private static string? UndoName(CallToolResult result) =>
         result.Meta is null ? null : JsonSerializer.SerializeToNode(result.Meta)!["projectv/undo"]!["name"]!.GetValue<string>();
+
+    [Fact]
+    public async Task Tells_if_a_program_runs_also_without_a_window()
+    {
+        _desktop.InTray.Add("Discord");
+        static bool Running(CallToolResult result) => (bool)result.Meta!["projectv/running"]!;
+        Assert.True(Running(await _tools.Running("discorda", default)));
+        Assert.False(Running(await _tools.Running("spotify", default)));
+        Assert.True((await _tools.Running("nieznany", default)).IsError);
+        Assert.Empty(_desktop.Launched);
+    }
 
     [Theory]
     [InlineData(" spotify ", "Spotify")]

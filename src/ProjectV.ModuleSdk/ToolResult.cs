@@ -52,6 +52,15 @@ public static class ToolResult
         return result;
     }
 
+    /// <summary>For the tool named as "running" in module.json. An unknown program is an error.</summary>
+    /// <param name="text">The same for the model.</param>
+    public static CallToolResult WithRunning(string text, bool running)
+    {
+        var result = Success(text);
+        result.Meta = new JsonObject { [RunningProgram.MetadataKey] = running };
+        return result;
+    }
+
     /// <summary>For the tool named as "list" in "facts" in module.json.</summary>
     /// <param name="text">The same for the model.</param>
     public static CallToolResult WithFacts(string text, IEnumerable<Fact> facts)

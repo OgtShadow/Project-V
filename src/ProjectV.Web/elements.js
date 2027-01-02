@@ -53,10 +53,10 @@ export const row = (title, note, ...controls) => element('li', { class: 'row' },
 export const button = (label, key, onclick, attributes = {}) => element('button', { class: 'button', 'data-key': key, onclick, ...attributes }, label);
 export const nothing = text => element('li', { class: 'muted' }, text);
 
-/** Draws a list again. The button that had the keyboard keeps it, if it is still there (data-key). */
+/** Draws a list again, without the rows that are missing. The button that had the keyboard keeps it, if it is still there (data-key). */
 export function redraw(list, ...rows) {
   const focused = list.contains(document.activeElement) && document.activeElement.dataset.key;
-  list.replaceChildren(...rows);
+  list.replaceChildren(...rows.filter(Boolean));
   if (focused) [...list.querySelectorAll('[data-key]')].find(node => node.dataset.key === focused)?.focus();
 }
 
