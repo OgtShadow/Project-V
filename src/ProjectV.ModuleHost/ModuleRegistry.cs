@@ -7,6 +7,10 @@ namespace ProjectV.ModuleHost;
 public interface IToolSource
 {
     ToolManifest? Find(string tool);
+
+    /// <summary>True when the module of the tool names the other one in "uses", so it may ask the core to run it.</summary>
+    bool MayUse(string tool, string other) => false;
+
     Task<CallToolResult> CallAsync(string tool, IReadOnlyDictionary<string, object?> arguments, CancellationToken cancellationToken = default);
 }
 
@@ -51,6 +55,8 @@ public sealed class ModuleRegistry : IToolSource, IAsyncDisposable
 
     public ToolManifest? Find(string tool) =>
         _byTool.TryGetValue(tool, out var module) ? module.Manifest.Tools[tool] : null;
+
+    public bool MayUse(string tool, string other) => _byTool.TryGetValue(tool, out var module) && module.Manifest.Uses.Contains(other);
 
     /// <exception cref="ModuleException">No such tool, or its module failed.</exception>
     public Task<CallToolResult> CallAsync(string tool, IReadOnlyDictionary<string, object?> arguments, CancellationToken cancellationToken = default) =>

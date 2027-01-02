@@ -34,8 +34,8 @@ Miejsce działania: `desktop`. Sieć: brak. Foldery: brak. Uprawnienia administr
 
 | Sytuacja | Zachowanie |
 |---|---|
-| Spotify jest zamknięte | V otwiera je modułem `apps` i próbuje jeszcze raz |
-| Spotify dopiero się uruchamia | moduł czeka do 12 sekund |
+| Spotify jest zamknięte | przy „włącz muzykę” rdzeń otwiera je narzędziem `apps_open` (pole `uses`) i próbuje jeszcze raz, także bez modelu |
+| Spotify dopiero się uruchamia | moduł czeka do 20 sekund |
 | W Spotify nic nie wybrano | V prosi, żeby raz włączyć tam muzykę |
 | Nie było jeszcze dźwięku od uruchomienia Spotify | głośności nie da się zmienić, V mówi dlaczego |
 | „Cofnij”, gdy gra już zupełnie inny utwór | moduł sprawdza sąsiedni utwór i mówi, że tamtego nie ma obok |

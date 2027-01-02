@@ -215,7 +215,7 @@ Ustalone: moduły są od siebie niezależne, najwyżej udostępniają sobie narz
 
 1. Moduł zależy tylko od małej biblioteki `ProjectV.ModuleSdk`. Nie zna rdzenia ani innych modułów.
 2. Moduł nie czyta danych innego modułu i nie wywołuje go bezpośrednio. Narzędzia trafiają do wspólnego rejestru w rdzeniu.
-3. Narzędzia różnych modułów zwykle łączy model albo rutyna. Gdy moduł sam potrzebuje cudzego narzędzia, wpisuje je w `uses` i prosi o wywołanie rdzeń, nigdy drugi moduł. Każde wywołanie przechodzi przez strażnika i dziennik. Mechanizm `uses` powstanie dopiero z pierwszym modułem, który go potrzebuje.
+3. Narzędzia różnych modułów zwykle łączy model albo rutyna. Gdy moduł sam potrzebuje cudzego narzędzia, wpisuje je w `uses` i prosi o wywołanie rdzeń, nigdy drugi moduł. Każde wywołanie przechodzi przez strażnika i dziennik. Pierwszym takim modułem jest `media`: gdy Spotify jest zamknięte, potrzebuje `apps_open`.
 4. Usunięcie lub awaria modułu nie psuje pozostałych. Znikają tylko jego narzędzia, a moduł, który ich używał, zgłasza brak i działa dalej.
 
 ### Co składa się na moduł
@@ -263,8 +263,9 @@ tests/bruno/modules/<nazwa>/    zapytania do narzędzi modułu
   - `preview`: narzędzie poziomu 0, którego tekst pokazuje pytanie o zgodę. Plan opisuje więc moduł, a nie model, i model nie może go przekręcić.
 - `phrases` (etap 2, opcjonalne, tylko przy narzędziach, które coś robią) to gotowe zdania z argumentami, np. `"ciszej": { "change": -20 }`. To **szybka ścieżka**: takie zdanie, napisane słowo w słowo, V wykonuje od razu, bez modelu. Zgoda, dziennik i cofanie działają bez zmian.
   - Jeden argument może pochodzić ze zdania: `"głośność {percent}"`. Liczba działa zawsze, a dowolny tekst, np. `"zamknij {name}"`, dopiero wtedy, gdy model nie odpowiada, bo model lepiej rozumie odmianę i złożone polecenia.
-  - Zdanie z kilkoma czynnościami („i”, „potem”, przecinek) zawsze czeka na model. Gdy gotowe zdanie się nie uda, np. Spotify jest zamknięte, próbuje jeszcze model.
+  - Zdanie z kilkoma czynnościami („i”, „potem”, przecinek) zawsze czeka na model. Gdy gotowe zdanie się nie uda, próbuje jeszcze model.
   - W pamięci rozmowy zostaje wywołanie narzędzia, więc model wie, co się stało.
+- `uses` (opcjonalne) wymienia narzędzia innych modułów, których moduł może potrzebować. Jego narzędzie zwraca wtedy błąd `ToolResult.NeedsFirst` z nazwą i argumentami tamtego, a rdzeń je uruchamia i raz powtarza wywołanie. Działa to także bez modelu. Oba działania są w dzienniku i w jednej grupie cofania. Rdzeń nie uruchomi narzędzia spoza `uses` ani takiego, które wymaga zgody (poziom 2), a bez tamtego modułu zostaje zwykły błąd.
 - `upcoming` (etap 2, opcjonalne) wskazuje narzędzie poziomu 0 bez parametrów, które razem z tekstem zwraca listę „co i kiedy” (`ToolResult.WithUpcoming`). Dział „Dzisiaj” pokazuje ją jako „Nadchodzi”. Rdzeń nie wie więc nic o przypomnieniach, a kalendarz w przyszłości dołączy tak samo.
 - `undo` wskazuje narzędzie tego samego modułu. Po działaniu, także przerwanym w połowie, moduł zwraca w metadanych wyniku (`projectv/undo`) argumenty potrzebne do cofnięcia. Trafiają one do dziennika cofania, a model ich nie widzi. Moduł, który zmienia wiele rzeczy naraz, zapisuje dane do cofnięcia przed każdą zmianą, więc po awarii w połowie da się odwrócić to, co już zrobił.
 - **Propozycja:** `scope` to opcjonalna lista argumentów, które ograniczają stałą zgodę, np. `["folder"]`. Bez tego pola, albo gdy w wywołaniu brakuje takiego argumentu, zgoda obejmuje tylko wywołanie z identycznymi argumentami. Moduł sam sprawdza, czy reszta argumentów mieści się w zakresie, np. czy plan 17 dotyczy tego folderu. Pusta lista jest błędem.

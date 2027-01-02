@@ -32,6 +32,13 @@ public sealed partial record ToolManifest(
     public const string FingerprintMetadataKey = "projectv/fingerprint";
 }
 
+/// <summary>A tool of another module that has to run first. The core runs it and then repeats the call that failed.</summary>
+public sealed record NeededTool(string Tool, IReadOnlyDictionary<string, JsonElement> Arguments)
+{
+    /// <summary>Key in the metadata of a failed result.</summary>
+    public const string MetadataKey = "projectv/first";
+}
+
 /// <summary>Something that will happen, for the list "Nadchodzi".</summary>
 /// <param name="Title">In the language of the user.</param>
 public sealed record Upcoming(string Title, DateTimeOffset At)
@@ -55,6 +62,7 @@ public sealed partial record ModuleManifest
     public string Command { get; init; } = "";
     public int TimeoutSeconds { get; init; } = 30;
     public IReadOnlyList<string> Network { get; init; } = [];
+    /// <summary>Tools of other modules that this one may need first, see <see cref="NeededTool"/>.</summary>
     public IReadOnlyList<string> Uses { get; init; } = [];
     public IReadOnlyList<string> Folders { get; init; } = [];
     /// <summary>Tool of this module that only reads, works without arguments and returns with its text a list of <see cref="Upcoming"/>.</summary>
