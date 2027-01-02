@@ -7,15 +7,21 @@
 <link rel="stylesheet" href="elements.css">
 <link rel="stylesheet" href="window.css">
 <div id="grip" aria-hidden="true"></div>
-<div id="tiles">
-  <aside id="side" aria-label="Działy">
-    <nav id="sections" aria-label="Działy">
+<div id="frame" role="group" aria-label="Okno">
+  <button id="minimize" class="frame-button" title="Minimalizuj" aria-label="Minimalizuj"></button>
+  <button id="maximize" class="frame-button"></button>
+  <button id="close" class="frame-button" title="Zamknij. V działa dalej w tle" aria-label="Zamknij"></button>
+</div>
+<!-- Every new thing is a .tile inside .tiles, or goes into a tile that is already here. A test checks it. -->
+<div id="tiles" class="tiles">
+  <aside id="side" class="tiles" aria-label="Działy">
+    <nav id="sections" class="tile" aria-label="Działy">
       <button class="section" data-section="today">Dzisiaj</button>
       <button class="section" data-section="journal">Dziennik</button>
       <button class="section" data-section="routines">Rutyny</button>
       <button class="section" data-section="settings">Ustawienia</button>
     </nav>
-    <div id="today" class="section-page">
+    <div id="today" class="section-page tiles">
       <section id="waiting" class="tile" hidden>
         <div class="tile-title"><h2>Czeka na Ciebie</h2></div>
         <div class="row"><span id="waitingFor"></span><button id="showQuestion" class="button button-main">Pokaż</button></div>
@@ -33,7 +39,7 @@
         <ul id="recent" class="list"></ul>
       </section>
     </div>
-    <div id="journal" class="section-page" hidden>
+    <div id="journal" class="section-page tiles" hidden>
       <section class="tile">
         <h1>Dziennik</h1>
         <p class="muted">Wszystko, co V zrobił, także odmowy i błędy.</p>
@@ -42,7 +48,7 @@
         <button id="more" class="button" hidden>Pokaż starsze</button>
       </section>
     </div>
-    <div id="routines" class="section-page" hidden>
+    <div id="routines" class="section-page tiles" hidden>
       <section id="routineOverview" class="tile">
         <h1>Rutyny</h1>
         <p class="muted">Kilka kroków pod jedną nazwą. Uruchamia je też sama nazwa napisana do V.</p>
@@ -70,7 +76,7 @@
         </div>
       </form>
     </div>
-    <div id="settings" class="section-page" hidden>
+    <div id="settings" class="section-page tiles" hidden>
       <section class="tile">
         <h1>Ustawienia</h1>
         <h2>Zgody</h2>
@@ -98,14 +104,9 @@
     </div>
   </aside>
   <div id="divider" class="divider" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Szerokość lewej części" title="Przeciągnij, aby zmienić szerokość. Dwuklik ją przywraca."></div>
-  <div id="now">
-  <div id="frame" role="group" aria-label="Okno">
-    <button id="minimize" class="frame-button" title="Minimalizuj" aria-label="Minimalizuj"></button>
-    <button id="maximize" class="frame-button"></button>
-    <button id="close" class="frame-button" title="Zamknij. V działa dalej w tle" aria-label="Zamknij"></button>
-  </div>
-  <div id="above" hidden>
-  <section id="steps" aria-label="Kroki" hidden>
+  <div id="now" class="tiles">
+  <div id="above" class="tiles" hidden>
+  <section id="steps" class="tile" aria-label="Kroki" hidden>
     <div class="tile-head">
       <strong id="asked"></strong>
       <span id="phase" class="muted" role="status"></span>
@@ -113,7 +114,7 @@
     </div>
     <ol id="stepList" tabindex="0" aria-label="Lista kroków"></ol>
   </section>
-  <section id="queue" aria-label="Kolejka" hidden>
+  <section id="queue" class="tile" aria-label="Kolejka" hidden>
     <div class="tile-head">
       <button id="pause" class="button button-icon"></button>
       <strong>Kolejka</strong>
@@ -123,7 +124,7 @@
   </section>
   </div>
   <div id="lift" class="divider" role="separator" tabindex="0" aria-orientation="horizontal" aria-label="Wysokość kafelków nad czatem" title="Przeciągnij, aby zmienić wysokość. Dwuklik ją przywraca." hidden></div>
-  <main id="chat" aria-label="Rozmowa z V">
+  <main id="chat" class="tile" aria-label="Rozmowa z V">
     <div id="lines" role="log" tabindex="0" aria-label="Wiadomości"></div>
     <div id="found" tabindex="0" role="region" aria-label="Wyniki wyszukiwania" hidden></div>
     <div id="trouble" class="card" role="alert" hidden>

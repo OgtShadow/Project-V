@@ -421,12 +421,15 @@ function handle(node, { name, start, keys, part, limits }) {
 // The smallest sizes are counted in letters, so that the text stays readable.
 handle(divider, {
   name: 'side', start: 33, keys: ['ArrowLeft', 'ArrowRight'],
-  part: event => 100 * event.clientX / innerWidth,
+  part: event => {
+    const { left } = side.getBoundingClientRect(), { right } = document.getElementById('now').getBoundingClientRect();
+    return 100 * (event.clientX - left) / (right - left);
+  },
   limits: letter => [1400 * letter / innerWidth, 100 - 2200 * letter / innerWidth],
 });
 handle(lift, {
   name: 'above', start: null, keys: ['ArrowUp', 'ArrowDown'],
-  part: event => 100 * (event.clientY - document.getElementById('above').getBoundingClientRect().top) / innerHeight,
+  part: event => 100 * (event.clientY - above.getBoundingClientRect().top) / above.parentElement.clientHeight,
   limits: letter => [Math.min(45, 800 * letter / innerHeight), 45],
 });
 

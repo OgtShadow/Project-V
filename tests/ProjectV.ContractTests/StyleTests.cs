@@ -40,6 +40,40 @@ public partial class StyleTests
         Assert.Equal(dark.Order(), Names(Block("light")).Order());
     }
 
+    /// <summary>Nothing lies in the window on its own: it is a tile, a group of tiles or a handle between them. The gaps then come from .tiles.</summary>
+    [Fact]
+    public void Everything_in_the_window_is_in_a_tile()
+    {
+        var open = new Stack<string>();
+        var loose = new List<string>();
+        foreach (Match tag in Tag().Matches(Regex.Replace(File.ReadAllText(Path.Combine(Web, "window.html")), "<!.*?>", "", RegexOptions.Singleline)))
+        {
+            if (tag.Value.StartsWith("</"))
+            {
+                open.TryPop(out _); // the last one is the page itself, which is not counted
+                continue;
+            }
+            var name = tag.Groups[1].Value;
+            if (name is "html" or "meta" or "link" or "input")
+                continue;
+            var classes = $" {Class().Match(tag.Value).Groups[1].Value} ";
+            // The window itself holds only the tiles and its own frame.
+            var allowed = open.Count == 0 ? classes.Contains(" tiles ") || tag.Value.Contains("id=\"frame\"") || tag.Value.Contains("id=\"grip\"") || name is "title" or "script"
+                : !open.Peek().Contains(" tiles ") || classes.Contains(" tile ") || classes.Contains(" tiles ") || classes.Contains(" divider ");
+            if (!allowed)
+                loose.Add(tag.Value);
+            open.Push(classes);
+        }
+        Assert.Empty(loose);
+    }
+
+    /// <summary>A darker gap drawn anywhere else would be a tile made by hand.</summary>
+    [Fact]
+    public void Only_the_tiles_draw_gaps() =>
+        Assert.Equal(["elements.css"], Directory.GetFiles(Web, "*.*", SearchOption.AllDirectories)
+            .Where(f => Path.GetExtension(f) is ".css" or ".html" or ".js" && Path.GetFileName(f) != "tokens.css" && File.ReadAllText(f).Contains("--color-gap"))
+            .Select(Path.GetFileName));
+
     /// <summary>The documentation is the source of the convention, so the file must say the same.</summary>
     [Fact]
     public void Documentation_describes_every_token()
@@ -53,6 +87,12 @@ public partial class StyleTests
     private static HashSet<string> Names(string css) => [.. Declared().Matches(css).Select(m => m.Groups[1].Value)];
 
     private static string WithoutComments(string text) => Regex.Replace(text, @"/\*.*?\*/|^\s*//.*?$|\s// .*?$", "", RegexOptions.Singleline | RegexOptions.Multiline);
+
+    [GeneratedRegex(@"</?([a-z][a-z0-9]*)[^>]*>")]
+    private static partial Regex Tag();
+
+    [GeneratedRegex("class=\"([^\"]*)\"")]
+    private static partial Regex Class();
 
     [GeneratedRegex(@"(--[\w-]+)\s*:")]
     private static partial Regex Declared();

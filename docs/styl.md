@@ -22,7 +22,6 @@ Użytkownik przyjął też nazwy tokenów, uporządkowane skale i automatyczny t
 |---|---|---|---|
 | `--color-bg` | tło okna | gradient 165°: `#12101F`, `#191430`, `#2A1D49` | gradient 165°: `#F7F4FF`, `#EEE8FF`, `#E0D6FB` |
 | `--color-gap` | przyciemnienie między kafelkami | `rgba(3,2,9,.45)` | `rgba(70,45,150,.13)` |
-| `--color-tile` | kafelek | przezroczysty | przezroczysty |
 | `--color-surface` | karta, pole, przycisk, powiadomienie | `#211C38` | `#FBFAFF` |
 | `--color-hover` | element pod kursorem | `rgba(190,180,255,.09)` | `rgba(95,80,186,.1)` |
 | `--color-text` | tekst główny | `#F1EEFB` | `#1E1930` |
@@ -65,7 +64,9 @@ Gdy Windows ma wyłączone animacje, tokeny ruchu mają wartość `0`.
 | Przycisk główny | `--color-accent`; najwyżej jeden w karcie |
 | Wybrany dział lub filtr | ramka 2px `--color-accent`, bez wypełnienia, tekst `--color-text`. Niewybrany dział nie ma ramki |
 | Przycisk z ikoną | kwadrat `--size-control`, wygląd zwykłego przycisku. Nazwa pokazuje się po najechaniu i jest czytana przez czytnik ekranu |
-| Kafelek | `--color-tile`, obramowanie, `--radius-lg` |
+| Kafelek | klasa `.tile`: tło okna, obramowanie, `--radius-lg`, wnętrze `--space-4`. Zasady są niżej |
+| Układ kafelków | klasa `.tiles`: odstęp `--space-3` między kafelkami i od krawędzi okna, przyciemniony `--color-gap` |
+| Uchwyt | klasa `.divider`: leży w odstępie między dwoma kafelkami i nie zajmuje własnego miejsca |
 | Przycisk ramki okna | bez tła i obramowania, ikona 12 px w `--color-text-muted`; po najechaniu tło `--color-hover` i ikona `--color-text`, także przy zamykaniu |
 | Pasek przewijania | bez strzałek i toru, uchwyt o grubości `--space-1` w `--color-border`, po najechaniu `--color-text-muted`; chwyta się go na szerokości `--space-3` |
 | Karta z pytaniem | pełne tło `--color-surface`; przyciski zawsze w kolejności: wykonaj, zawsze, nie |
@@ -75,6 +76,14 @@ Gdy Windows ma wyłączone animacje, tokeny ruchu mają wartość `0`.
 | Pole wyboru | kwadrat `--space-4`; zaznaczone ma tło `--color-accent` i znak w `--color-on-accent`. Klika się też podpis |
 | Pole pisania | pełne tło, `--radius-lg`, przycisk wysyłania po prawej |
 | Powiadomienie | pełne tło, treść i przyciski jak w karcie z pytaniem |
+
+**Wszystko w oknie jest kafelkiem.** Ustalone 2027-01-02:
+
+1. Nowa rzecz w oknie jest osobnym kafelkiem (`.tile` w układzie `.tiles`) albo wchodzi do kafelka, który już jest. Poza kafelkami leżą tylko ramka okna i uchwyty.
+2. Odstępy daje układ. Kafelek nie ma własnego marginesu ani nie rysuje przerwy, więc nowy od razu stoi w równym odstępie od sąsiadów i od krawędzi okna.
+3. Długa treść przewija się wewnątrz kafelka. Wyjątkiem jest „Dzisiaj”, które ma wiele kafelków i przewija się w całości.
+
+Zasad pilnują testy w `StyleTests.cs`: nie przejdą, gdy coś w `window.html` leży luzem albo gdy przerwę rysuje inny plik niż `elements.css`.
 
 Szybki pasek i gwiezdny pył opisuje [interfejs](interfejs.md). Ich ostateczny wygląd użytkownik ocenia w działającym programie.
 

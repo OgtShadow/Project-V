@@ -45,7 +45,6 @@
   color-scheme: dark;
   --color-bg: linear-gradient(165deg, #12101F, #191430, #2A1D49);
   --color-gap: rgba(3, 2, 9, .45);
-  --color-tile: transparent;
   --color-surface: #211C38;
   --color-hover: rgba(190, 180, 255, .09);
   --color-text: #F1EEFB;
@@ -62,7 +61,6 @@
   color-scheme: light;
   --color-bg: linear-gradient(165deg, #F7F4FF, #EEE8FF, #E0D6FB);
   --color-gap: rgba(70, 45, 150, .13);
-  --color-tile: transparent;
   --color-surface: #FBFAFF;
   --color-hover: rgba(95, 80, 186, .1);
   --color-text: #1E1930;
