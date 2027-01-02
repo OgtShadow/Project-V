@@ -93,6 +93,7 @@ function loadSettings() {
   loadComputer();
   ask('storage').then(showStorage);
   showView();
+  ask('startup').then(showStartup);
   loadModules();
 }
 
@@ -141,6 +142,16 @@ function showView() {
     })),
     row('Szybki pasek', 'Win + Alt + V'),
     row('Zamknięcie okna', 'V działa dalej, przy zegarze.', button('Schowaj', 'hide', () => send('hide'))));
+}
+
+/** Null when V was started from the code, because then there is nothing to start with Windows. */
+function showStartup(startup) {
+  at('startup').hidden = !startup;
+  if (!startup) return;
+  redraw(at('startupList'), row('Start razem z Windows', startup.on
+    ? 'V uruchamia się po zalogowaniu. Włącza też Docker Desktop i Ollamę, jeśli same nie wstaną.'
+    : 'V uruchamiasz z menu Start.',
+    button(startup.on ? 'Wyłącz' : 'Włącz', 'startup', async () => showStartup(await ask('setStartup', { on: !startup.on })))));
 }
 
 async function loadModules() {

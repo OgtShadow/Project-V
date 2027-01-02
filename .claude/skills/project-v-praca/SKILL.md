@@ -33,6 +33,7 @@ Czytanie, sprawdzanie i przygotowanie planu nie wymagają zgody.
 
 1. Zbuduj i sprawdź, że budowanie przeszło. `dotnet test --no-build` po nieudanym budowaniu testuje starą wersję.
 2. Uruchom `dotnet test`, a potem `scripts/dev.ps1` i kolekcję Bruno. Folder `core` wymaga `dev.ps1 -Sample`, a foldery modułów `dev.ps1` bez tej opcji.
+   Zainstalowany V (`scripts/install.ps1`) zajmuje ten sam port i węzeł, więc `dev.ps1` nie ruszy obok niego. Nie zamykaj V użytkownika bez jego zgody, tylko zrób próbę na porcie 5790.
 3. Gdy w Ollamie jest kilka modeli, ustaw `OLLAMA_MODEL` w `.env`.
 4. Po zmianie instrukcji modelu, opisu narzędzia lub samego modelu uruchom zestaw poleceń: `dotnet run --project tests/commands -- 5 <model>`. Jedna próba nie wystarczy, bo model odpowiada za każdym razem trochę inaczej. Zestaw zajmuje model, więc uruchamiaj go tylko wtedy, gdy użytkownik nie rozmawia z V.
 5. Po zmianie paska, powiadomień lub okna uruchom najpierw `node --test tests/web/*.test.mjs` (bez przeglądarki, od razu), a potem `node tests/desktop/check.mjs`. Naciska prawdziwe klawisze, więc nikt nie może wtedy używać komputera. Działa na własnym porcie, obok V użytkownika. Obok działa `node tests/commands/context.mjs`, które mierzy, jak długość pamiętanej rozmowy zmienia czas odpowiedzi; uruchom je po zmianie modelu albo `OLLAMA_CONTEXT`.

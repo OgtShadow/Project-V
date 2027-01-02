@@ -2,7 +2,7 @@
 
 **Ustalone:** nie wykonujemy pracy, która nie została najpierw zaplanowana. Zadanie wolno zacząć, gdy jest w tym pliku, ma kryteria ukończenia i zgodę użytkownika. Praca odkryta po drodze najpierw trafia tutaj.
 
-**Ustalone:** najpierw powstaje system modułów, a zakres obejmuje wszystkie umiejętności poza telefonem. Plany etapów 1 i 2 są przyjęte ([0015](decyzje/0015-architektura-i-plan-etapu-1.md), [0033](decyzje/0033-plan-etapu-2.md)). **Propozycja:** podział i kolejność dalszych etapów.
+**Ustalone:** najpierw powstaje system modułów, a zakres obejmuje wszystkie umiejętności poza telefonem. Plany etapów 1, 2 i 3 są przyjęte ([0015](decyzje/0015-architektura-i-plan-etapu-1.md), [0033](decyzje/0033-plan-etapu-2.md), [0035](decyzje/0035-plan-etapu-3.md)). **Propozycja:** podział i kolejność dalszych etapów.
 
 ## Lista zadań
 
@@ -15,9 +15,9 @@
 | Przypomnienia | `reminders` | 2 | na `main` |
 | Muzyka i dźwięk | `media` | 2 | na `main` |
 | Pogoda | `weather` | 2 | na `main` |
-| Pamięć | `memory` | 3 | plan do przyjęcia |
-| Rutyny i tryby | rdzeń | 3 | plan do przyjęcia |
-| Discord | `discord` | 3 | plan do przyjęcia |
+| Pamięć | `memory` | 3 | zaplanowane |
+| Rutyny i tryby | rdzeń | 3 | zaplanowane |
+| Discord | `discord` | 3 | zaplanowane |
 | Głos | klient głosowy | 4 | do zaplanowania |
 | Dom | `home` | 5 | do zaplanowania |
 | Moje dokumenty | `documents` | 6 | do zaplanowania |
@@ -175,7 +175,9 @@ V działa w tle. Otwiera się szybkim paskiem, a pełne okno ma kafelki i jeden 
 
 ## Etap 3. Pamięć i inicjatywa
 
-**Propozycja** z 2027-01-02, czeka na przyjęcie. Zakres etapu i zawartość trybów ([0030](decyzje/0030-tryb-pracy-i-gry.md)) są ustalone, a podział na zadania i szczegóły nie. Budowa zaczyna się po zgodzie na ten plan.
+**Ustalone** 2027-01-02 ([0035](decyzje/0035-plan-etapu-3.md)). Zawartość trybów opisuje decyzja [0030](decyzje/0030-tryb-pracy-i-gry.md). Scalenie z `main` wymaga zgody użytkownika.
+
+**Stan:** 3.11 w toku, pozostałe zadania czekają.
 
 V zaczyna pamiętać, zna zestawy czynności i sam się odzywa, gdy ma to sens. Tryby działają tu bez świateł, które dojdą w etapie 5.
 
@@ -207,12 +209,10 @@ V zaczyna pamiętać, zna zestawy czynności i sam się odzywa, gdy ma to sens. 
 
 **Na co uważać:**
 
-- **Karta w trybie gry.** Samo zwolnienie nie wystarczy, bo pierwsze zwykłe zdanie załadowałoby model z powrotem i zabrało grze ok. 9,5 GB. Propozycja: do słów „koniec grania” V używa tylko gotowych zdań i rutyn, a o resztę pyta, czy załadować model.
+- **Karta w trybie gry.** Samo zwolnienie nie wystarczy, bo pierwsze zwykłe zdanie załadowałoby model z powrotem i zabrało grze ok. 9,5 GB. Dlatego do słów „koniec grania” V używa tylko gotowych zdań i rutyn, a o resztę pyta, czy załadować model.
 - **Docker.** Tryb pracy otwiera okno Dockera, ale rdzeń V działa w Dockerze, więc ten krok nie uruchomi V od zera.
 - **Discord.** [Sterowanie lokalnym Discordem](https://docs.discord.com/developers/topics/rpc) bez zatwierdzenia aplikacji działa tylko dla kont z listy testerów, a nowym projektom Discord zaleca inne narzędzie. Potrzebna jest więc własna, prywatna aplikacja w panelu Discorda. Plan awaryjny: V tylko otwiera Discorda.
 - **Pamięć** jest zwykłym tekstem w bazie na tym komputerze. Nie nadaje się na hasła.
-
-Pytania do użytkownika są w [pytaniach](pytania.md), pod numerami T1–T4.
 
 ## Etap 4. Głos po polsku
 Najpierw mówienie po wciśnięciu skrótu, potem budzenie zwrotem, np. „hej V” ([0031](decyzje/0031-budzenie-zwrotem.md)). Przed etapem potrzebna jest próba zwrotów na głosie użytkownika.

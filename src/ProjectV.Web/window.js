@@ -209,11 +209,13 @@ function showTrouble() {
   if (!troubles[problem]) return;
   // Not for a short break, e.g. when V has just started.
   waitingForTrouble = setTimeout(async () => {
-    const known = await ask('helpPrograms') ?? [];
+    const { known, starting } = await ask('helpPrograms') ?? { known: [] };
     if (view.status !== problem) return;
-    const [text, help] = troubles[problem];
+    const early = problem === 'noCore' && starting;
+    const [text, help] = early ? ['Docker jeszcze się uruchamia. Połączę się sam, gdy tylko będzie gotowy.'] : troubles[problem];
     document.getElementById('troubleText').textContent = text;
-    troubleHelp.hidden = !known.includes(problem);
+    troubleHelp.hidden = early || !known.includes(problem);
+    if (early) waitingForTrouble = setTimeout(showTrouble, 60_000); // by then it may be a real problem
     troubleHelp.disabled = false;
     troubleHelp.textContent = help;
     troubleHelp.onclick = async () => {

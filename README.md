@@ -38,13 +38,17 @@ Potrzebne: Git, Docker Desktop, .NET SDK 10 i Ollama. Docker Desktop i Ollama mu
 git clone https://github.com/OgtShadow/Project-V
 cd Project-V
 ollama pull gemma4:12b
-powershell -ExecutionPolicy Bypass -File scripts/dev.ps1 -Model gemma4:12b
+powershell -ExecutionPolicy Bypass -File scripts/install.ps1 -Model gemma4:12b
 ```
 
-Nastepnym razem wystarczy ostatnie polecenie, juz bez `-Model`. Nie zamykaj tego okna PowerShella, bo razem z nim znika pasek V.
+Skrypt tworzy `.env` z losowym tokenem, uruchamia rdzen w Dockerze i wklada V do `%LOCALAPPDATA%\Programs\ProjectV`. Potem V startuje sam po zalogowaniu
+do Windows, bez okna PowerShella. Wylacznik jest w ustawieniach V. Rozmowa, dziennik i zgody zostaja w wolumenie Dockera.
+Port 5780 jest dostepny tylko z tego komputera.
 
-Skrypt tworzy `.env` z losowym tokenem, uruchamia rdzen w Dockerze i rozmowe z V w tym oknie. `exit` konczy rozmowe,
-a `docker compose down` rdzen. Dziennik i zgody zostaja w wolumenie Dockera. Port 5780 jest dostepny tylko z tego komputera.
+Aktualizacja: `git pull` i jeszcze raz `scripts/install.ps1`. Usuniecie programow: `scripts/install.ps1 -Remove`, a rdzenia: `docker compose down`.
+
+Do pracy nad kodem sluzy `scripts/dev.ps1`. Uruchamia V prosto z repozytorium, z rozmowa w oknie PowerShella, a `exit` ja konczy.
+Zamknij wtedy zainstalowanego V: ikona przy zegarze, "Zakoncz".
 
 Bez modelu dzialaja komendy: `/cofnij`, `/cofnij wszystko` (cale ostatnie polecenie), `/nowy`, `/szukaj`, `/zgody`, `/odwolaj 1`, `/dziennik`, `/kolejka` i `/karta`,
 a takze najprostsze polecenia, po jednym naraz: "pauza", "nastepny utwor", "glosnosc 30", "otworz Spotify", "zamknij Spotify" i "ktora godzina?".
