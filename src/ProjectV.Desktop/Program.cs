@@ -2,14 +2,24 @@ using ProjectV.Client;
 using ProjectV.Desktop;
 
 // The program with the quick bar, notifications and the window. It is a client of the core, like the console.
-// The node is a separate process, so a failure here does not stop the modules.
-using var single = new Mutex(initiallyOwned: true, @"Local\ProjectV.Desktop", out var first);
-if (!first)
+// The node is a separate process. Installed V starts it from here, and during work on the code scripts/dev.ps1 does.
+if (args.Contains(Signals.ExitArgument))
+    return Signals.AskToExit() ? 0 : 1;
+using var place = Signals.TakePlace();
+if (place is null)
+{
+    Signals.AskToOpen();
     return 0;
+}
 
-if (Environment.GetEnvironmentVariable("PROJECTV_TOKEN") is not { Length: > 0 } token)
-    return Problem("Brak PROJECTV_TOKEN. Najprościej uruchomić V przez scripts/dev.ps1.");
+if ((Installation.Token ?? Environment.GetEnvironmentVariable("PROJECTV_TOKEN")) is not { Length: > 0 } token)
+    return Problem("Brak tokenu. Zainstaluj V jeszcze raz przez scripts/install.ps1 albo uruchom go przez scripts/dev.ps1.");
 var core = new Uri(Environment.GetEnvironmentVariable("PROJECTV_CORE_URL") is { Length: > 0 } url ? url : "http://127.0.0.1:5780");
+
+using var stop = new CancellationTokenSource();
+var node = Installation.Exists ? Task.Run(() => Installation.CreateNode(core, token).RunAsync(stop.Token)) : Task.CompletedTask;
+if (args.Contains(Installation.StartupArgument))
+    _ = HelpPrograms.StartMissingAsync();
 
 var failed = false;
 var thread = new Thread(() =>
@@ -19,7 +29,7 @@ var thread = new Thread(() =>
     SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
 
     using var chat = new CoreChat(core, token);
-    using var assistant = new Assistant(chat);
+    using var assistant = new Assistant(chat) { CoreStarting = () => HelpPrograms.DockerStarting };
     using var app = new DesktopApp(assistant);
     app.Failed += ex =>
     {
@@ -34,6 +44,8 @@ var thread = new Thread(() =>
 thread.SetApartmentState(ApartmentState.STA);
 thread.Start();
 thread.Join();
+stop.Cancel();
+await node;
 return failed ? 1 : 0;
 
 static int Problem(string text)

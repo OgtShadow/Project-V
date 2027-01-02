@@ -88,6 +88,7 @@ internal sealed class DesktopApp : ApplicationContext
             var ui = SynchronizationContext.Current!;
             _assistant.Changed += view => ui.Post(_ => Show(view), null);
             _assistant.Start();
+            Signals.Listen(ui, () => OpenWindow(), ExitThread);
             _screen.Start();
             _tray.Visible = true;
             if (!_bar.RegisterShortcut())

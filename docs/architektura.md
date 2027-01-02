@@ -394,6 +394,14 @@ V --> HA : MCP / HTTP
 
 Obu naraz nie uruchamiamy, bo zajmują ten sam port i kartę.
 
+**Instalacja i start z Windows** (etap 3, zadanie 3.11). `scripts/install.ps1` buduje V i wkłada go do `%LOCALAPPDATA%\Programs\ProjectV`, każdą wersję do osobnego folderu, bo Windows nie pozwala podmienić plików w użyciu. Ten sam skrypt aktualizuje V: buduje nową wersję, dopiero potem zamyka starą i uruchamia nową. `.env`, baza i zgody zostają.
+
+- Po zalogowaniu startuje program okna, ze zwykłego wpisu autostartu użytkownika (`HKCU\...\Run`). Nie jest to usługa Windows, bo usługa nie otworzy okien programów. Wyłącznik w Ustawieniach i w Menedżerze zadań to ten sam przełącznik.
+- Program okna uruchamia węzeł w tle i podnosi go po awarii. Węzeł kończy się razem z nim, także po nagłym zamknięciu, więc nigdy nie działają dwa. To, co pisze, trafia do `%LOCALAPPDATA%\ProjectV\node.log`.
+- Docker Desktop i Ollama mają własny autostart, a V nie zmienia ich ustawień. Gdy 20 sekund po zalogowaniu któryś nie działa, V go uruchamia. Mówi o tym opis przełącznika w Ustawieniach.
+- Zanim Docker wstanie, V odpowiada, że czeka na niego, i łączy się sam.
+- Drugie uruchomienie V otwiera okno tego, który już działa.
+
 **Cena Dockera.** Docker Desktop musi działać w tle i zajmuje pamięć RAM, a do V dochodzi połączenie między rdzeniem i węzłem. W zamian rdzeń uruchamia się wszędzie tak samo i zadziała też na Linuksie lub domowym serwerze. Gdy rdzeń nie działa, węzeł mówi o tym wprost.
 
 ## 7. Technologie
@@ -612,7 +620,8 @@ Project-V/
 │   └── commands/                 polskie polecenia do sprawdzania modelu
 └── scripts/
     ├── new-module.ps1            tworzy szkielet modułu
-    └── dev.ps1                   tworzy .env z losowym tokenem, uruchamia rdzeń i węzeł
+    ├── install.ps1               instaluje i aktualizuje V, który startuje razem z Windows
+    └── dev.ps1                   do pracy nad kodem: uruchamia rdzeń i węzeł z repozytorium
 ```
 
 **Propozycja, etap 2.** Dochodzą trzy katalogi:
@@ -653,7 +662,8 @@ Moduł widzi tylko `ModuleSdk`. Rdzeń i węzeł nie mają odwołania do żadneg
 
 - **Gdzie szukać:** to, co V potrafi, jest w `modules/`, a to, jak działa, w `src/`.
 - **Nowy moduł:** `scripts/new-module.ps1` przyjmuje nazwę, opis i `-RunsOn`. Istniejący dokument modułu zostawia bez zmian, bo zwykle powstaje on wcześniej, przy planowaniu. Skrypt tworzy katalog modułu, dokument w `docs/umiejetnosci/` i zapytania w `tests/bruno/modules/`, a projekty dopisuje do `ProjectV.sln`. To jedyny wspólny plik, który zmienia gałąź modułu.
-- **Praca na co dzień:** `scripts/dev.ps1` uruchamia rdzeń i węzeł, a z opcją `-Sample` także moduł próbny.
+- **Codzienne używanie:** `scripts/install.ps1`, opisany w części „Instalacja i start z Windows”.
+- **Praca nad kodem:** `scripts/dev.ps1` uruchamia rdzeń i węzeł, a z opcją `-Sample` także moduł próbny.
 - **Nazwy:** kod i nazwy plików z kodem po angielsku, dokumentacja po polsku. Katalog modułu, pole `name` i początek nazw narzędzi są takie same, np. `apps` i `apps_open`.
 - **Katalog `.claude/`** zawiera tylko skille i ustawienia Claude Code. Kopie robocze projektu leżą poza nim.
 - **`.gitignore`** obejmuje wyniki kompilacji, także `artifacts/`, `.env`, `*.local.json`, lokalne bazy i dzienniki. Sprawdzamy go w każdym zadaniu. Baza i dzienniki leżą w wolumenie Dockera, poza repozytorium.

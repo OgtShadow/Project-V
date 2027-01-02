@@ -1,3 +1,4 @@
+# For work on the code. For everyday use there is install.ps1.
 # Starts the core in Docker, the node with the chat and the quick bar (Win + Alt + V) on this computer.
 # "exit" or Ctrl+C stops the node and the bar.
 #   scripts/dev.ps1            node with your modules
@@ -9,28 +10,15 @@ param([switch]$Sample, [string]$Model)
 $ErrorActionPreference = 'Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
 
-function Invoke-Step([scriptblock]$Command) {
-    & $Command
-    if ($LASTEXITCODE -ne 0) { throw "Command failed with exit code ${LASTEXITCODE}: $Command" }
+. (Join-Path $PSScriptRoot 'settings.ps1')
+
+$installed = Join-Path $env:LOCALAPPDATA 'Programs\ProjectV'
+if (Get-Process ProjectV.Desktop -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith("$installed\") }) {
+    throw 'The installed V is running and uses the same port. Close it first: the icon next to the clock, Zakoncz.'
 }
 
-if (-not (Test-Path .env)) {
-    $new = [guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')
-    $settings = @("PROJECTV_TOKEN=$new")
-    # With one model in Ollama there is nothing to choose.
-    if (-not $Model -and (Get-Command ollama -ErrorAction SilentlyContinue)) {
-        $models = @(ollama list | Select-Object -Skip 1 | ForEach-Object { ($_ -split '\s+')[0] } | Where-Object { $_ })
-        if ($models.Count -gt 1) { throw "Ollama has several models. Run again with -Model and one of: $($models -join ', ')" }
-        if ($models.Count -eq 1) { $Model = $models[0] }
-    }
-    if ($Model) { $settings += "OLLAMA_MODEL=$Model" }
-    Set-Content .env $settings -Encoding ascii
-    Write-Host 'Created .env with a random token.'
-}
-
-$line = Get-Content .env | Where-Object { $_ -match '^PROJECTV_TOKEN=.+' } | Select-Object -First 1
-if (-not $line) { throw 'PROJECTV_TOKEN is empty in .env. Delete .env and run this script again.' }
-Set-Content tests/bruno/.env $line -Encoding ascii
+$token = Get-Settings $Model
+Set-Content tests/bruno/.env "PROJECTV_TOKEN=$token" -Encoding ascii
 
 # Docker prefers a variable of this window to the one in .env.
 if ($Model) { $env:OLLAMA_MODEL = $Model }
@@ -39,7 +27,7 @@ Invoke-Step { docker compose up -d --build }
 Invoke-Step { dotnet build --nologo -v quiet }
 
 $folder = if ($Sample) { 'sample-modules' } else { 'modules' }
-$env:PROJECTV_TOKEN = $line.Substring('PROJECTV_TOKEN='.Length).Trim()
+$env:PROJECTV_TOKEN = $token
 $env:PROJECTV_MODULES = Join-Path (Get-Location) "artifacts/$folder"
 
 # The bar is a separate program, so its failure does not stop the node. The sample module needs only the console.
