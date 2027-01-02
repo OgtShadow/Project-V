@@ -42,3 +42,4 @@ Są tu tylko decyzje potwierdzone przez użytkownika. Propozycje leżą w [pytan
 | [0036](0036-symulowany-dom.md) | Etap 5 najpierw na symulowanym domu | przyjęta |
 | [0037](0037-rutyna-koniec-pracy.md) | Rutyna „koniec pracy” zamyka VS Code | przyjęta |
 | [0038](0038-plan-symulowanego-domu.md) | Plan symulowanego domu przyjęty | przyjęta |
+| [0039](0039-trzy-stany-karty.md) | Trzy stany karty: pełny, oszczędny, poza kartą | przyjęta |

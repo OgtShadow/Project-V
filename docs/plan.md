@@ -196,8 +196,9 @@ V zaczyna pamiętać, zna zestawy czynności i sam się odzywa, gdy ma to sens. 
 | 3.9 | Moduł `discord`, w Windows | najpierw krótka próba techniczna, potem: dołącz do kanału głosowego, rozłącz, wycisz mikrofon. Nie czyta ani nie wysyła wiadomości | V dołącza do kanału z listy użytkownika, a tryb gry może mieć to jako krok |
 | 3.10 | Zestaw poleceń dla etapu 3 | pełny pomiar na końcu etapu. Nowe polecenia dochodzą do zestawu przy każdym zadaniu, żeby pogorszenie wyszło od razu | wybrany model jest na nim zmierzony, a stare polecenia nie wypadają gorzej |
 | 3.11 | V startuje razem z Windows | węzeł i okno działają w tle po zalogowaniu, bez skryptu i otwartego PowerShella. Programy są zainstalowane w osobnym folderze i mają prostą aktualizację. Ustawienia mają wyłącznik | po restarcie komputera skrót otwiera pasek bez żadnej czynności użytkownika, a gdy Docker jeszcze wstaje, V mówi o tym i sam się łączy. Okno podnosi węzeł po awarii |
+| 3.12 | Trzy stany karty ([0039](decyzje/0039-trzy-stany-karty.md)) | najpierw pomiar dwóch wariantów stanu oszczędnego, także podczas gry: Gemma 4 E4B i Gemma 4 12B częściowo w RAM. Potem wybór stanu zdaniem, przyciskiem i w rutynie, także „aż do…”, oraz stan zapamiętany dla każdej gry | V dobiera stan do zwykłego zdania, np. „zostaw więcej miejsca dla gry”, i mówi, ile karty zajmuje. Z każdego stanu da się wrócić także bez modelu |
 
-**Kolejność:** 3.11, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 3.10. Start z Windows jest pierwszy, bo bez niego przypomnienia i rutyny o stałej porze zależą od ręcznego uruchomienia. Tryby powstają przed Discordem, więc działają, nawet jeśli próba 3.9 się nie uda.
+**Kolejność:** 3.11, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 3.12, 3.10. Start z Windows jest pierwszy, bo bez niego przypomnienia i rutyny o stałej porze zależą od ręcznego uruchomienia. Tryby powstają przed Discordem, więc działają, nawet jeśli próba 3.9 się nie uda.
 
 **Ustalenia techniczne** po przejrzeniu kodu:
 
@@ -215,6 +216,7 @@ V zaczyna pamiętać, zna zestawy czynności i sam się odzywa, gdy ma to sens. 
   - League of Legends: czy między meczami działa tylko klient. Jeśli tak, V pilnuje klienta, bo inaczej karta wracałaby do V po każdym meczu.
   - Genshin Impact: w menu Start na komputerze użytkownika jest tylko program HoYoPlay, więc V nie znajdzie gry po nazwie. **Otwarte:** czy tryb gry ma otwierać HoYoPlay, a pilnować samej gry. Trzeba też sprawdzić, czy start wymaga zgody administratora. Tę zgodę musi wtedy kliknąć użytkownik, a V mówi, że na nią czeka.
   - Zabezpieczenia gier: czy pasek i skrót działają nad grą. Riot pisze, że [zewnętrzne narzędzia czytające pamięć gry nie będą działać](https://www.riotgames.com/en/DevRel/vanguard-faq). V sprawdza więc tylko, czy program działa, i nigdy nie zagląda do pamięci gry ani niczego w niej nie klika.
+- **Stany karty.** Model dostaje opis trzech stanów i wie, który jest włączony. W stanie „poza kartą” modelu nie ma, więc powrót działa gotowym zdaniem, przyciskiem albo po pytaniu V, czy go wczytać. Pomiar blokuje Ollamę, więc robimy go, gdy użytkownik nie korzysta z V.
 - **Docker.** Tryb pracy otwiera okno Dockera, ale rdzeń V działa w Dockerze, więc ten krok nie uruchomi V od zera.
 - **Discord.** [Sterowanie lokalnym Discordem](https://docs.discord.com/developers/topics/rpc) bez zatwierdzenia aplikacji działa tylko dla kont z listy testerów, a nowym projektom Discord zaleca inne narzędzie. Potrzebna jest więc własna, prywatna aplikacja w panelu Discorda. Plan awaryjny: V tylko otwiera Discorda.
 - **Pamięć** jest zwykłym tekstem w bazie na tym komputerze. Nie nadaje się na hasła.

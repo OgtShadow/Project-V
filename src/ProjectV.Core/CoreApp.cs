@@ -19,8 +19,9 @@ namespace ProjectV.Core;
 /// <param name="DataFolder">Folder of the database.</param>
 /// <param name="Think">Lets the model reason before it answers, which is slower.</param>
 /// <param name="Context">How many tokens of the conversation and tool descriptions the model sees. More needs more graphics memory.</param>
+/// <param name="GpuLayers">How many layers of the model go to the graphics card. The rest works on the processor, slower. Null leaves it to Ollama.</param>
 /// <param name="Url">Address to listen on. Null leaves it to ASP.NET, as in the container.</param>
-public sealed record CoreSettings(string Token, string DataFolder, Uri OllamaUrl, string Model, bool Think, int Context, string? Url)
+public sealed record CoreSettings(string Token, string DataFolder, Uri OllamaUrl, string Model, bool Think, int Context, string? Url, int? GpuLayers = null)
 {
     public static CoreSettings FromEnvironment()
     {

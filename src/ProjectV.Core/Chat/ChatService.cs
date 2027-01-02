@@ -597,6 +597,8 @@ public sealed class ChatService : IDisposable
         var options = new ChatOptions { MaxOutputTokens = MaxAnswerTokens };
         options.AddOllamaOption(OllamaOption.Think, _settings.Think);
         options.AddOllamaOption(OllamaOption.NumCtx, _settings.Context); // without it every model has its own, often small, limit
+        if (_settings.GpuLayers is { } layers)
+            options.AddOllamaOption(OllamaOption.NumGpu, layers);
         return options;
     }
 

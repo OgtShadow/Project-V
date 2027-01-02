@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -20,6 +21,7 @@ using ProjectV.Tests;
 
 // Compares models on the same Polish commands. The tools are described by the real modules, but never run.
 //   dotnet run --project tests/commands -- 5 gemma4:12b other-model
+//   dotnet run --project tests/commands -- 5 gemma4:12b@20                             only 20 layers on the graphics card
 //   dotnet run --project tests/commands -- 5 gemma4:12b --only "jeszcze raz|steam"     commands that match
 
 Console.OutputEncoding = Encoding.UTF8;
@@ -42,7 +44,7 @@ await using var own = await ModuleRegistry.LoadAsync(Path.Combine(Repository.Roo
 await using var inCore = await ModuleRegistry.LoadAsync(Path.Combine(Repository.Root, "artifacts", "modules"), RunsOn.Core);
 await using var sample = await ModuleRegistry.LoadAsync(Repository.SampleModules, RunsOn.Desktop);
 
-var summary = new StringBuilder("| Model | Zaliczone | Polecenia odłożone | Zawsze dobrze | Mediana | Najwolniejsze |\n|---|---|---|---|---|---|\n");
+var summary = new StringBuilder("| Model | Zaliczone | Polecenia odłożone | Zawsze dobrze | Mediana | Najwolniejsze | Na karcie | W RAM |\n|---|---|---|---|---|---|---|---|\n");
 foreach (var model in args.Skip(1))
 {
     Console.WriteLine($"\n{model}");
@@ -65,7 +67,7 @@ foreach (var model in args.Skip(1))
     var aside = tries.Where(t => t.Command.KeepAside).ToList();
     var seconds = tries.Select(t => t.Seconds).Order().ToList();
     summary.AppendLine(CultureInfo.InvariantCulture,
-        $"| {model} | {Percent(tries)} | {Percent(aside)} | {tries.GroupBy(t => t.Command).Count(g => g.All(t => t.Problem is null))} z {set.Commands.Count} | {seconds[seconds.Count / 2]:0.0} s | {seconds[^1]:0.0} s |");
+        $"| {model} | {Percent(tries)} | {Percent(aside)} | {tries.GroupBy(t => t.Command).Count(g => g.All(t => t.Problem is null))} z {set.Commands.Count} | {seconds[seconds.Count / 2]:0.0} s | {seconds[^1]:0.0} s | {await LoadedAsync(ollama, model)} |");
 
     var file = string.Concat(model.Select(c => char.IsLetterOrDigit(c) || c is '.' or '-' ? c : '_'));
     File.WriteAllText(Path.Combine(output, file + ".json"), JsonSerializer.Serialize(
@@ -76,6 +78,17 @@ foreach (var model in args.Skip(1))
 Console.WriteLine($"\n{summary}");
 File.WriteAllText(Path.Combine(output, "summary.md"), summary.ToString());
 return 0;
+
+// How much of the model is on the card, as Ollama tells.
+static async Task<string> LoadedAsync(Uri ollama, string model)
+{
+    using var http = new HttpClient { BaseAddress = ollama };
+    var loaded = (await http.GetFromJsonAsync<JsonElement>("/api/ps")).GetProperty("models").EnumerateArray().FirstOrDefault(m => m.GetProperty("name").GetString() == model.Split('@')[0]);
+    if (loaded.ValueKind == JsonValueKind.Undefined)
+        return "? | ?";
+    var (all, card) = (loaded.GetProperty("size").GetInt64(), loaded.GetProperty("size_vram").GetInt64());
+    return string.Create(CultureInfo.InvariantCulture, $"{card / 1e9:0.0} GB | {(all - card) / 1e9:0.0} GB");
+}
 
 static string Percent(List<Try> tries) =>
     tries.Count == 0 ? "-" : $"{100 * tries.Count(t => t.Problem is null) / tries.Count}% ({tries.Count(t => t.Problem is null)} z {tries.Count})";
@@ -139,7 +152,7 @@ internal sealed class Tester : IDisposable
         _journal = new ActionJournal(database, TimeProvider.System);
         var guard = new ActionGuard(tools, questions, grants, _journal, undo);
         _actions = new WaitingActions(guard, questions, lifetime);
-        var settings = CoreSettings.FromEnvironment() with { DataFolder = _folder, OllamaUrl = ollama, Model = model, Think = false };
+        var settings = CoreSettings.FromEnvironment() with { DataFolder = _folder, OllamaUrl = ollama, Model = model.Split('@')[0], GpuLayers = model.Split('@') is [_, var layers] ? int.Parse(layers) : null, Think = false };
         var messages = new MessageStore(database, TimeProvider.System);
         _card = new GraphicsCard(settings);
         var hold = new CardHold(TimeProvider.System);
