@@ -49,6 +49,7 @@ Dokładny kontrakt, czyli układ folderów, plik `module.json`, nazwy narzędzi,
 - Narzędzie, które zwraca tekst napisany przez kogoś innego (dokument, strona, wiadomość), ma w `module.json` pole `"foreign": true`. Po jego użyciu V do końca polecenia pyta mimo stałych zgód.
 - Gdy narzędzie nie może działać bez cudzego, np. program jest zamknięty, wpisz tamto w `uses` i zwróć `ToolResult.NeedsFirst`. Nie licz na to, że model sam połączy oba narzędzia. Wzorem jest `modules/media`.
 - Moduł, który zna terminy, wskazuje w `module.json` pole `upcoming`: narzędzie poziomu 0 bez parametrów, które zwraca `ToolResult.WithUpcoming`. Okno samo pokaże je w „Nadchodzi”. Wzorem jest `modules/reminders`.
+- Moduł, który przechowuje wiedzę o użytkowniku, wskazuje w `module.json` pole `facts`. Rdzeń dokleja te fakty do rozmowy i pyta o zgodę na ich zmianę po przeczytaniu cudzego tekstu. Wzorem jest `modules/memory`.
 - `undo` musi wskazywać inne narzędzie. Gdy brakuje naturalnej pary, dodaj `<moduł>_restore` z opisem „Used only by undo”.
 - Model nie zna bieżącej daty. Narzędzie, które jej potrzebuje, przyjmuje słowa takie jak `tomorrow` albo liczbę minut i samo liczy termin.
 

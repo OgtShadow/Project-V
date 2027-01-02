@@ -63,16 +63,16 @@ public sealed class ConsoleChat : IDisposable
             _output.WriteLine(question.Preview);
         foreach (var (name, value) in question.Details)
             _output.WriteLine($"  {name}: {value}");
-        _output.WriteLine($"  t = tak, tym razem;  z = tak, zawsze dla {question.Always};  n = nie");
+        _output.WriteLine(question.Always is null ? "  t = tak;  n = nie" : $"  t = tak, tym razem;  z = tak, zawsze dla {question.Always};  n = nie");
 
         ConsentAnswer? answer = null;
         while (answer is null)
         {
-            var line = await ReadAsync("t/z/n? ", cancellationToken);
+            var line = await ReadAsync(question.Always is null ? "t/n? " : "t/z/n? ", cancellationToken);
             answer = line?.Trim().ToLowerInvariant() switch
             {
                 "t" or "tak" => ConsentAnswer.Once,
-                "z" or "zawsze" => ConsentAnswer.Always,
+                "z" or "zawsze" when question.Always is not null => ConsentAnswer.Always,
                 "n" or "nie" or null => ConsentAnswer.No,
                 _ => null,
             };

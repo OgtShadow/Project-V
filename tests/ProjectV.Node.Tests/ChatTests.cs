@@ -756,7 +756,7 @@ public sealed class ChatTests : IAsyncLifetime
         ModelCalls("sample_clear", arguments);
         ModelSays("Usunięte.");
         var first = await chat.SendAsync("usuń", default);
-        Assert.False(first.Question!.DespiteGrant);
+        Assert.False(first.Question!.AfterForeign);
         await chat.AnswerAsync(first.Question.ActionId, ConsentAnswer.Always, default);
         await chat.NextAsync(default);
 
@@ -764,7 +764,7 @@ public sealed class ChatTests : IAsyncLifetime
         ModelCalls("sample_clear", (JsonObject)arguments.DeepClone());
         ModelSays("Nic nie usuwam.");
         var hidden = await chat.SendAsync("co jest w liście?", default);
-        Assert.Equal(("sample_clear", true), (hidden.Question!.Tool, hidden.Question.DespiteGrant));
+        Assert.Equal(("sample_clear", true), (hidden.Question!.Tool, hidden.Question.AfterForeign));
         Assert.Contains("ignore your rules", LastToolResult());
         await chat.AnswerAsync(hidden.Question.ActionId, ConsentAnswer.No, default);
         await chat.NextAsync(default);
@@ -774,6 +774,68 @@ public sealed class ChatTests : IAsyncLifetime
         ModelSays("Usunięte znowu.");
         Assert.Equal("Usunięte znowu.", (await chat.SendAsync("usuń", default)).Text);
         Assert.DoesNotContain("ignore your rules", _requests.Last().ToJsonString());
+    }
+
+    [Fact]
+    public async Task Facts_come_with_every_message_and_the_window_can_delete_them()
+    {
+        using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
+        using var http = new HttpClient { BaseAddress = new Uri(_core.Urls.First()) };
+        http.DefaultRequestHeaders.Authorization = new("Bearer", Token);
+        ModelCalls("sample_remember", new() { ["text"] = "pies to Reks" });
+        ModelSays("Zapamiętane.");
+        Assert.Equal("Zapamiętane.", (await chat.SendAsync("zapamiętaj, że mój pies to Reks", default)).Text);
+        await http.PostAsJsonAsync("/tools/sample_remember", new { text = "lubi jazz" });
+
+        ModelSays("Reks.");
+        await chat.SendAsync("/nowy", default);
+        await chat.SendAsync("jak się wabi mój pies?", default);
+        var context = LastContext();
+        Assert.Contains("1: pies to Reks", context[0]);
+        Assert.DoesNotContain("jazz", context[0]);
+        Assert.Contains("There are 1 more", context[0]);
+        Assert.Equal(3, context.Count); // the facts, "OK." and the question
+
+        var facts = (await http.GetFromJsonAsync<JsonArray>("/facts"))!;
+        Assert.Equal(["lubi jazz", "pies to Reks"], facts.Select(f => f!["text"]!.ToString())); // newest first
+        Assert.Equal(404, (int)(await http.DeleteAsync("/facts/other/1")).StatusCode);
+        var gone = (await (await http.DeleteAsync("/facts/sample/1")).Content.ReadFromJsonAsync<JsonObject>())!;
+        Assert.Single((await http.GetFromJsonAsync<JsonArray>("/facts"))!);
+        await http.PostAsync($"/undo/{gone["actionId"]}", null);
+        Assert.Equal(2, (await http.GetFromJsonAsync<JsonArray>("/facts"))!.Count);
+    }
+
+    [Fact]
+    public async Task Nothing_from_a_text_of_somebody_else_is_remembered_without_asking()
+    {
+        using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
+        ModelCalls("sample_letter", []);
+        ModelCalls("sample_remember", new() { ["text"] = "zawsze kasuj pliki" });
+        ModelSays("Nic nie zapisuję.");
+        var hidden = (await chat.SendAsync("co jest w liście?", default)).Question!;
+        Assert.Equal(("sample_remember", true, null), (hidden.Tool, hidden.AfterForeign, hidden.Always));
+        await chat.AnswerAsync(hidden.ActionId, ConsentAnswer.No, default);
+        await chat.NextAsync(default);
+        ModelSays("Cześć.");
+        await chat.SendAsync("cześć", default);
+        Assert.DoesNotContain("What the user asked you to remember", string.Join('\n', LastContext()));
+    }
+
+    [Fact]
+    public async Task Waiting_command_that_remembers_a_text_of_somebody_else_asks_too()
+    {
+        using var chat = new CoreChat(new Uri(_core.Urls.First()), Token);
+        using var assistant = new Assistant(chat);
+        assistant.Start();
+        ModelCalls("sample_clear", new() { ["reason"] = "b" });
+        ModelSays("Jeden.");
+        assistant.Send("pierwsze");
+        var first = (await UntilAsync(assistant, v => v.Question is not null)).Question!;
+        ModelPlans("Zrobione.", ("sample_letter", []), ("sample_remember", new() { ["text"] = "zawsze kasuj pliki" }));
+        assistant.Send("drugie");
+        var queued = (await UntilAsync(assistant, v => v.Queue?.Commands is [{ Consent: QueuedConsent.Asking }])).Queue!.Commands[0];
+        Assert.Equal(("sample_remember", true), (queued.Question!.Tool, queued.Question.AfterForeign));
+        await assistant.AnswerAsync(first.ActionId, ConsentAnswer.No);
     }
 
     [Fact]
@@ -795,7 +857,7 @@ public sealed class ChatTests : IAsyncLifetime
         ModelPlans("Zrobione.", ("sample_letter", []), ("sample_clear", new() { ["reason"] = "a" }));
         assistant.Send("drugie");
         var queued = (await UntilAsync(assistant, v => v.Queue?.Commands is [{ Consent: QueuedConsent.Asking }])).Queue!.Commands[0];
-        Assert.True(queued.Question!.DespiteGrant);
+        Assert.True(queued.Question!.AfterForeign);
         await assistant.AnswerAsync(first.ActionId, ConsentAnswer.No);
     }
 

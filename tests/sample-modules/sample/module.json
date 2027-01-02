@@ -6,6 +6,7 @@
   "command": "ProjectV.Modules.Sample",
   "timeoutSeconds": 2,
   "upcoming": "sample_read",
+  "facts": { "list": "sample_facts", "delete": "sample_forget" },
   "tools": {
     "sample_echo": { "risk": 0 },
     "sample_environment": { "risk": 0 },
@@ -14,6 +15,9 @@
     "sample_notice": { "risk": 0 },
     "sample_data": { "risk": 0 },
     "sample_read": { "risk": 0 },
+    "sample_facts": { "risk": 0 },
+    "sample_remember": { "risk": 1 },
+    "sample_forget": { "risk": 1, "undo": "sample_remember" },
     "sample_letter": { "risk": 0, "foreign": true },
     "sample_set": { "risk": 1, "undo": "sample_restore", "phrases": { "ustaw kawę": { "value": "kawa" }, "ustaw {value}": {} } },
     "sample_restore": { "risk": 1 },

@@ -90,6 +90,7 @@ const size = bytes => bytes >= 1024 * MB ? `${(bytes / 1024 / MB).toLocaleString
 function loadSettings() {
   // Each part comes when it is ready, so that Ollama that does not answer does not hold the rest.
   loadGrants();
+  loadFacts();
   loadComputer();
   ask('storage').then(showStorage);
   showView();
@@ -106,6 +107,18 @@ async function loadGrants() {
       loadGrants();
     })))
     : [nothing('Nie ma stałych zgód. Nadasz ją przyciskiem „Zawsze”, gdy V o coś zapyta.')]);
+}
+
+async function loadFacts() {
+  const facts = await ask('facts') ?? [];
+  redraw(at('facts'), ...facts.length
+    ? facts.map(fact => row(fact.text, `od ${moment.format(new Date(fact.at))}`, button('Usuń', `${fact.module}${fact.id}`, async event => {
+      event.currentTarget.disabled = true;
+      await ask('forget', { module: fact.module, id: fact.id });
+      dispatchEvent(new Event('undone'));
+      loadFacts();
+    })))
+    : [nothing('V nic o Tobie nie pamięta. Napisz na przykład „zapamiętaj, że mój pies to Reks”.')]);
 }
 
 async function loadComputer() {

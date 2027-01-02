@@ -136,7 +136,12 @@ public sealed class ActionGuard(
     }
 
     /// <summary>True when the user is asked only because of a text of somebody else.</summary>
-    public bool AsksDespiteGrant(ActionEntry action, string scope) => _foreign.ContainsKey(action.GroupId) && grants.Covers(action.Tool, scope);
+    public bool AsksAfterForeign(ActionEntry action, string scope) =>
+        _foreign.ContainsKey(action.GroupId) && (action.Risk < ToolManifest.HighestRisk || grants.Covers(action.Tool, scope));
+
+    /// <summary>Something that the user can undo needs no consent, unless a text of somebody else could plant it in the memory of V.</summary>
+    public bool NeedsConsent(string tool, int risk, string? groupId) =>
+        risk == ToolManifest.HighestRisk || risk > 0 && groupId is not null && _foreign.ContainsKey(groupId) && tools.Remembers(tool);
 
     private ActionEntry Record(ActionRequest request, ToolManifest? tool) =>
         journal.Add(request.GroupId ?? Guid.CreateVersion7().ToString(), request.Source, request.Tool,
@@ -163,7 +168,7 @@ public sealed class ActionGuard(
         ActionEntry action, ToolManifest tool, ActionRequest request,
         Action<ActionEntry>? onWaiting, CancellationToken cancellationToken)
     {
-        if (tool.Risk < ToolManifest.HighestRisk)
+        if (!NeedsConsent(action.Tool, tool.Risk, action.GroupId))
             return (ActionDecision.NotNeeded, null);
 
         var arguments = request.Arguments;
@@ -202,6 +207,8 @@ public sealed class ActionGuard(
             throw;
         }
 
+        if (answer == Answer.Always && tool.Risk < ToolManifest.HighestRisk)
+            answer = Answer.Once; // the next time there is nothing to ask about
         if (answer == Answer.Always)
             grants.Add(action.Tool, scope);
 

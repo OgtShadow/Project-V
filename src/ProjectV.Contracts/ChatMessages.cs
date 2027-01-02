@@ -14,14 +14,14 @@ public sealed record ChatReply(string? Text, ChatQuestion? Question = null, bool
 /// <param name="Title">What will be done, for the user.</param>
 /// <param name="Details">Arguments that the title does not show.</param>
 /// <param name="Preview">What exactly would be done, when it does not follow from the title.</param>
-/// <param name="Always">What a standing grant would cover, for the user.</param>
+/// <param name="Always">What a standing grant would cover, for the user. Null when there cannot be one.</param>
 /// <param name="For">The waiting command that the question is about. Null when V does it now.</param>
 /// <param name="CanUndo">True when the module has a way back.</param>
-/// <param name="DespiteGrant">V asks although the user gave a standing grant, because it has just read a text of somebody else.</param>
+/// <param name="AfterForeign">V asks only because it has just read a text of somebody else.</param>
 /// <param name="Button">Name of the action on the button. Null when the module has none.</param>
 public sealed record ChatQuestion(
-    string ActionId, string Tool, JsonElement Arguments, string Title, IReadOnlyDictionary<string, string> Details, string Always, string? Button,
-    string? Preview = null, bool CanUndo = false, string? For = null, bool DespiteGrant = false);
+    string ActionId, string Tool, JsonElement Arguments, string Title, IReadOnlyDictionary<string, string> Details, string? Always, string? Button,
+    string? Preview = null, bool CanUndo = false, string? For = null, bool AfterForeign = false);
 
 public enum MessageKind
 {

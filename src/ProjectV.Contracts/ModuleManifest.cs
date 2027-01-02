@@ -48,6 +48,19 @@ public sealed record Upcoming(string Title, DateTimeOffset At)
     public const string MetadataKey = "projectv/upcoming";
 }
 
+/// <summary>Something that the user asked V to remember. The model gets those at hand with every message.</summary>
+/// <param name="AtHand">False when there is no room for it, so the model has to look for it.</param>
+public sealed record Fact(int Id, string Text, DateTimeOffset At, bool AtHand)
+{
+    /// <summary>Key in the result metadata where the tool puts the list.</summary>
+    public const string MetadataKey = "projectv/facts";
+}
+
+/// <summary>Tools of a module that keeps what the user asked to remember.</summary>
+/// <param name="List">Only reads, works without arguments and returns with its text a list of <see cref="Fact"/>.</param>
+/// <param name="Delete">Reversible, gets the "id" of one fact. The window calls it too.</param>
+public sealed record FactTools(string List, string Delete);
+
 /// <summary>Content of module.json. Parse reports every problem at once, so the author fixes them in one go.</summary>
 public sealed partial record ModuleManifest
 {
@@ -68,6 +81,8 @@ public sealed partial record ModuleManifest
     public IReadOnlyList<string> Folders { get; init; } = [];
     /// <summary>Tool of this module that only reads, works without arguments and returns with its text a list of <see cref="Upcoming"/>.</summary>
     public string? Upcoming { get; init; }
+    /// <summary>After a text of somebody else every change made by such a module needs a consent, because what it keeps comes back in later messages.</summary>
+    public FactTools? Facts { get; init; }
 
     public IReadOnlyDictionary<string, ToolManifest> Tools { get; init; } = new Dictionary<string, ToolManifest>();
 
@@ -130,6 +145,14 @@ public sealed partial record ModuleManifest
 
         if (Upcoming is { } upcoming && (!Tools.TryGetValue(upcoming, out var tells) || tells is not { Risk: 0 }))
             yield return $"upcoming „{upcoming}” musi wskazywać narzędzie tego modułu z risk 0";
+
+        if (Facts is { } facts)
+        {
+            if (!Tools.TryGetValue(facts.List, out var lists) || lists is not { Risk: 0 })
+                yield return $"facts.list „{facts.List}” musi wskazywać narzędzie tego modułu z risk 0";
+            if (!Tools.TryGetValue(facts.Delete, out var deletes) || deletes is not { Risk: 1, Undo: not null })
+                yield return $"facts.delete „{facts.Delete}” musi wskazywać narzędzie tego modułu z risk 1 i undo";
+        }
 
         if (Tools.Count == 0)
             yield return "moduł nie ma żadnego narzędzia";

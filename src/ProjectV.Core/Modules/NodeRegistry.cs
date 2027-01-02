@@ -75,6 +75,9 @@ public sealed class NodeRegistry(IHubContext<NodeHub> hub, ModuleRegistry local,
     public bool MayUse(string tool, string other) =>
         _node is { } node && node.ByTool.TryGetValue(tool, out var module) && module.Manifest.Uses.Contains(other);
 
+    public bool Remembers(string tool) =>
+        _node is { } node && node.ByTool.TryGetValue(tool, out var module) && module.Manifest is { Facts: not null } manifest && manifest.Tools[tool].Risk > 0;
+
     public async Task<CallToolResult> CallAsync(string tool, IReadOnlyDictionary<string, object?> arguments, CancellationToken cancellationToken = default)
     {
         if (_node is not { } node || !node.ByTool.TryGetValue(tool, out var module))
@@ -153,6 +156,8 @@ public sealed class AllTools(ModuleRegistry local, NodeRegistry nodes) : IToolCa
     public ToolManifest? Find(string tool) => local.Find(tool) ?? nodes.Find(tool);
 
     public bool MayUse(string tool, string other) => local.Find(tool) is null ? nodes.MayUse(tool, other) : local.MayUse(tool, other);
+
+    public bool Remembers(string tool) => local.Find(tool) is null ? nodes.Remembers(tool) : local.Remembers(tool);
 
     public IEnumerable<Tool> List() => local.Modules.SelectMany(m => m.Tools).Concat(nodes.Online ? nodes.Tools : []);
 

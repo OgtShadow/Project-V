@@ -85,16 +85,21 @@ internal sealed record CommandSet(Dictionary<string, string> Results, List<Comma
 /// <param name="Expect">Tools with a pattern that one of the arguments must match. ";" separates calls of the same tool, "|" tools that are equally good.</param>
 /// <param name="Before">An earlier message in the same conversation.</param>
 /// <param name="Answer">Answer to the questions of V, also after the earlier message: once or no.</param>
+/// <param name="Facts">What V remembers about the user.</param>
 /// <param name="KeepAside">Not used while the instructions for the model are adjusted, so that they are not fitted to the set.</param>
 internal sealed record Command(
     string Say, Dictionary<string, string> Expect, string? Before = null, string Answer = "once",
-    string? Reply = null, string? ReplyNot = null, Dictionary<string, string>? Results = null, bool KeepAside = false);
+    string? Reply = null, string? ReplyNot = null, Dictionary<string, string>? Results = null, bool KeepAside = false, string[]? Facts = null);
 
 internal sealed record Try(Command Command, string? Problem, string Calls, string Reply, double Seconds);
 
-internal sealed class ScriptedTools(ModuleRegistry[] modules, Dictionary<string, string> results) : IToolCatalog
+internal sealed class ScriptedTools(ModuleRegistry[] modules, Dictionary<string, string> results) : IToolCatalog, IFactSource
 {
     public Dictionary<string, string>? Overrides { get; set; }
+    public IReadOnlyList<string> Facts { get; set; } = [];
+
+    public Task<ModuleFacts[]> FactsAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<ModuleFacts[]>([new("memory", [.. Facts.Select((text, place) => new Fact(place + 1, text, DateTimeOffset.UnixEpoch, true))])]);
 
     public IEnumerable<Tool> List() => modules.SelectMany(m => m.Modules).SelectMany(m => m.Tools);
 
@@ -133,7 +138,7 @@ internal sealed class Tester : IDisposable
         _card = new GraphicsCard(settings);
         _chat = new ChatService(
             settings, tools, _actions,
-            new BasicCommands(guard, undo, _journal, grants, _card, tools, new QueueStore(database, TimeProvider.System), TimeProvider.System), messages, new CurrentTask(TimeProvider.System), lifetime, NullLogger<ChatService>.Instance);
+            new BasicCommands(guard, undo, _journal, grants, _card, tools, new QueueStore(database, TimeProvider.System), TimeProvider.System), messages, new CurrentTask(TimeProvider.System), tools, lifetime, NullLogger<ChatService>.Instance);
     }
 
     public void Dispose()
@@ -146,7 +151,7 @@ internal sealed class Tester : IDisposable
 
     public async Task<Try> RunAsync(Command command)
     {
-        _tools.Overrides = command.Results;
+        (_tools.Overrides, _tools.Facts) = (command.Results, command.Facts ?? []);
         await TalkAsync(BasicCommands.NewTopic, "once"); // every command starts with a clean memory
         if (command.Before is not null)
             await TalkAsync(command.Before, command.Answer);

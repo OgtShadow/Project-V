@@ -268,6 +268,10 @@ tests/bruno/modules/<nazwa>/    zapytania do narzędzi modułu
 - `foreign` (opcjonalne, przy narzędziu) mówi, że wynik zawiera tekst napisany przez kogoś innego, np. treść dokumentu, strony lub wiadomości. Nie dotyczy to nazw plików, pogody ani stanu komputera.
 - `uses` (opcjonalne) wymienia narzędzia innych modułów, których moduł może potrzebować. Jego narzędzie zwraca wtedy błąd `ToolResult.NeedsFirst` z nazwą i argumentami tamtego, a rdzeń je uruchamia i raz powtarza wywołanie. Działa to także bez modelu. Oba działania są w dzienniku i w jednej grupie cofania. Rdzeń nie uruchomi narzędzia spoza `uses` ani takiego, które wymaga zgody (poziom 2), a bez tamtego modułu zostaje zwykły błąd.
 - `upcoming` (etap 2, opcjonalne) wskazuje narzędzie poziomu 0 bez parametrów, które razem z tekstem zwraca listę „co i kiedy” (`ToolResult.WithUpcoming`). Dział „Dzisiaj” pokazuje ją jako „Nadchodzi”. Rdzeń nie wie więc nic o przypomnieniach, a kalendarz w przyszłości dołączy tak samo.
+- `facts` (opcjonalne, zadanie 3.2) ma moduł, który przechowuje to, co V ma pamiętać o użytkowniku. Wskazuje dwa narzędzia: `list` (poziom 0, bez parametrów, zwraca `ToolResult.WithFacts`) i `delete` (poziom 1 z cofaniem, parametr `id`).
+  - Rdzeń sam woła `list` przed każdym zapytaniem do modelu i dokleja na początku rozmowy te fakty, które moduł oznaczył jako będące pod ręką. O pozostałych mówi tylko, ile ich jest. Nie zapisuje tego w dzienniku, bo nic się nie zmienia.
+  - Ustawienia pokazują wszystkie fakty i usuwają je narzędziem `delete`.
+  - Po przeczytaniu cudzego tekstu (`foreign`) każda zmiana w takim module wymaga zgody, mimo że da się ją cofnąć. Inaczej ukryte polecenie mogłoby trafić do pamięci i działać w następnych rozmowach. Tej zgody nie da się nadać na stałe.
 - `undo` wskazuje narzędzie tego samego modułu. Po działaniu, także przerwanym w połowie, moduł zwraca w metadanych wyniku (`projectv/undo`) argumenty potrzebne do cofnięcia. Trafiają one do dziennika cofania, a model ich nie widzi. Moduł, który zmienia wiele rzeczy naraz, zapisuje dane do cofnięcia przed każdą zmianą, więc po awarii w połowie da się odwrócić to, co już zrobił.
 - **Propozycja:** `scope` to opcjonalna lista argumentów, które ograniczają stałą zgodę, np. `["folder"]`. Bez tego pola, albo gdy w wywołaniu brakuje takiego argumentu, zgoda obejmuje tylko wywołanie z identycznymi argumentami. Moduł sam sprawdza, czy reszta argumentów mieści się w zakresie, np. czy plan 17 dotyczy tego folderu. Pusta lista jest błędem.
 - Para `files_plan_cleanup` i `files_apply_plan` to wzorzec dla większych zmian. Pierwsze narzędzie tylko liczy i zwraca identyfikator planu, drugie wykonuje dokładnie ten plan. Model nie przepisuje listy 84 plików, więc nie może się w niej pomylić.
@@ -538,6 +542,7 @@ Jedna kolekcja leży w `tests/bruno/`. Otwiera się ją w aplikacji Bruno, a te 
 | `POST /queue/pause`, `POST /queue/resume` (etap 2) | wstrzymanie i wznowienie |
 | `GET /messages` (etap 2) | starsze wiadomości i wyszukiwanie: `before`, `count`, `search`, `kind` (`kind=User` daje historię poleceń do podpowiedzi) |
 | `GET /upcoming` (etap 2) | co nadchodzi, zebrane z modułów, które to zgłaszają |
+| `GET /facts`, `DELETE /facts/{moduł}/{id}` (etap 3) | co V pamięta o użytkowniku, od najnowszego, i usunięcie jednego wpisu |
 | `GET /chat/storage`, `PUT /chat/storage` (etap 2) | miejsce zajęte przez rozmowę i limit w bajtach, od 50 MB do 100 GB |
 | `GET /card`, `POST /card/release` (etap 2) | czy model zajmuje kartę graficzną i jej zwolnienie |
 | `GET /notices` (etap 2) | powiadomienia, których użytkownik jeszcze nie zamknął |

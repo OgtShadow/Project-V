@@ -73,6 +73,8 @@ public static class CoreApp
             .AddSingleton<NodeRegistry>()
             .AddSingleton<IToolCatalog, AllTools>()
             .AddSingleton<IToolSource>(s => s.GetRequiredService<IToolCatalog>())
+            .AddSingleton<ModuleLists>()
+            .AddSingleton<IFactSource>(s => s.GetRequiredService<ModuleLists>())
             .AddSingleton<UserQuestions>()
             .AddSingleton<IApprover>(s => s.GetRequiredService<UserQuestions>())
             .AddSingleton<ActionGuard>()

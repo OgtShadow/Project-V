@@ -41,7 +41,9 @@ public sealed class WaitingActions(ActionGuard guard, UserQuestions questions, I
     public Task<ActionOutcome> RunToEndAsync(ActionRequest request, Action<ActionEntry> onWaiting, Action? onStarted = null) =>
         WaitAsync(onWaiting, asked => guard.RunAsync(request, asked, lifetime.ApplicationStopping, onStarted), outcome => outcome);
 
-    public bool AsksDespiteGrant(ActionEntry action, string scope) => guard.AsksDespiteGrant(action, scope);
+    public bool AsksAfterForeign(ActionEntry action, string scope) => guard.AsksAfterForeign(action, scope);
+
+    public bool NeedsConsent(string tool, int risk, string groupId) => guard.NeedsConsent(tool, risk, groupId);
 
     /// <summary>Asks about an action that will run later.</summary>
     public Task<(bool Allowed, Approval? Approval)> AskAheadAsync(ActionRequest request, Action<ActionEntry> onWaiting)

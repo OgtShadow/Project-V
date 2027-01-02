@@ -125,12 +125,15 @@ public static class Endpoints
                 : Results.Conflict(new { Error = "Tego działania nie da się już cofnąć." });
         });
 
-        app.MapGet("/upcoming", async (ModuleRegistry local, NodeRegistry nodes, IToolSource tools, CancellationToken cancellationToken) =>
-        {
-            var modules = local.Modules.Select(m => m.Manifest).Concat(nodes.Online ? nodes.Info!.Modules.Select(m => m.Manifest) : []);
-            var lists = await Task.WhenAll(modules.Where(m => m.Upcoming is not null).Select(m => UpcomingAsync(tools, m.Upcoming!, cancellationToken)));
-            return lists.SelectMany(l => l).OrderBy(u => u.At).Take(20);
-        });
+        app.MapGet("/upcoming", async (ModuleLists lists, CancellationToken cancellationToken) => (await lists.UpcomingAsync(cancellationToken)).Take(20));
+
+        // Newest first.
+        app.MapGet("/facts", async (ModuleLists lists, CancellationToken cancellationToken) => (await lists.FactsAsync(cancellationToken))
+            .SelectMany(m => m.Facts, (m, f) => new { Module = m.Module, f.Id, f.Text, f.At, f.AtHand }).OrderByDescending(f => f.At));
+        app.MapDelete("/facts/{module}/{id:int}", async (string module, int id, ModuleLists lists, WaitingActions actions) =>
+            lists.FactToolsOf(module) is { } tools
+                ? Results.Ok(await actions.RunAsync(new(tools.Delete, new Dictionary<string, object?> { ["id"] = id }, "window")))
+                : Results.NotFound());
 
         app.MapGet("/chat/storage", (MessageStore messages) => new { messages.Limit, Used = messages.Size });
         app.MapPut("/chat/storage", (StorageLimit request, MessageStore messages) =>
@@ -151,20 +154,6 @@ public static class Endpoints
         app.MapGet("/grants", (GrantStore grants, IToolSource tools) =>
             grants.Active().Select(g => new { g.Id, g.Tool, g.Scope, Title = ActionText.Title(tools, g.Tool, g.Scope), g.GrantedAt }));
         app.MapDelete("/grants/{id}", (string id, GrantStore grants) => grants.Revoke(id) ? Results.NoContent() : Results.NotFound());
-    }
-
-    /// <summary>A module that fails is left out, because the list is only a help. Nothing is done, so nothing goes to the journal.</summary>
-    private static async Task<IReadOnlyList<Upcoming>> UpcomingAsync(IToolSource tools, string tool, CancellationToken cancellationToken)
-    {
-        try
-        {
-            var result = await tools.CallAsync(tool, new Dictionary<string, object?>(), cancellationToken).WaitAsync(TimeSpan.FromSeconds(3), cancellationToken);
-            return result.Meta?[Upcoming.MetadataKey].Deserialize<List<Upcoming>>(JsonSerializerOptions.Web) ?? [];
-        }
-        catch (Exception ex) when (ex is ModuleException or TimeoutException or JsonException)
-        {
-            return [];
-        }
     }
 
     private static IResult Reply(ChatReply reply) =>
