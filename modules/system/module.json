@@ -22,7 +22,7 @@
     "system_restart": { "title": "Ponowne uruchomienie komputera", "button": "Uruchom ponownie", "risk": 2, "undo": "system_keep_on",
       "labels": { "minutes": "za minut" },
       "phrases": { "uruchom ponownie komputer": {}, "uruchom komputer ponownie": {}, "zrestartuj komputer": {} } },
-    "system_keep_on": { "title": "Odwołanie wyłączenia komputera", "risk": 1,
+    "system_keep_on": { "title": "Komputer zostaje włączony", "risk": 1,
       "phrases": { "nie wyłączaj komputera": {}, "anuluj wyłączenie": {}, "odwołaj wyłączenie": {} } }
   }
 }
