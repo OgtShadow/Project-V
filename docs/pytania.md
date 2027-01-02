@@ -19,4 +19,5 @@
 
 | Pomysł | Korzyść | Koszt | Etap |
 |---|---|---|---|
+| Model oszczędny zamiast pełnego, gdy karta ma być wolna dla gry, a polecenie wymaga modelu. Dziś zgoda kończy rezerwację i wczytuje pełny | V odpowie podczas gry, a gra straci mniej pamięci | mały. Ryzyko: gra, której brakuje pamięci, i tak może zwolnić, więc pytanie musi podać, ile karty zajmie model. Zależy od pomiaru w 3.12 | 3, po pomiarze |
 | Kilka komputerów, jeden V | „otwórz Spotify na laptopie”; wspólna pamięć i zgody | średni: port w sieci domowej i szyfrowanie | 6 |

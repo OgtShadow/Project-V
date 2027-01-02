@@ -541,7 +541,7 @@ Parakeet jest mniejszy, więc zacząłbym od niego na procesorze, a rozstrzygną
 
 ### Pamięć karty
 
-Zmierzone na docelowym komputerze w zadaniu 1.4: po załadowaniu Qwen3.5 9B z kontekstem 32 tys. tokenów karta zajmuje około 7,5 GB więcej. Wybrana później Gemma 4 12B zajmuje ok. 9,5 GB.
+Zmierzone na docelowym komputerze w zadaniu 1.4: po załadowaniu Qwen3.5 9B z kontekstem 32 tys. tokenów karta zajmuje około 7,5 GB więcej. Wybrana później Gemma 4 12B zajmuje ok. 9,5 GB. Liczby pochodzą z `nvidia-smi`, bo Ollama 0.40 podaje w `/api/ps` błędny rozmiar Gemmy 4: 1,5 GB.
 
 ### Słowo wybudzające
 
