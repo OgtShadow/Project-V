@@ -156,7 +156,11 @@ public sealed class ChatTests : IAsyncLifetime
     {
         using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         while (!condition(assistant.View))
-            await Task.Delay(10, limit.Token);
+        {
+            if (limit.IsCancellationRequested)
+                Assert.Fail($"Nie doczekałem się. Widać: {JsonSerializer.Serialize(assistant.View)}");
+            await Task.Delay(10);
+        }
         return assistant.View;
     }
 
@@ -175,10 +179,10 @@ public sealed class ChatTests : IAsyncLifetime
         assistant.Send("drugie");
 
         assistant.Start();
-        var view = await UntilAsync(assistant, v => v.Lines.Count == 4 && v.Status == AssistantStatus.Ready);
+        // Not the status: the scripted Ollama has no start page, so the next check of health changes it to NoModel.
+        var view = await UntilAsync(assistant, v => v.Lines.Count == 4 && v.Task is { Ended: true, Task: "drugie" });
 
         Assert.Equal(["> pierwsze", "Jeden.", "> drugie", "Dwa."], Lines(view));
-        Assert.Equal(AssistantStatus.Ready, view.Status);
         Assert.Empty(view.Queue!.Commands);
         Assert.Contains(_requests, r => r["messages"]!.AsArray().Select(m => m!["content"]!.ToString()).Intersect(["pierwsze", "drugie"]).Count() == 2);
     }
