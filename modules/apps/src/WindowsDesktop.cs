@@ -8,7 +8,7 @@ namespace ProjectV.Modules.Apps;
 /// <summary>Only what is in the Start menu can be opened, never a path or a command.</summary>
 public sealed class WindowsDesktop : IDesktop
 {
-    private static readonly TimeSpan ListLimit = TimeSpan.FromSeconds(20);
+    public TimeSpan ListLimit { get; init; } = TimeSpan.FromSeconds(20);
 
     private const string ListScript = """
         $ErrorActionPreference = 'Stop'
