@@ -60,7 +60,7 @@ internal sealed class QuickBar : WebWindow
     {
         var area = screen.WorkingArea;
         Location = new Point(area.Left + area.Width / 8, area.Top + area.Height / 4);
-        Size = new Size(area.Width * 3 / 4, Scaled(118));
+        Size = new Size(area.Width * 3 / 4, Scaled(86));
     }
 
     [DllImport("user32.dll")]

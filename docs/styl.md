@@ -50,8 +50,8 @@ Makieta ma kilka wartości pośrednich, np. pismo 13, 15, 17 i 22 px. W kodzie z
 | Pismo | `--text-sm` 14 px, `--text-md` 16 px, `--text-xl` 24 px |
 | Grubość | `--weight-regular` 400, `--weight-strong` 600 |
 | Odstępy | `--space-1` 4, `--space-2` 8, `--space-3` 12, `--space-4` 16, `--space-5` 24 px |
-| Zaokrąglenia | `--radius-sm` 8 px przycisk, `--radius-md` 12 px karta i pole, `--radius-lg` 16 px kafelek i szybki pasek |
-| Wielkość celu | `--size-control` 44 px, najmniejsza wysokość i szerokość elementu do kliknięcia |
+| Zaokrąglenia | `--radius-sm` 8 px przycisk, `--radius-md` 12 px karta, pole i szybki pasek, `--radius-lg` 16 px kafelek |
+| Wielkość celu | `--size-control` 44 px, najmniejsza wysokość i szerokość elementu do kliknięcia. Wyjątek: szybki pasek i jego logo mają 36 px, bo pasek ma być mały |
 | Ruch | `--motion-fast` 150 ms reakcja przycisku, `--motion-pulse` 1,8 s pytanie, `--motion-drift` 26 s płynące gwiazdy |
 | Warstwy | `--layer-popup`: lista komend nad treścią okna. Gwiazdy i kafelki układa kolejność elementów, a powiadomienie jest osobnym oknem |
 

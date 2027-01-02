@@ -1,5 +1,5 @@
 /* The bar has no right edge: it fades into dust. --fade is the width of that part, the text never enters it. */
-body { --fade: calc(var(--space-5) * 7); --margin: var(--space-5); }
+body { --fade: calc(var(--space-3) * 7); --margin: var(--space-5); --height: calc(var(--size-control) - var(--space-2)); }
 
 #bar {
   position: absolute;
@@ -7,9 +7,9 @@ body { --fade: calc(var(--space-5) * 7); --margin: var(--space-5); }
   top: var(--margin);
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
   margin: 0;
-  padding: var(--space-3) var(--fade) var(--space-3) var(--space-3);
+  padding: 0 var(--fade) 0 0;
   transition: width var(--motion-fast) ease-out;
 }
 
@@ -19,7 +19,7 @@ body { --fade: calc(var(--space-5) * 7); --margin: var(--space-5); }
   position: absolute;
   inset: 0;
   z-index: -1;
-  border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
 }
 #bar::before {
   background: var(--color-accent);
@@ -37,8 +37,8 @@ body { --fade: calc(var(--space-5) * 7); --margin: var(--space-5); }
   flex: none;
   display: grid;
   place-items: center;
-  width: var(--size-control);
-  height: var(--size-control);
+  width: var(--height); /* smaller than the usual target, but as high as the whole bar */
+  height: var(--height);
   padding: 0;
   border: 0;
   border-radius: var(--radius-md);
@@ -49,7 +49,7 @@ body { --fade: calc(var(--space-5) * 7); --margin: var(--space-5); }
 #text {
   flex: 1;
   min-width: 0;
-  height: var(--size-control);
+  height: var(--height);
   padding: 0;
   border: 0;
   outline: 0; /* the cursor shows where the keyboard is, and it is the only field */
@@ -57,10 +57,10 @@ body { --fade: calc(var(--space-5) * 7); --margin: var(--space-5); }
   caret-color: var(--color-accent);
 }
 #text::placeholder { color: var(--color-text-muted); opacity: 1; }
-#text, #ruler, .hint { font-size: var(--text-xl); line-height: normal; }
+#text, #ruler, .hint { font-size: var(--text-sm); line-height: normal; }
 
 /* A long text disappears softly on the left when it is scrolled. */
-#bar.full #text { mask-image: linear-gradient(to right, transparent, black var(--space-5)); }
+#bar.full #text { mask-image: linear-gradient(to right, transparent, black var(--space-3)); }
 
 #ruler { position: absolute; visibility: hidden; white-space: pre; }
 

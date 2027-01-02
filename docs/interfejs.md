@@ -36,6 +36,7 @@ Skrót `Win + Alt + V` (ustalony) otwiera pasek nad bieżącym programem. `Win +
 
 - **Tylko pisanie.** Pasek to logo i pole tekstowe. Nie ma w nim odpowiedzi, pytań ani listy kroków.
 - **Zmienna szerokość.** Ustalone: pasek nie ma stałej szerokości ani prawej krawędzi. Rozmywa się z prawej w gwiezdny pył, a miejsca przybywa wraz z pisaniem.
+- **Mały.** Ustalone 2027-01-02 po obejrzeniu programu: pasek ma być o około połowę mniejszy niż w pierwszej wersji. Ma 36 px wysokości zamiast 68, pismo `--text-sm`, a rozmyta część i pył są krótsze w tej samej proporcji.
 - **Szczegóły wzrostu.** Lewa krawędź stoi w miejscu, więc początek tekstu nie skacze. Pusty pasek mieści podpowiedź, a po skasowaniu tekstu znów się skraca. Tekst nigdy nie wchodzi w rozmytą część. Przy ok. 3/4 szerokości ekranu pasek przestaje rosnąć, a początek tekstu znika za miękkim przejściem z lewej.
 - **Pył.** Jest jasny na pasku, a fioletowy poza nim, żeby było go widać także nad białym programem. Lekko migocze, a przy wyłączonych animacjach w Windows stoi. Każda drobina porusza się osobno, odrywa się od krawędzi i gaśnie, a pisanie lekko ją popycha.
 - **Kliknięcie chowa pasek**, tak samo jak `Esc` i ponowny skrót. Gdy w polu jest już tekst, kliknięcie w niego tylko przesuwa kursor, żeby dało się poprawić literówkę.
