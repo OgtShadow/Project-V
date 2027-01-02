@@ -30,8 +30,9 @@ public sealed class DiscordAccount(ModuleData data, HttpClient http)
         set => data.Write(ClientFile, value!);
     }
 
-    /// <summary>Logs the connection in. Discord asks the user the first time, and later only when it forgets the consent.</summary>
-    public async Task LogInAsync(DiscordPipe pipe, string client, CancellationToken cancellationToken)
+    /// <summary>Logs the connection in.</summary>
+    /// <param name="mayAsk">Lets Discord show its window to the user. Only when they connect V, because otherwise it could appear over a game.</param>
+    public async Task LogInAsync(DiscordPipe pipe, string client, bool mayAsk, CancellationToken cancellationToken)
     {
         _key ??= Load();
         if (_key is { } known && known.Client == client && known.Until > DateTimeOffset.UtcNow)
@@ -53,8 +54,10 @@ public sealed class DiscordAccount(ModuleData data, HttpClient http)
         {
             code = await AskAsync(pipe, client, verifier, quietly: true, cancellationToken);
         }
-        catch (DiscordException)
+        catch (DiscordException ex) when (ex.Code != 0)
         {
+            if (!mayAsk)
+                throw new NotConnectedException();
             code = await AskAsync(pipe, client, verifier, quietly: false, cancellationToken);
         }
 
@@ -93,7 +96,7 @@ public sealed class DiscordAccount(ModuleData data, HttpClient http)
             return null;
         try
         {
-            return JsonSerializer.Deserialize<Key>(ProtectedData.Unprotect(Convert.FromBase64String(kept), null, DataProtectionScope.CurrentUser));
+            return JsonSerializer.Deserialize<Key>(WindowsLock.Open(Convert.FromBase64String(kept)));
         }
         catch (Exception ex) when (ex is CryptographicException or FormatException or JsonException)
         {
@@ -104,6 +107,6 @@ public sealed class DiscordAccount(ModuleData data, HttpClient http)
     private void Save(Key key)
     {
         if (OperatingSystem.IsWindows())
-            data.Write(KeyFile, Convert.ToBase64String(ProtectedData.Protect(JsonSerializer.SerializeToUtf8Bytes(key), null, DataProtectionScope.CurrentUser)));
+            data.Write(KeyFile, Convert.ToBase64String(WindowsLock.Close(JsonSerializer.SerializeToUtf8Bytes(key))));
     }
 }

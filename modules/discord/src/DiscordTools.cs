@@ -13,11 +13,11 @@ public sealed class DiscordTools(DiscordClient discord)
 {
     private const int MostChannels = 60;
 
-    [McpServerTool(Name = "discord_connect"), Description("Gives V access to Discord, with the Client ID of the user's own application. Needed once. The user then agrees in the window of Discord.")]
-    public Task<CallToolResult> Connect([Description("Client ID from the panel of Discord, 17 to 20 digits")] string clientId, CancellationToken cancellationToken) => RunAsync(async () =>
+    [McpServerTool(Name = "discord_connect"), Description("Gives V access to Discord, or renews it. The first time it needs the Client ID of the user's own application. The user then agrees in the window of Discord.")]
+    public Task<CallToolResult> Connect([Description("Client ID from the panel of Discord, 17 to 20 digits. Leave it out to renew the access.")] string? clientId = null, CancellationToken cancellationToken = default) => RunAsync(async () =>
     {
-        clientId = clientId.Trim();
-        if (clientId.Length is < 17 or > 20 || !clientId.All(char.IsAsciiDigit))
+        clientId = string.IsNullOrWhiteSpace(clientId) ? null : clientId.Trim();
+        if (clientId is not null && (clientId.Length is < 17 or > 20 || !clientId.All(char.IsAsciiDigit)))
             return ToolResult.Error("The Client ID has 17 to 20 digits. It is in the panel of Discord, on the page OAuth2.");
         await discord.ConnectAsync(clientId, cancellationToken);
         return ToolResult.Success("V has access to Discord now.");
@@ -109,7 +109,7 @@ public sealed class DiscordTools(DiscordClient discord)
         }
         catch (NotConnectedException)
         {
-            return ToolResult.Error("V has no access to Discord yet. The user has to create an application in the panel of Discord and say: connect Discord, with its Client ID.");
+            return ToolResult.Error("V has no access to Discord now. The user has to say \"połącz Discorda\", the first time with the Client ID of their application from the panel of Discord. Do not do it unasked, because it opens a window.");
         }
         catch (NotOpenException)
         {

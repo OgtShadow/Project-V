@@ -22,6 +22,7 @@ internal sealed class FakeDiscord : HttpMessageHandler
 
     /// <summary>The user has agreed before, so the quiet question is enough.</summary>
     public bool Agreed { get; set; }
+    public string Key { get; set; } = "key";
     public bool Refuses { get; set; }
 
     public void Open() => _work = Task.Run(ServeAsync);
@@ -48,7 +49,7 @@ internal sealed class FakeDiscord : HttpMessageHandler
                     Assert.Equal(4, (await ReadAsync(server)).Kind);
                     var arguments = asked["args"]!;
                     if (command == "AUTHENTICATE")
-                        loggedIn = (string?)arguments["access_token"] == "key";
+                        loggedIn = (string?)arguments["access_token"] == Key;
                     var answer = command == "AUTHORIZE" ? Authorize(arguments) : loggedIn ? Answer(command, arguments) : Error(4006, "Not authenticated");
                     answer["nonce"] = (string)asked["nonce"]!;
                     await WriteAsync(server, 1, answer);
@@ -114,7 +115,7 @@ internal sealed class FakeDiscord : HttpMessageHandler
         Assert.Equal("https://discord.com/api/oauth2/token", request.RequestUri!.ToString());
         var form = HttpUtility.ParseQueryString(await request.Content!.ReadAsStringAsync(cancellationToken));
         TokenRequests.Add(form.AllKeys.ToDictionary(k => k!, k => form[k]));
-        return new(HttpStatusCode.OK) { Content = new StringContent("""{"access_token":"key","expires_in":604800}""") };
+        return new(HttpStatusCode.OK) { Content = new StringContent($$"""{"access_token":"{{Key}}","expires_in":604800}""") };
     }
 
     protected override void Dispose(bool disposing)

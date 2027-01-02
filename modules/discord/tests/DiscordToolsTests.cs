@@ -34,7 +34,7 @@ public sealed class DiscordToolsTests : IAsyncLifetime
     private async Task OpenAsync()
     {
         _fake.Open();
-        Assert.Contains("access", Ok(await _tools.Connect(Client, default)));
+        Assert.Contains("access", Ok(await _tools.Connect(Client)));
     }
 
     private static string Text(CallToolResult result) => ((TextContentBlock)result.Content[0]).Text;
@@ -71,17 +71,52 @@ public sealed class DiscordToolsTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Only_connecting_opens_the_window_of_Discord()
+    {
+        await OpenAsync();
+        _fake.Key = "new"; // the old one was taken back
+        _fake.Break();
+        Ok(await _tools.Status(default)); // the quiet question is enough
+
+        (_fake.Key, _fake.Agreed) = ("newer", false);
+        _fake.Break();
+        _fake.Commands.Clear();
+        Assert.Contains("połącz Discorda", Wrong(await _tools.Status(default)));
+        Assert.Equal(["AUTHENTICATE", "AUTHORIZE"], _fake.Commands);
+        Ok(await _tools.Connect());
+        Ok(await _tools.Status(default));
+    }
+
+    [Fact]
+    public void Key_is_readable_only_through_Windows()
+    {
+        if (!OperatingSystem.IsWindows())
+            return;
+        var closed = WindowsLock.Close([1, 2, 3]);
+        Assert.Equal([1, 2, 3], WindowsLock.Open(closed));
+        Assert.True(closed.Length > 50);
+        try
+        {
+            WindowsLock.Open([1, 2, 3]);
+            Assert.Fail("It opened something that is not a key.");
+        }
+        catch (CryptographicException)
+        {
+        }
+    }
+
+    [Fact]
     public async Task Says_what_is_missing()
     {
         Assert.Contains("no access", Wrong(await _tools.Status(default)));
-        Assert.Contains("17 to 20 digits", Wrong(await _tools.Connect("moja aplikacja", default)));
-        var closed = await _tools.Connect(Client, default);
+        Assert.Contains("17 to 20 digits", Wrong(await _tools.Connect("moja aplikacja")));
+        var closed = await _tools.Connect(Client);
         Assert.Contains("not open", Wrong(closed));
         Assert.NotNull(closed.Meta);
 
         _fake.Refuses = true;
         _fake.Open();
-        Assert.Contains("User cancelled (5000)", Wrong(await _tools.Connect(Client, default)));
+        Assert.Contains("User cancelled (5000)", Wrong(await _tools.Connect(Client)));
         Assert.Contains("no access", Wrong(await _tools.Status(default))); // a refused application is not remembered
     }
 

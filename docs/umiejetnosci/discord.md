@@ -12,7 +12,7 @@ Discord udostępnia to przez [lokalne RPC](https://docs.discord.com/developers/t
 
 | Narzędzie | Parametry | Poziom | Cofnięcie |
 |---|---|---|---|
-| `discord_connect` | `clientId` | 1 | brak; dostęp odbiera się w Discordzie, w ustawieniach autoryzowanych aplikacji |
+| `discord_connect` | `clientId`, potrzebny tylko za pierwszym razem | 1 | brak; dostęp odbiera się w Discordzie, w ustawieniach autoryzowanych aplikacji |
 | `discord_status` | brak | 0 | nie dotyczy |
 | `discord_channels` | brak | 0 | nie dotyczy |
 | `discord_join` | `channel`, opcjonalnie `server` | 1 | powrót do poprzedniego kanału albo wyjście |
@@ -30,7 +30,7 @@ Discord udostępnia to przez [lokalne RPC](https://docs.discord.com/developers/t
 2. Mówi V: „połącz Discorda, Client ID …”. Client ID nie jest tajny.
 3. Discord pokazuje okno z pytaniem, a użytkownik się zgadza.
 
-**Client Secret nie jest potrzebny.** Moduł używa [PKCE](https://docs.discord.com/developers/topics/oauth2), czyli jednorazowego dowodu zamiast sekretu. Klucz dostępu leży w danych modułu, zaszyfrowany przez Windows dla tego konta. Po tygodniu wygasa, a moduł prosi o nowy, najpierw bez okna.
+**Client Secret nie jest potrzebny.** Moduł używa [PKCE](https://docs.discord.com/developers/topics/oauth2), czyli jednorazowego dowodu zamiast sekretu. Klucz dostępu leży w danych modułu, zaszyfrowany przez Windows dla tego konta. Po tygodniu wygasa, a moduł prosi o nowy bez okna. Okno Discorda otwiera tylko „połącz Discorda”, żeby nie wyskoczyło nad grą po zwykłym pytaniu.
 
 ## Uprawnienia
 
@@ -41,7 +41,7 @@ Miejsce działania: `desktop`. Sieć: `discord.com`, tylko wymiana kodu na klucz
 | Sytuacja | Zachowanie |
 |---|---|
 | Discord jest zamknięty | rdzeń otwiera go narzędziem `apps_open` i próbuje jeszcze raz; na start Discorda moduł czeka do 20 sekund |
-| V nie ma jeszcze dostępu | V mówi, że trzeba podać Client ID |
+| V nie ma dostępu albo Discord chce zapytać ponownie | V prosi o „połącz Discorda”, za pierwszym razem z Client ID |
 | Użytkownik nie zgodził się w oknie Discorda | nic się nie zmienia, a V podaje powód od Discorda |
 | Discord uruchomiono ponownie | moduł łączy się od nowa |
 

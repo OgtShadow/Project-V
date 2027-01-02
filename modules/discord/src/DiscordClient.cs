@@ -4,7 +4,7 @@ namespace ProjectV.Modules.Discord;
 
 public sealed record VoiceChannel(string Id, string Name, string Server);
 
-/// <summary>V has no application in the panel of Discord yet.</summary>
+/// <summary>V has no access to Discord, or Discord wants to ask the user again.</summary>
 public sealed class NotConnectedException : Exception;
 
 /// <summary>Discord is not open.</summary>
@@ -21,13 +21,15 @@ public sealed class DiscordClient(DiscordAccount account, string prefix = "disco
     private DiscordPipe? _pipe;
 
     /// <summary>Remembers the application only when Discord accepts it.</summary>
-    public async Task ConnectAsync(string clientId, CancellationToken cancellationToken)
+    /// <param name="clientId">Null means the one from before.</param>
+    public async Task ConnectAsync(string? clientId, CancellationToken cancellationToken)
     {
+        clientId ??= account.ClientId ?? throw new NotConnectedException();
         await _turn.WaitAsync(cancellationToken);
         try
         {
             await CloseAsync();
-            await OpenAsync(clientId, wait: false, cancellationToken);
+            await OpenAsync(clientId, wait: IsRunning(), mayAsk: true, cancellationToken);
             account.ClientId = clientId;
         }
         finally
@@ -37,7 +39,7 @@ public sealed class DiscordClient(DiscordAccount account, string prefix = "disco
     }
 
     /// <param name="wait">Discord may be starting, so it gets a moment.</param>
-    private async Task<DiscordPipe> OpenAsync(string clientId, bool wait, CancellationToken cancellationToken)
+    private async Task<DiscordPipe> OpenAsync(string clientId, bool wait, bool mayAsk, CancellationToken cancellationToken)
     {
         var end = DateTime.UtcNow + (startLimit ?? TimeSpan.FromSeconds(20));
         while (true)
@@ -46,7 +48,7 @@ public sealed class DiscordClient(DiscordAccount account, string prefix = "disco
             {
                 try
                 {
-                    await account.LogInAsync(pipe, clientId, cancellationToken);
+                    await account.LogInAsync(pipe, clientId, mayAsk, cancellationToken);
                     return _pipe = pipe;
                 }
                 catch
@@ -73,7 +75,7 @@ public sealed class DiscordClient(DiscordAccount account, string prefix = "disco
                 var fresh = _pipe is not { IsOpen: true };
                 if (fresh)
                     await CloseAsync();
-                var pipe = fresh ? await OpenAsync(client, wait: IsRunning(), cancellationToken) : _pipe!;
+                var pipe = fresh ? await OpenAsync(client, wait: IsRunning(), mayAsk: false, cancellationToken) : _pipe!;
                 try
                 {
                     return await pipe.CallAsync(command, arguments.DeepClone().AsObject(), cancellationToken);

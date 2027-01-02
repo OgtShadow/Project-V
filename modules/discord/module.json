@@ -8,7 +8,8 @@
   "network": ["discord.com"],
   "uses": ["apps_open"],
   "tools": {
-    "discord_connect": { "title": "Połączenie V z Discordem", "risk": 1, "labels": { "clientId": "Client ID aplikacji" } },
+    "discord_connect": { "title": "Połączenie V z Discordem", "risk": 1, "labels": { "clientId": "Client ID aplikacji" },
+      "phrases": { "połącz discorda": {}, "połącz się z discordem": {} } },
     "discord_status": { "title": "Sprawdzenie Discorda", "risk": 0 },
     "discord_channels": { "title": "Lista kanałów głosowych", "risk": 0, "foreign": true },
     "discord_join": { "title": "Dołączenie do kanału {channel} {server}", "risk": 1, "undo": "discord_restore",

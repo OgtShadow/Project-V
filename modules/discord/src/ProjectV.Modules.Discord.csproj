@@ -3,11 +3,11 @@
   <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Module.props'))" />
 
   <ItemGroup>
-    <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+    <ProjectReference Include="..\..\..\src\ProjectV.ModuleSdk\ProjectV.ModuleSdk.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\..\src\ProjectV.ModuleSdk\ProjectV.ModuleSdk.csproj" />
+    <InternalsVisibleTo Include="ProjectV.Modules.Discord.Tests" />
   </ItemGroup>
 
 </Project>
