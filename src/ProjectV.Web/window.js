@@ -102,6 +102,7 @@ receive({
     if (before.status === 'noCore' && view.status !== 'noCore') loadCommands();
   },
   show({ draft }) {
+    learn();
     if (draft) {
       text.value = [text.value.trim(), draft].filter(Boolean).join(' ');
       typist.update();
@@ -242,9 +243,14 @@ function typed() {
 let known = [], chosen = 0;
 async function loadCommands() {
   known = await ask('commands');
+  learn();
+  showCommands();
+}
+
+/** Commands may come from the bar or from another program too, so every opening of the window asks again. */
+async function learn() {
   const { history, commands: names } = await ask('typing');
   typist.know(history, names);
-  showCommands();
 }
 
 function showCommands() {
