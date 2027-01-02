@@ -1,7 +1,7 @@
 {
   "name": "system",
-  "version": "1.0.0",
-  "description": "Stan komputera: dyski, pamięć i karta graficzna",
+  "version": "1.1.0",
+  "description": "Stan komputera, blokada ekranu, uśpienie i wyłączenie",
   "runsOn": "desktop",
   "command": "ProjectV.Modules.System",
   "timeoutSeconds": 30,
@@ -9,6 +9,19 @@
   "tools": {
     "system_disks": { "title": "Sprawdzenie dysków", "risk": 0 },
     "system_memory": { "title": "Sprawdzenie pamięci", "risk": 0 },
-    "system_gpu": { "title": "Sprawdzenie karty graficznej", "risk": 0 }
+    "system_gpu": { "title": "Sprawdzenie karty graficznej", "risk": 0 },
+    "system_load": { "title": "Sprawdzenie, co obciąża komputer", "risk": 0 },
+    "system_lock": { "title": "Blokada ekranu", "risk": 1,
+      "phrases": { "zablokuj ekran": {}, "zablokuj komputer": {} } },
+    "system_sleep": { "title": "Uśpienie komputera", "risk": 1, "undo": "system_keep_on",
+      "phrases": { "uśpij komputer": {} } },
+    "system_shutdown": { "title": "Wyłączenie komputera", "button": "Wyłącz", "risk": 2, "undo": "system_keep_on",
+      "labels": { "minutes": "za minut" },
+      "phrases": { "wyłącz komputer": {}, "wyłącz komputer za {minutes} minut": {} } },
+    "system_restart": { "title": "Ponowne uruchomienie komputera", "button": "Uruchom ponownie", "risk": 2, "undo": "system_keep_on",
+      "labels": { "minutes": "za minut" },
+      "phrases": { "uruchom ponownie komputer": {}, "uruchom komputer ponownie": {}, "zrestartuj komputer": {} } },
+    "system_keep_on": { "title": "Odwołanie wyłączenia komputera", "risk": 1,
+      "phrases": { "nie wyłączaj komputera": {}, "anuluj wyłączenie": {}, "odwołaj wyłączenie": {} } }
   }
 }

@@ -1,0 +1,21 @@
+meta {
+  name: load
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{coreUrl}}/tools/system_load
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 200
+  res.body.state: eq done
+  res.body.text: contains RAM
+}

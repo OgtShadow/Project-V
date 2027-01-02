@@ -177,7 +177,7 @@ V działa w tle. Otwiera się szybkim paskiem, a pełne okno ma kafelki i jeden 
 
 **Ustalone** 2027-01-02 ([0035](decyzje/0035-plan-etapu-3.md)). Zawartość trybów opisuje decyzja [0030](decyzje/0030-tryb-pracy-i-gry.md). Scalenie z `main` wymaga zgody użytkownika.
 
-**Stan:** 3.11 jest na `main`. 3.1 i 3.2 mają kod, testy, opis i próbę w Windows. 3.3 ma kod, testy i opis na gałęzi `core/routines`, a próba z prawdziwym modelem dała 274 z 276. 3.4 ma kod, testy i opis na gałęzi `core/routines-window`, działa w prawdziwym oknie. 3.5 ma kod, testy i opis na gałęzi `core/card-hold`, a „zwolnij kartę aż do…” działa w Windows z kalkulatorem. Czeka na próbę z prawdziwymi grami. 3.6 ma kod, testy i opis na gałęzi `core/routine-clock`, czeka na próbę w Windows. Następne jest 3.7.
+**Stan:** 3.11 jest na `main`. 3.1 i 3.2 mają kod, testy, opis i próbę w Windows. 3.3 ma kod, testy i opis na gałęzi `core/routines`, a próba z prawdziwym modelem dała 274 z 276. 3.4 ma kod, testy i opis na gałęzi `core/routines-window`, działa w prawdziwym oknie. 3.5 ma kod, testy i opis na gałęzi `core/card-hold`, a „zwolnij kartę aż do…” działa w Windows z kalkulatorem. Czeka na próbę z prawdziwymi grami. 3.6 ma kod, testy i opis na gałęzi `core/routine-clock`, czeka na próbę w Windows. 3.7 ma kod, testy i opis na gałęzi `modul/system-power`, razem z `core/notice-until`. Następne jest 3.8.
 
 V zaczyna pamiętać, zna zestawy czynności i sam się odzywa, gdy ma to sens. Tryby działają tu bez świateł, które dojdą w etapie 5.
 

@@ -7,7 +7,7 @@ using ProjectV.ModuleSdk;
 namespace ProjectV.Modules.System;
 
 [McpServerToolType]
-public sealed class SystemTools(IComputer computer)
+public sealed class SystemTools(IComputer computer, PowerClock power)
 {
     [McpServerTool(Name = "system_disks"), Description("Tells how much free space the disks of this computer have.")]
     public CallToolResult Disks()
@@ -35,6 +35,44 @@ public sealed class SystemTools(IComputer computer)
             .Select(v => $"{v[0]}: memory used {v[1]} of {v[2]} MiB, load {v[3]}%, temperature {v[4]} C")
             .ToList();
         return cards.Count == 0 ? ToolResult.Error("The graphics card gave no data.") : ToolResult.Success(string.Join("\n", cards));
+    }
+
+    [McpServerTool(Name = "system_load"), Description("Tells which programs use the most processor and RAM now. Use it when the computer is slow or loud.")]
+    public async Task<CallToolResult> Load(CancellationToken cancellationToken)
+    {
+        var programs = await computer.GetProgramsAsync(cancellationToken);
+        if (programs.Count == 0)
+            return ToolResult.Error("The programs could not be read.");
+        var busy = programs.OrderByDescending(p => p.ProcessorPercent).Take(5).Where(p => p.ProcessorPercent >= 1).Select(p => $"{p.Name} {p.ProcessorPercent.ToString("0", CultureInfo.InvariantCulture)}%").ToList();
+        var big = programs.OrderByDescending(p => p.MemoryBytes).Take(5).Select(p => $"{p.Name} {Gigabytes(p.MemoryBytes)} GB");
+        return ToolResult.Success($"Processor: {(busy.Count == 0 ? "nothing uses it much" : string.Join(", ", busy))}\nRAM: {string.Join(", ", big)}");
+    }
+
+    [McpServerTool(Name = "system_lock"), Description("Locks the screen. Programs keep working.")]
+    public CallToolResult Lock() => computer.Lock() ? ToolResult.Success("The screen is locked.") : ToolResult.Error("Windows did not lock the screen.");
+
+    [McpServerTool(Name = "system_sleep"), Description("Puts the computer to sleep. Programs stay open.")]
+    public CallToolResult Sleep()
+    {
+        power.Set(Power.Sleep, 0);
+        return ToolResult.Success("The computer goes to sleep in a few seconds.");
+    }
+
+    [McpServerTool(Name = "system_shutdown"), Description("Turns the computer off, never a single program. The user has at least a minute to change their mind.")]
+    public CallToolResult Shutdown([Description("In how many minutes. Only when the user says it.")] int? minutes = null) => TurnOff(Power.Off, minutes);
+
+    [McpServerTool(Name = "system_restart"), Description("Restarts the computer, never a single program. The user has at least a minute to change their mind.")]
+    public CallToolResult Restart([Description("In how many minutes. Only when the user says it.")] int? minutes = null) => TurnOff(Power.Restart, minutes);
+
+    [McpServerTool(Name = "system_keep_on"), Description("Calls off the shutdown, restart or sleep that V has planned.")]
+    public CallToolResult KeepOn() => power.Cancel() ? ToolResult.Success("The computer stays on.") : ToolResult.Error("Nothing was planned, so there is nothing to call off.");
+
+    private CallToolResult TurnOff(Power what, int? minutes)
+    {
+        if (minutes is < 1 or > 24 * 60)
+            return ToolResult.Error("The number of minutes must be from 1 to 1440.");
+        power.Set(what, minutes ?? 1);
+        return ToolResult.Success($"The computer {(what == Power.Off ? "turns off" : "restarts")} in {minutes ?? 1} min. The user can still call it off.");
     }
 
     /// <summary>In the units that Windows shows.</summary>
