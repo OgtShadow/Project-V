@@ -135,7 +135,10 @@ function showView() {
   const dark = document.documentElement.dataset.theme === 'dark';
   redraw(at('view'),
     row('Wygląd', dark ? 'ciemny' : 'jasny', button(dark ? 'Włącz jasny' : 'Włącz ciemny', 'look', () => { setLook(dark ? 'light' : 'dark'); showView(); })),
-    row('Układ', 'Uchwyty między częściami okna zmieniają ich rozmiar.', button('Przywróć', 'layout', () => dispatchEvent(new Event('layout')))),
+    row('Układ', 'Uchwyty między częściami okna zmieniają ich rozmiar, a logo przesuwa szybki pasek.', button('Przywróć', 'layout', () => {
+      dispatchEvent(new Event('layout'));
+      localStorage.removeItem('bar');
+    })),
     row('Szybki pasek', 'Win + Alt + V'),
     row('Zamknięcie okna', 'V działa dalej, przy zegarze.', button('Schowaj', 'hide', () => send('hide'))));
 }

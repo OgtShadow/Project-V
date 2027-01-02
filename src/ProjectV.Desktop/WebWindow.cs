@@ -100,6 +100,16 @@ internal abstract class WebWindow(string page, bool seeThrough) : Form
     {
     }
 
+    /// <summary>The mouse moves the window by something on the page.</summary>
+    protected virtual void OnDrag(bool start)
+    {
+    }
+
+    /// <summary>The page remembers this place from before. Null for the usual one.</summary>
+    protected virtual void OnPlace(double? y)
+    {
+    }
+
     /// <summary>The page needs some data.</summary>
     protected virtual Task<object?> AskedAsync(string what, JsonElement details) => throw new NotSupportedException(what);
 
@@ -179,6 +189,12 @@ internal abstract class WebWindow(string page, bool seeThrough) : Form
                 break;
             case "frame":
                 OnFrame(Text("do"));
+                break;
+            case "drag":
+                OnDrag(message.GetProperty("start").GetBoolean());
+                break;
+            case "place":
+                OnPlace(message.TryGetProperty("y", out var y) && y.ValueKind == JsonValueKind.Number ? y.GetDouble() : null);
                 break;
             case "hide":
                 Dismiss();

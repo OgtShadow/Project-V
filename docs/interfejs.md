@@ -41,6 +41,11 @@ Skrót `Win + Alt + V` (ustalony) otwiera pasek nad bieżącym programem. `Win +
 - **Pył.** Jest jasny na pasku, a fioletowy poza nim, żeby było go widać także nad białym programem. Lekko migocze, a przy wyłączonych animacjach w Windows stoi. Każda drobina porusza się osobno, odrywa się od krawędzi i gaśnie, a pisanie lekko ją popycha.
 - **Kliknięcie chowa pasek**, tak samo jak `Esc` i ponowny skrót. Gdy w polu jest już tekst, kliknięcie w niego tylko przesuwa kursor, żeby dało się poprawić literówkę.
 - **Kliknięcie logo otwiera okno** z tą samą rozmową.
+- **Przesuwanie.** Ustalone 2027-01-02: pasek przesuwa się po ekranie, przeciągając logo, a V pamięta to miejsce, także po ponownym uruchomieniu. **Propozycja, szczegóły:**
+  - miejsce jest zapisane jako część ekranu, więc na każdym monitorze wypada podobnie. Pasek nadal otwiera się na tym ekranie, na którym jest mysz, i nie da się go wysunąć poza krawędź;
+  - blisko prawej krawędzi pasek rośnie w lewo, żeby zmieścił się cały tekst i pytanie o zgodę;
+  - krótkie kliknięcie logo nadal otwiera okno, a wpisany tekst zostaje po przesunięciu;
+  - „Przywróć” w wierszu „Układ” w Ustawieniach wraca też do zwykłego miejsca paska.
 - `Enter` wysyła polecenie i też chowa pasek.
 - **Zgoda z klawiatury.** Ustalone 2027-01-02: gdy V czeka na zgodę, `Win + Alt + V`, a potem `Enter` ją daje. **Propozycja**, jak to działa:
   - zamiast „Napisz do V” pasek pokazuje treść pytania i klawisz, np. „Przeniesienie plików z folderu Pobrane. Enter: Przenieś”, oraz pulsującą gwiazdę;

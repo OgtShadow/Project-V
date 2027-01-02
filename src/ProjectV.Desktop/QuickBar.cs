@@ -12,6 +12,8 @@ internal sealed class QuickBar : WebWindow
 
     private readonly Assistant _assistant;
     private ChatQuestion? _question;
+    private double? _place; // part of the height that the window can use; null for the usual place
+    private int _grabbed; // from the mouse to the upper edge
 
     public QuickBar(Assistant assistant) : base("bar.html", seeThrough: true)
     {
@@ -48,7 +50,32 @@ internal sealed class QuickBar : WebWindow
     protected override void OnReady() => Send(new { kind = "question", question = _question });
 
     protected override async Task<object?> AskedAsync(string what, JsonElement details) =>
-        what == "typing" ? await _assistant.TypingAsync() : await base.AskedAsync(what, details);
+        what switch
+        {
+            "typing" => await _assistant.TypingAsync(),
+            "place" => _place,
+            _ => await base.AskedAsync(what, details),
+        };
+
+    protected override void OnPlace(double? y)
+    {
+        _place = y;
+        Place(Screen.FromHandle(Handle));
+    }
+
+    /// <summary>Only up and down. The window is as wide as the screen, and the page moves the bar in it to the sides.</summary>
+    protected override void OnDrag(bool start)
+    {
+        if (!Visible)
+            return;
+        if (start)
+            _grabbed = Cursor.Position.Y - Top;
+        var area = Screen.FromHandle(Handle).WorkingArea;
+        var free = Math.Max(area.Height - Height, 1);
+        var top = Math.Clamp(Cursor.Position.Y - _grabbed - area.Top, 0, free);
+        Top = area.Top + top;
+        _place = (double)top / free;
+    }
 
     protected override void WndProc(ref Message m)
     {
@@ -72,8 +99,10 @@ internal sealed class QuickBar : WebWindow
     private void Place(Screen screen)
     {
         var area = screen.WorkingArea;
-        Location = new Point(area.Left + area.Width / 8, area.Top + area.Height / 4);
-        Size = new Size(area.Width * 3 / 4, Scaled(86));
+        Bounds = new Rectangle(area.Left, area.Top + area.Height / 4, area.Width, Height);
+        var height = Scaled(86);
+        var top = _place is { } place ? (int)Math.Round(Math.Clamp(place, 0, 1) * Math.Max(area.Height - height, 0)) : area.Height / 4;
+        Bounds = new Rectangle(area.Left, area.Top + top, area.Width, height);
     }
 
     [DllImport("user32.dll")]

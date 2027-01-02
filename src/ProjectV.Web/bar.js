@@ -1,5 +1,6 @@
 import { send, receive, ask, askStar, logo, reducedMotion } from './elements.js';
 import { asking, describe, presses } from './asking.js';
+import { dragging, leftEdge } from './moving.js';
 import { typing } from './typing.js';
 
 const [bar, logoButton, text, ruler, dust] = ['bar', 'logo', 'text', 'ruler', 'dust'].map(id => document.getElementById(id));
@@ -20,17 +21,49 @@ function showQuestion() {
   fit();
 }
 
-// The widest bar leaves a place for the dust on the right.
-const room = () => innerWidth - 2 * bar.offsetLeft - fade * 1.2;
+// The window is as wide as the screen. The widest bar takes 3/4 of it and leaves a place for the dust on the right.
+const margin = bar.offsetLeft;
+const room = () => innerWidth * 3 / 4 - 2 * margin - fade * 1.2;
 function widthFor(shown) {
   ruler.textContent = shown;
   return bar.offsetWidth - text.offsetWidth + ruler.offsetWidth + 8;
 }
 function fit() {
   const wanted = widthFor(text.value + typist.rest || text.placeholder);
-  bar.style.width = `${Math.min(wanted, room())}px`;
+  const width = Math.min(wanted, room());
+  bar.style.width = `${width}px`;
+  bar.style.left = `${leftEdge(place?.x, innerWidth, width, margin, fade * 1.2)}px`;
   bar.classList.toggle('full', wanted > room());
 }
+
+// --- Place on the screen. The page moves the bar to the sides, and the program moves the window up and down.
+let place = JSON.parse(localStorage.getItem('bar'));
+let grabbed = 0;
+const stopMoving = dragging(logoButton, {
+  start() {
+    grabbed = bar.offsetLeft;
+    bar.classList.add('moving');
+    send('drag', { start: true });
+  },
+  move(x) {
+    place = { ...place, x: (grabbed + x) / innerWidth };
+    send('drag', { start: false });
+    fit();
+  },
+  async end() {
+    place.x = bar.offsetLeft / innerWidth; // the edge of the screen could have stopped it
+    bar.classList.remove('moving');
+    place.y = await ask('place');
+    localStorage.setItem('bar', JSON.stringify(place));
+  },
+});
+// The settings in the window can forget the place.
+addEventListener('storage', event => {
+  if (event.key !== 'bar') return;
+  place = JSON.parse(event.newValue);
+  send('place', { y: place?.y });
+  fit();
+});
 
 // --- Dust. Every grain leaves the fading edge on its own, drifts to the right and dies out.
 const pen = dust.getContext('2d');
@@ -87,7 +120,11 @@ function resize() {
   dust.width = innerWidth * devicePixelRatio;
   dust.height = innerHeight * devicePixelRatio;
   pen.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  // On another screen the bar appears at once in its place.
+  bar.classList.add('moving');
   fit();
+  bar.getBoundingClientRect();
+  bar.classList.remove('moving');
 }
 
 // --- Keyboard and mouse
@@ -120,7 +157,10 @@ addEventListener('keydown', event => {
   if (['Tab', 'ArrowUp', 'ArrowDown'].includes(event.key)) fit();
 });
 addEventListener('mousedown', event => {
-  if (logoButton.contains(event.target)) return;
+  if (logoButton.contains(event.target)) {
+    event.preventDefault(); // the field keeps the keyboard
+    return;
+  }
   if (event.target === text && text.value) return; // moves the cursor to correct a typo
   event.preventDefault();
   send('hide');
@@ -158,7 +198,10 @@ receive({
       requestAnimationFrame(() => send('painted'));
     });
   },
-  hidden() { visible = false; },
+  hidden() {
+    visible = false;
+    stopMoving();
+  },
   question({ question }) {
     consent.set(question);
     showQuestion();
@@ -167,5 +210,6 @@ receive({
 
 document.fonts.load(getComputedStyle(text).font).finally(() => {
   resize();
+  send('place', { y: place?.y });
   send('ready');
 });
